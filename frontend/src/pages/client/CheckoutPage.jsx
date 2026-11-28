@@ -8,7 +8,7 @@ import {
   Plus,
   ArrowLeft,
 } from 'lucide-react';
-import { useAuth, useCart, useAddress, useCatalog, useOrder, useUI } from '@/context';
+import { useAuth, useCart, useAddress, useOrder, useUI } from '@/context';
 import { formatCurrency } from '../../utils/formatters.js';
 import { calculateDiscount } from '../../utils/pricing.js';
 import { orderService } from '../../services/orderService.js';
@@ -20,9 +20,8 @@ import { PaymentMethodSelector } from '../../components/payment';
 
 export default function CheckoutPage() {
   const { user } = useAuth();
-  const { cart, selectedCartItems, removeFromCart } = useCart();
+  const { cart, selectedCartItems, removeFromCart, appliedCoupon, setAppliedCoupon } = useCart();
   const { selectedAddress } = useAddress();
-  const { appliedCoupon } = useCatalog();
   const { addOrder } = useOrder();
   const { openModal, showToast, showErrorModal } = useUI();
   const navigate = useNavigate();

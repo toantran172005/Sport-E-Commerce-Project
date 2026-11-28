@@ -79,8 +79,8 @@ function ForbiddenRedirect({ to, message }) {
 function AdminDashboardEntry() {
   const { user } = useAuth();
 
-  if (user?.role === ROLES.STAFF) {
-    return <Navigate to={getDefaultAdminPath(user.role)} replace />;
+  if (user?.role === ROLES.STAFF || user?.role === ROLES.ADMIN) {
+    return <Navigate to="/admin/products" replace />;
   }
 
   return (

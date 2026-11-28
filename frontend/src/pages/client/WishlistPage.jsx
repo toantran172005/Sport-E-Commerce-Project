@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { ProductCard } from "../../components/product";
-import { EmptyState, Skeleton } from "../../components/common";
+import { EmptyState } from "../../components/common";
 import { useCatalog } from "../../context/CatalogContext.jsx";
 import { useWishlist } from "../../context/WishlistContext.jsx";
 import { wishlistService } from "../../services/wishlistService.js";
@@ -80,10 +80,11 @@ export default function WishlistPage() {
 
       {/* Product Grid */}
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-72 rounded-xl" />
-          ))}
+        <div className="bg-surface rounded-xl border border-line p-12 text-center text-ink-muted shadow-xs">
+          <div className="inline-flex items-center gap-2">
+            <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+            <span>Đang tải danh sách sản phẩm yêu thích...</span>
+          </div>
         </div>
       ) : displayProducts.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">

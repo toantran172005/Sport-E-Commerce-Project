@@ -48,17 +48,36 @@ export default function AdminProductsPage() {
   const fetchAdminProducts = useCallback(async () => {
     setIsLoadingProducts(true);
     try {
+      const isLowStock = statusFilter === "LOW_STOCK";
       const res = await productService.getProducts({
-        page: currentPage,
-        size: ITEMS_PER_PAGE,
+        page: isLowStock ? 0 : currentPage,
+        size: isLowStock ? 200 : ITEMS_PER_PAGE,
         q: search.trim() || undefined,
         categoryId: categoryFilter !== "ALL" ? categoryFilter : undefined,
         brandId: brandFilter !== "ALL" ? brandFilter : undefined,
-        status: statusFilter !== "ALL" ? statusFilter : undefined,
+        status: (statusFilter !== "ALL" && !isLowStock) ? statusFilter : undefined,
       });
-      setAdminProducts(res.items || res.content || []);
-      setTotalProducts(res.totalElements || 0);
-      setServerTotalPages(Math.max(1, res.totalPages || 1));
+
+      const allItems = res.items || res.content || [];
+      if (isLowStock) {
+        const lowItems = allItems.filter((p) => {
+          const rawStock =
+            p.totalStock !== undefined
+              ? p.totalStock
+              : p.stock !== undefined
+              ? p.stock
+              : p.variants?.reduce((s, v) => s + (v.stock || 0), 0);
+          return rawStock !== undefined ? rawStock < 10 : p.status === "OUT_OF_STOCK";
+        });
+        const start = currentPage * ITEMS_PER_PAGE;
+        setAdminProducts(lowItems.slice(start, start + ITEMS_PER_PAGE));
+        setTotalProducts(lowItems.length);
+        setServerTotalPages(Math.max(1, Math.ceil(lowItems.length / ITEMS_PER_PAGE)));
+      } else {
+        setAdminProducts(allItems);
+        setTotalProducts(res.totalElements || 0);
+        setServerTotalPages(Math.max(1, res.totalPages || 1));
+      }
     } catch (err) {
       console.warn("Lỗi tải sản phẩm quản trị:", err);
     } finally {
@@ -334,7 +353,7 @@ export default function AdminProductsPage() {
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="h-9 px-3 rounded-md bg-page border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-accent"
+                  className="h-9 pl-3 pr-8 rounded-md bg-page border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-accent cursor-pointer"
                 >
                   <option value="ALL">Danh mục: Tất cả</option>
                   {categoriesList.map((c) => (
@@ -347,7 +366,7 @@ export default function AdminProductsPage() {
                 <select
                   value={brandFilter}
                   onChange={(e) => setBrandFilter(e.target.value)}
-                  className="h-9 px-3 rounded-md bg-page border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-accent"
+                  className="h-9 pl-3 pr-8 rounded-md bg-page border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-accent cursor-pointer"
                 >
                   <option value="ALL">Thương hiệu: Tất cả</option>
                   {brandsList.map((b) => (
@@ -360,9 +379,10 @@ export default function AdminProductsPage() {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="h-9 px-3 rounded-md bg-page border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-accent"
+                  className="h-9 pl-3 pr-8 rounded-md bg-page border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-accent cursor-pointer"
                 >
                   <option value="ALL">Trạng thái: Tất cả</option>
+                  <option value="LOW_STOCK">⚠️ Tồn kho thấp (&lt; 10)</option>
                   <option value="DRAFT">Mới tạo</option>
                   <option value="ACTIVE">Đang hoạt động</option>
                   <option value="OUT_OF_STOCK">Hết hàng</option>
@@ -370,10 +390,10 @@ export default function AdminProductsPage() {
                 </select>
               </div>
 
-              <span className="text-[12.5px] text-ink-muted">
-                Hiển thị{" "}
-                <strong className="text-ink">{totalProducts}</strong>{" "}
-                sản phẩm
+              <span className="text-[12.5px] text-ink-muted flex items-center gap-1.5">
+                <span>Hiển thị</span>
+                <strong className="font-extrabold text-ink px-0.5">{totalProducts}</strong>
+                <span>sản phẩm</span>
               </span>
             </div>
 
@@ -583,21 +603,23 @@ export default function AdminProductsPage() {
 
             {/* Thanh phân trang & Tóm tắt số lượng */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line text-[12.5px] text-ink-muted">
-              <div>
-                Hiển thị{" "}
-                <strong>
+              <div className="flex items-center flex-wrap gap-1.5 text-[12.5px] text-ink-muted">
+                <span>Hiển thị</span>
+                <strong className="font-bold text-ink">
                   {totalProducts === 0
                     ? 0
                     : safePage * ITEMS_PER_PAGE + 1}
-                </strong>{" "}
-                -{" "}
-                <strong>
+                </strong>
+                <span>-</span>
+                <strong className="font-bold text-ink">
                   {Math.min(
                     (safePage + 1) * ITEMS_PER_PAGE,
                     totalProducts,
                   )}
-                </strong>{" "}
-                trên tổng số <strong>{totalProducts}</strong> sản phẩm
+                </strong>
+                <span>trên tổng số</span>
+                <strong className="font-bold text-ink">{totalProducts}</strong>
+                <span>sản phẩm</span>
               </div>
               <Pagination
                 page={safePage}
