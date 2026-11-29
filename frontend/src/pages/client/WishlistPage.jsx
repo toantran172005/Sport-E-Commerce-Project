@@ -55,7 +55,7 @@ export default function WishlistPage() {
   }, [wishlistIds]);
 
   const localWishlistProducts = products.filter((p) => wishlistIds.includes(p.id));
-  const displayProducts = !USE_MOCK && apiWishlistProducts.length > 0
+  const displayProducts = !USE_MOCK
     ? apiWishlistProducts
     : localWishlistProducts;
 
