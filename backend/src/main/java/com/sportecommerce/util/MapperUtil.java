@@ -226,6 +226,7 @@ public class MapperUtil {
                 .cancelReason(order.getCancelReason())
                 .placedAt(order.getPlacedAt())
                 .confirmedAt(order.getConfirmedAt())
+                .receivedConfirmedAt(order.getReceivedConfirmedAt())
                 .canceledAt(order.getCanceledAt())
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())

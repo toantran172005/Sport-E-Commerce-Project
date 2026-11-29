@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Plus, Trash2, Upload, Layers, Check } from 'lucide-react';
 import { useUI, useCatalog } from '@/context';
+import useStoreSettings from '../../hooks/useStoreSettings.js';
 import { productService } from '../../services/productService.js';
 
 function createId() {
@@ -29,6 +30,7 @@ const SPORT_OPTIONS = [
 ];
 
 export default function AdminProductModal() {
+  const { lowStockThreshold } = useStoreSettings();
   const { activeModal, modalPayload, closeModal, showToast } = useUI();
   const { categoriesList, brandsList, addProduct, updateProduct } = useCatalog();
 
@@ -646,7 +648,7 @@ export default function AdminProductModal() {
                 </div>
               )}
               {variants.map((v, idx) => {
-                const isVariantLowStock = Number(v.stock) < 10;
+                const isVariantLowStock = Number(v.stock) < lowStockThreshold;
                 return (
                   <div
                     key={v.id}
@@ -729,8 +731,13 @@ export default function AdminProductModal() {
                         required
                         min={0}
                         value={v.stock}
+                        // Phân loại đã có: chỉ xem. Muốn đổi tồn kho hãy dùng nút "Nhập hàng / kiểm kê" ở danh sách sản phẩm
+                        readOnly={typeof v.id === 'number'}
+                        title={typeof v.id === 'number' ? 'Để đổi tồn kho, dùng nút Nhập hàng / kiểm kê ở danh sách sản phẩm' : undefined}
                         onChange={(e) => handleVariantChange(v.id, 'stock', e.target.value)}
                         className={`w-full h-8.5 px-2.5 rounded-md border text-[12px] font-semibold focus:outline-none ${
+                          typeof v.id === 'number' ? 'cursor-not-allowed opacity-80 ' : ''
+                        }${
                           isVariantLowStock
                             ? 'bg-red-50/60 dark:bg-red-950/40 border-danger text-danger focus:border-danger'
                             : 'bg-page border-line text-ink focus:border-accent'

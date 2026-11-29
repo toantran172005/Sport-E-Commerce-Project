@@ -77,6 +77,7 @@ export const productService = {
       minPrice,
       maxPrice,
       rating,
+      lowStock,
     } = params;
 
     const queryParams = {
@@ -103,6 +104,7 @@ export const productService = {
     if (status && status !== 'ALL') {
       queryParams.status = status;
     }
+    if (lowStock) queryParams.lowStock = true;
 
     switch (sort) {
       case 'price_asc':

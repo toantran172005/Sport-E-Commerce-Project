@@ -2,6 +2,8 @@
  * Shipping Cache Key builders and TTL constants.
  */
 
+import { isFreeShipSubtotal } from './pricing.js';
+
 export const SHIPPING_CACHE_TTL_MS = 10 * 60_000;
 export const FALLBACK_SHIPPING_TTL_MS = 30_000;
 export const PROVIDERS_CACHE_TTL_MS = 60 * 60_000;
@@ -14,18 +16,16 @@ export function normalizeCity(city) {
 }
 
 /**
- * Phân nhóm giá trị giỏ hàng thành các bucket để tránh tràn cache key
+ * Phân nhóm giá trị giỏ hàng để tránh tràn cache key. Phí ship chỉ phụ thuộc việc có được
+ * miễn phí ship hay không (ngưỡng lấy từ Cài đặt), nên chỉ cần 3 nhóm:
  * - subTotal <= 0: '0'
- * - 0 < subTotal < 500k: 'lt_500k'
- * - 500k <= subTotal < 1M: 'lt_1m'
- * - subTotal >= 1M: 'gte_1m' (được freeship)
+ * - chưa đủ ngưỡng: 'paid'
+ * - đủ ngưỡng miễn phí ship: 'free'
  */
 export function getSubtotalBucket(subTotal) {
   const num = typeof subTotal === 'number' && !Number.isNaN(subTotal) ? subTotal : 0;
   if (num <= 0) return '0';
-  if (num < 500000) return 'lt_500k';
-  if (num < 1000000) return 'lt_1m';
-  return 'gte_1m';
+  return isFreeShipSubtotal(num) ? 'free' : 'paid';
 }
 
 /**

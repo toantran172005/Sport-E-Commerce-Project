@@ -28,6 +28,8 @@ public class OrderDetailResponse {
     private String cancelReason;
     private Instant placedAt;
     private Instant confirmedAt;
+    /** Lúc khách xác nhận đã nhận hàng (null nếu chưa); đã xác nhận thì không thể trả hàng. */
+    private Instant receivedConfirmedAt;
     private Instant canceledAt;
     private Instant createdAt;
     private Instant updatedAt;

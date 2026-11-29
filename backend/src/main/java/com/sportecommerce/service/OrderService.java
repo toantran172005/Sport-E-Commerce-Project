@@ -33,6 +33,9 @@ public interface OrderService {
     /** Khách yêu cầu trả hàng cho đơn đã giao (trong 7 ngày); nhân viên duyệt/từ chối qua updateOrderStatus. */
     ApiResponse<?> requestReturn(Long userId, Long orderId, String reason);
 
+    /** Khách xác nhận đã nhận hàng (đơn đã giao). Sau khi xác nhận thì không thể yêu cầu / xác nhận trả hàng. */
+    ApiResponse<?> confirmReceived(Long userId, Long orderId);
+
     ApiResponse<List<OrderDetailResponse>> getAllOrders();
 
     ApiResponse<List<OrderDetailResponse>> getMyOrders(Long userId);

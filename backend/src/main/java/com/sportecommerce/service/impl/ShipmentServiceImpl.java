@@ -17,6 +17,7 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class ShipmentServiceImpl implements ShipmentService {
     private final ShippingProviderRepository shippingProviderRepository;
+    private final com.sportecommerce.service.SiteSettingService siteSettingService;
 
     @Override
     public Shipment createShipmentForOrder(Order order, UserAddress address, double subTotal, String providerCode) {
@@ -53,7 +54,8 @@ public class ShipmentServiceImpl implements ShipmentService {
 
     @Override
     public double calculateShippingFee(String providerCode, UserAddress address, Double subTotal) {
-        if (subTotal != null && subTotal >= 1_000_000.0) {
+        long freeShipFrom = siteSettingService.getFreeShipThreshold(); // 0 = không miễn phí ship theo ngưỡng
+        if (freeShipFrom > 0 && subTotal != null && subTotal >= freeShipFrom) {
             return 0.0;
         }
 

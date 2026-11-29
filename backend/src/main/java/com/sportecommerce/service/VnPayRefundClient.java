@@ -36,7 +36,9 @@ public class VnPayRefundClient {
     private final VNPayConfig config;
     private final ObjectMapper objectMapper;
 
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private final HttpClient http = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1) // cổng VNPay hay lỗi khi thương lượng HTTP/2
+            .connectTimeout(Duration.ofSeconds(5)).build();
 
     /**
      * @param uncertain true khi KHÔNG chắc VNPay đã hoàn hay chưa (hết thời gian chờ, mất kết nối, phản hồi lạ):
@@ -95,13 +97,17 @@ public class VnPayRefundClient {
             HttpRequest request = HttpRequest.newBuilder(URI.create(config.getRefundUrl()))
                     .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body), StandardCharsets.UTF_8))
                     .build();
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
 
             if (response.statusCode() / 100 != 2) {
                 // 5xx: VNPay có thể đã xử lý dở dang -> chưa rõ; 4xx: yêu cầu bị từ chối hẳn
-                String raw = response.body() == null ? "" : response.body().replaceAll("\\s+", " ").trim();
+                String raw = response.body() == null ? "" : response.body();
+                // Trang lỗi HTML: bỏ style/script/thẻ để còn lại phần chữ có ích (tiêu đề, thông báo lỗi)
+                raw = raw.replaceAll("(?is)<(style|script)[^>]*>.*?</\\1>", " ").replaceAll("(?is)<[^>]+>", " ")
+                        .replaceAll("\\s+", " ").trim();
                 String snippet = raw.length() > 200 ? raw.substring(0, 200) + "..." : raw;
                 log.warn("VNPay trả HTTP {} khi hoàn tiền đơn {} (url={}, requestId={}): {}",
                         response.statusCode(), txnRef, config.getRefundUrl(), requestId, snippet);

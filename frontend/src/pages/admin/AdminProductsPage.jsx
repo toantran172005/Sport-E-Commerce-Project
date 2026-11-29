@@ -8,14 +8,20 @@ import {
   Trash2,
   CheckCircle2,
   FileQuestion,
+  PackagePlus,
+  History,
 } from "lucide-react";
 import { useCatalog, useUI } from '@/context';
+import useStoreSettings from '../../hooks/useStoreSettings.js';
 import AdminLayout from "../../layouts/AdminLayout";
 import { formatCurrency } from "../../utils/formatters";
 import { Pagination } from "../../components/common";
 import { productService } from "../../services/productService.js";
+import StockModal from "../../components/admin/StockModal.jsx";
+import { Link } from "react-router-dom";
 
 export default function AdminProductsPage() {
+  const { lowStockThreshold } = useStoreSettings();
   const {
     products,
     categoriesList,
@@ -33,6 +39,7 @@ export default function AdminProductsPage() {
   } = useUI();
 
   const [activeTab, setActiveTab] = useState("products");
+  const [stockProduct, setStockProduct] = useState(null); // sản phẩm đang nhập hàng / kiểm kê
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [brandFilter, setBrandFilter] = useState("ALL");
@@ -62,10 +69,12 @@ export default function AdminProductsPage() {
   const fetchAdminProducts = useCallback(async () => {
     setIsLoadingProducts(true);
     try {
+      // "Tồn kho thấp": lọc ở máy chủ, lấy sản phẩm có ít nhất một phân loại dưới ngưỡng (giống số liệu ở trang Tổng quan)
       const isLowStock = statusFilter === "LOW_STOCK";
       const res = await productService.getProducts({
-        page: isLowStock ? 0 : currentPage,
-        size: isLowStock ? 200 : ITEMS_PER_PAGE,
+        page: currentPage,
+        size: ITEMS_PER_PAGE,
+        lowStock: isLowStock || undefined,
         q: search.trim() || undefined,
         categoryId: categoryFilter !== "ALL" ? categoryFilter : undefined,
         brandId: brandFilter !== "ALL" ? brandFilter : undefined,
@@ -73,25 +82,9 @@ export default function AdminProductsPage() {
       });
 
       const allItems = res.items || res.content || [];
-      if (isLowStock) {
-        const lowItems = allItems.filter((p) => {
-          const rawStock =
-            p.totalStock !== undefined
-              ? p.totalStock
-              : p.stock !== undefined
-              ? p.stock
-              : p.variants?.reduce((s, v) => s + (v.stock || 0), 0);
-          return rawStock !== undefined ? rawStock < 10 : p.status === "OUT_OF_STOCK";
-        });
-        const start = currentPage * ITEMS_PER_PAGE;
-        setAdminProducts(lowItems.slice(start, start + ITEMS_PER_PAGE));
-        setTotalProducts(lowItems.length);
-        setServerTotalPages(Math.max(1, Math.ceil(lowItems.length / ITEMS_PER_PAGE)));
-      } else {
-        setAdminProducts(allItems);
-        setTotalProducts(res.totalElements || 0);
-        setServerTotalPages(Math.max(1, res.totalPages || 1));
-      }
+      setAdminProducts(allItems);
+      setTotalProducts(res.totalElements || 0);
+      setServerTotalPages(Math.max(1, res.totalPages || 1));
     } catch (err) {
       console.warn("Lỗi tải sản phẩm quản trị:", err);
     } finally {
@@ -123,7 +116,7 @@ export default function AdminProductsPage() {
     if (rawStock === undefined) {
       return p.status === "OUT_OF_STOCK";
     }
-    return rawStock < 10;
+    return rawStock < lowStockThreshold;
   }).length;
 
   const handleDeleteCategory = (cat) => {
@@ -257,6 +250,13 @@ export default function AdminProductsPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            <Link
+              to="/admin/inventory"
+              className="px-4 py-2 rounded-lg bg-surface border border-line hover:bg-surface-2 text-ink text-[12.5px] font-bold flex items-center gap-2 transition cursor-pointer"
+            >
+              <History className="w-4 h-4" />
+              <span>Lịch Sử Kho</span>
+            </Link>
             <button
               type="button"
               onClick={() => openModal("admin_product_modal")}
@@ -305,6 +305,9 @@ export default function AdminProductsPage() {
               </p>
               <p className="text-[20px] font-extrabold text-danger mt-1">
                 {catalogStats.lowStockCount !== undefined ? catalogStats.lowStockCount : lowStockCount} sản phẩm
+              </p>
+              <p className="text-[11px] text-ink-muted mt-0.5">
+                {catalogStats.lowStockVariants ?? 0} phân loại có tồn kho dưới {lowStockThreshold}
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-danger-soft text-danger flex items-center justify-center">
@@ -402,7 +405,7 @@ export default function AdminProductsPage() {
                   className="h-9 pl-3 pr-8 rounded-md bg-page border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-accent cursor-pointer"
                 >
                   <option value="ALL">Trạng thái: Tất cả</option>
-                  <option value="LOW_STOCK">⚠️ Tồn kho thấp (&lt; 10)</option>
+                  <option value="LOW_STOCK">⚠️ Có phân loại sắp hết (&lt; {lowStockThreshold})</option>
                   <option value="DRAFT">Mới tạo</option>
                   <option value="ACTIVE">Đang hoạt động</option>
                   <option value="OUT_OF_STOCK">Hết hàng</option>
@@ -426,7 +429,7 @@ export default function AdminProductsPage() {
                     <th className="py-3 px-3">DANH MỤC / BRAND</th>
                     <th className="py-3 px-3">PHÂN LOẠI &amp; MÃ HÀNG</th>
                     <th className="py-3 px-3">GIÁ BÁN</th>
-                    <th className="py-3 px-3">TỒN KHO</th>
+                    <th className="py-3 px-3">TỒN KHO (TỔNG)</th>
                     <th className="py-3 px-3">ĐÃ BÁN / ĐÁNH GIÁ</th>
                     <th className="py-3 px-3">TRẠNG THÁI</th>
                     <th className="py-3 px-3 text-right">THAO TÁC</th>
@@ -465,9 +468,13 @@ export default function AdminProductsPage() {
                           );
                     const isKnownStock = rawStock !== undefined;
                     const stock = isKnownStock ? rawStock : 0;
-                    const isLowStock = isKnownStock
-                      ? stock < 10
-                      : product.status === "OUT_OF_STOCK";
+                    // Sắp hết hàng tính theo từng phân loại (cùng cách đếm với trang Tổng quan):
+                    // chỉ cần một phân loại dưới ngưỡng (Cài đặt) là cảnh báo, dù tổng tồn kho của sản phẩm còn nhiều
+                    const lowVariants = (product.variants || []).filter((v) => Number(v.stock) < lowStockThreshold);
+                    const isLowStock =
+                      lowVariants.length > 0 ||
+                      (!(product.variants || []).length &&
+                        (isKnownStock ? stock < lowStockThreshold : product.status === "OUT_OF_STOCK"));
 
                     return (
                       <tr
@@ -551,9 +558,28 @@ export default function AdminProductsPage() {
                               >
                                 {stock} chiếc
                               </span>
+                              {(product.variants || []).length > 1 && (
+                                <span className="block text-[10px] text-ink-subtle">
+                                  tổng {product.variants.length} phân loại
+                                </span>
+                              )}
                               {isLowStock && (
                                 <span className="block text-[10px] text-danger font-bold">
-                                  {stock === 0 ? "Hết hàng!" : "Sắp hết!"}
+                                  {lowVariants.length > 0
+                                    ? `${lowVariants.length}/${product.variants.length} phân loại sắp hết`
+                                    : stock === 0
+                                      ? "Hết hàng!"
+                                      : "Sắp hết!"}
+                                </span>
+                              )}
+                              {lowVariants.slice(0, 3).map((v) => (
+                                <span key={v.id} className="block text-[10.5px] text-danger">
+                                  {[v.size, v.color].filter(Boolean).join(" · ") || v.sku}: còn {Number(v.stock) || 0}
+                                </span>
+                              ))}
+                              {lowVariants.length > 3 && (
+                                <span className="block text-[10.5px] text-danger">
+                                  và {lowVariants.length - 3} phân loại khác
                                 </span>
                               )}
                             </>
@@ -596,6 +622,14 @@ export default function AdminProductsPage() {
 
                         <td className="py-3 px-3 text-right">
                           <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setStockProduct(product)}
+                              className="p-1.5 rounded-md hover:bg-surface-2 text-ink-muted hover:text-emerald-600 transition cursor-pointer"
+                              title="Nhập hàng / kiểm kê"
+                            >
+                              <PackagePlus className="w-3.5 h-3.5" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleEditProduct(product)}
@@ -862,6 +896,19 @@ export default function AdminProductsPage() {
           </div>
         )}
       </div>
+
+      {stockProduct && (
+        <StockModal
+          product={stockProduct}
+          onClose={() => setStockProduct(null)}
+          onDone={(message) => {
+            setStockProduct(null);
+            showToast(message, "success");
+            fetchAdminProducts();
+            refreshCatalogStats();
+          }}
+        />
+      )}
     </AdminLayout>
   );
 }

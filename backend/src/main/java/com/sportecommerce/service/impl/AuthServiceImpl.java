@@ -19,6 +19,7 @@ import com.sportecommerce.security.JwtTokenProvider;
 import com.sportecommerce.service.AuthService;
 import com.sportecommerce.security.ClientInfo;
 import com.sportecommerce.security.CustomUserDetailsService;
+import com.sportecommerce.service.LoginAttemptService;
 import com.sportecommerce.service.OtpService;
 import com.sportecommerce.service.SessionService;
 import com.sportecommerce.util.HashUtil;
@@ -47,6 +48,7 @@ public class AuthServiceImpl implements AuthService {
     private final MapperUtil mapperUtil;
     private final SessionService sessionService;
     private final CustomUserDetailsService userDetailsService;
+    private final LoginAttemptService loginAttemptService;
 
     @Value("${app.jwt.refresh-token-expiration-ms}")
     private long refreshTokenExpirationMs;
@@ -110,12 +112,13 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(request.getEmail())
-                .orElseThrow(() -> new AppException("Email hoặc mật khẩu không đúng", HttpStatus.UNAUTHORIZED));
-
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+        loginAttemptService.assertNotLocked(request.getEmail());
+        User user = userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(request.getEmail()).orElse(null);
+        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            loginAttemptService.recordFailure(request.getEmail());
             throw new AppException("Email hoặc mật khẩu không đúng", HttpStatus.UNAUTHORIZED);
         }
+        loginAttemptService.clear(request.getEmail());
 
         if (user.getStatus() == UserStatus.PENDING) {
             throw new AppException("Tài khoản chưa được xác thực email, vui lòng nhập mã xác thực (OTP) đã gửi qua email trước khi đăng nhập", HttpStatus.FORBIDDEN);

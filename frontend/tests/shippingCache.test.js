@@ -10,6 +10,7 @@ import {
 } from '../src/utils/shippingCacheKey.js';
 import { normalizeShippingQuote } from '../src/utils/shippingQuote.js';
 import { formatEstimatedDelivery } from '../src/utils/formatters.js';
+import { setFreeShipThreshold, DEFAULT_FREE_SHIPPING_THRESHOLD } from '../src/utils/pricing.js';
 
 test('shippingCacheKey: TTL constants are correct', () => {
   assert.equal(SHIPPING_CACHE_TTL_MS, 10 * 60 * 1000);
@@ -27,12 +28,19 @@ test('shippingCacheKey: normalizeCity cleans and trims city strings', () => {
 test('shippingCacheKey: getSubtotalBucket handles boundary conditions', () => {
   assert.equal(getSubtotalBucket(-100), '0');
   assert.equal(getSubtotalBucket(0), '0');
-  assert.equal(getSubtotalBucket(1), 'lt_500k');
-  assert.equal(getSubtotalBucket(499999), 'lt_500k');
-  assert.equal(getSubtotalBucket(500000), 'lt_1m');
-  assert.equal(getSubtotalBucket(999999), 'lt_1m');
-  assert.equal(getSubtotalBucket(1000000), 'gte_1m');
-  assert.equal(getSubtotalBucket(2500000), 'gte_1m');
+  // Ngưỡng mặc định 1.000.000đ (cấu hình được trong Cài đặt)
+  assert.equal(getSubtotalBucket(1), 'paid');
+  assert.equal(getSubtotalBucket(999999), 'paid');
+  assert.equal(getSubtotalBucket(1000000), 'free');
+  assert.equal(getSubtotalBucket(2500000), 'free');
+  // Đổi ngưỡng thì nhóm đổi theo
+  setFreeShipThreshold(500000);
+  assert.equal(getSubtotalBucket(499999), 'paid');
+  assert.equal(getSubtotalBucket(500000), 'free');
+  // 0 = tắt miễn phí ship theo ngưỡng
+  setFreeShipThreshold(0);
+  assert.equal(getSubtotalBucket(99999999), 'paid');
+  setFreeShipThreshold(DEFAULT_FREE_SHIPPING_THRESHOLD);
 });
 
 test('shippingCacheKey: buildShippingCacheKey produces stable keys without raw subTotal', () => {
@@ -47,12 +55,12 @@ test('shippingCacheKey: buildShippingCacheKey produces stable keys without raw s
     providerCode: 'ghn',
     addressId: 10,
     city: '  HỒ CHÍ MINH ',
-    subTotal: 850000, // same lt_1m bucket
+    subTotal: 850000, // same 'paid' bucket
   });
 
   // Same provider, address, city, and bucket -> identical key
   assert.equal(key1, key2);
-  assert.equal(key1, 'GHN|10|hồ chí minh|lt_1m');
+  assert.equal(key1, 'GHN|10|hồ chí minh|paid');
 
   // Verify raw numbers like '650000' or '850000' never appear in the key
   assert.equal(key1.includes('650000'), false);
@@ -66,7 +74,7 @@ test('shippingCacheKey: buildShippingCacheKey produces stable keys without raw s
     subTotal: 650000,
   });
   assert.notEqual(key1, ghtkKey);
-  assert.equal(ghtkKey, 'GHTK|10|hồ chí minh|lt_1m');
+  assert.equal(ghtkKey, 'GHTK|10|hồ chí minh|paid');
 
   // Different city produces different key
   const hanoiKey = buildShippingCacheKey({

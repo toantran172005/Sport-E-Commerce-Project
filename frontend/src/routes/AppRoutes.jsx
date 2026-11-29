@@ -32,6 +32,7 @@ const ForceChangePasswordPage = lazy(() => import('../pages/auth/ForceChangePass
 
 const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage'));
 const AdminProductsPage = lazy(() => import('../pages/admin/AdminProductsPage'));
+const AdminInventoryPage = lazy(() => import('../pages/admin/AdminInventoryPage'));
 const AdminOrdersPage = lazy(() => import('../pages/admin/AdminOrdersPage'));
 const AdminCouponsPage = lazy(() => import('../pages/admin/AdminCouponsPage'));
 const AdminRefundsPage = lazy(() => import('../pages/admin/AdminRefundsPage'));
@@ -238,6 +239,14 @@ export default function AppRoutes() {
           element={
             <RoleRoute permission={ADMIN_PERMISSIONS.PRODUCTS}>
               <AdminProductsPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/admin/inventory"
+          element={
+            <RoleRoute permission={ADMIN_PERMISSIONS.PRODUCTS}>
+              <AdminInventoryPage />
             </RoleRoute>
           }
         />

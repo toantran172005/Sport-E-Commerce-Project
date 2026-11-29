@@ -1,4 +1,4 @@
-import { FREE_SHIPPING_THRESHOLD_1M } from './pricing.js';
+import { isFreeShipSubtotal } from './pricing.js';
 import { formatEstimatedDelivery } from './formatters.js';
 
 export const FALLBACK_SHIPPING_FEE = 30000;
@@ -11,7 +11,7 @@ export const FALLBACK_SHIPPING_FEE = 30000;
  * @returns {number} Phí vận chuyển (VNĐ)
  */
 export function calculateShippingFee(providerCode = 'GHN', address = '', subTotal = 0) {
-  if (subTotal != null && Number(subTotal) >= FREE_SHIPPING_THRESHOLD_1M) {
+  if (subTotal != null && isFreeShipSubtotal(subTotal)) {
     return 0;
   }
 
@@ -84,7 +84,7 @@ export function calculateEstimatedDeliveryDate(providerCode = 'GHN', address = '
  * @returns {{ shippingFee: number, estimatedDeliveryDate: string|null, formattedDeliveryDate: string, source: 'api'|'fallback'|'client' }}
  */
 export function normalizeShippingQuote(raw, { subTotal = 0, source = 'api' } = {}) {
-  const isFreeShip = subTotal >= FREE_SHIPPING_THRESHOLD_1M;
+  const isFreeShip = isFreeShipSubtotal(subTotal);
   const defaultFee = isFreeShip ? 0 : FALLBACK_SHIPPING_FEE;
 
   let fee = typeof raw?.shippingFee === 'number' ? raw.shippingFee : defaultFee;

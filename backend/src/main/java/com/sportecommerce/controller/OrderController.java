@@ -118,6 +118,17 @@ public class OrderController {
         return ResponseEntity.ok(orderService.requestReturn(userPrincipal.getId(), id, request.getReason()));
     }
 
+    /** Khách xác nhận đã nhận hàng. Sau đó đơn không còn được trả hàng. */
+    @PostMapping("/{id}/confirm-received")
+    public ResponseEntity<?> confirmReceived(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (userPrincipal == null) {
+            throw new AppException("Vui lòng đăng nhập!");
+        }
+        return ResponseEntity.ok(orderService.confirmReceived(userPrincipal.getId(), id));
+    }
+
     /** "Mua lại": thêm các món của đơn cũ vào giỏ hàng của chính khách. */
     @PostMapping("/{id}/reorder")
     public ResponseEntity<ApiResponse<com.sportecommerce.dto.response.ReorderResponse>> reorder(

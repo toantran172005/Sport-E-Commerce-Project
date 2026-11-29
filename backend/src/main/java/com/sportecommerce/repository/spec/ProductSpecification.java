@@ -15,7 +15,23 @@ public class ProductSpecification {
     public ProductSpecification() {
     }
 
+    /** Ngưỡng mặc định khi không truyền vào (giá trị thật nằm trong Cài đặt: inventory.low_stock_threshold). */
+    public static final int LOW_STOCK_THRESHOLD = 10;
+
     public static Specification<Product> filterBy(ProductStatus status, Long categoryId, Long brandId, Long tagId, String keyword, Double minPrice, Double maxPrice, Double rating){
+        return filterBy(status, categoryId, brandId, tagId, keyword, minPrice, maxPrice, rating, null);
+    }
+
+    /**
+     * @param lowStock true: chỉ lấy sản phẩm có ÍT NHẤT MỘT phân loại tồn kho dưới ngưỡng
+     *                 (cùng cách đếm với thẻ "phân loại sắp hết hàng" ở trang Tổng quan).
+     */
+    public static Specification<Product> filterBy(ProductStatus status, Long categoryId, Long brandId, Long tagId, String keyword, Double minPrice, Double maxPrice, Double rating, Boolean lowStock){
+        return filterBy(status, categoryId, brandId, tagId, keyword, minPrice, maxPrice, rating, lowStock, LOW_STOCK_THRESHOLD);
+    }
+
+    /** @param lowStockThreshold phân loại có tồn kho dưới mức này là "sắp hết hàng" (lấy từ Cài đặt) */
+    public static Specification<Product> filterBy(ProductStatus status, Long categoryId, Long brandId, Long tagId, String keyword, Double minPrice, Double maxPrice, Double rating, Boolean lowStock, int lowStockThreshold){
         return (root, query, cb) -> {
             assert query != null;
             if(query.getResultType() != Long.class){
@@ -60,6 +76,15 @@ public class ProductSpecification {
 
             if (rating != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("avgRating"), rating));
+            }
+
+            if (Boolean.TRUE.equals(lowStock)) {
+                var sub = query.subquery(Long.class);
+                var variant = sub.from(com.sportecommerce.entity.ProductVariant.class);
+                sub.select(variant.get("id"))
+                        .where(cb.equal(variant.get("product"), root),
+                                cb.lessThan(variant.get("stock"), lowStockThreshold));
+                predicates.add(cb.exists(sub));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));

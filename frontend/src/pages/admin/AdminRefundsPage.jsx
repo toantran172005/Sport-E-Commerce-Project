@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Banknote, CheckCircle2, Copy, Pencil, RefreshCw, Zap } from 'lucide-react';
+import { AlertTriangle, Banknote, CheckCircle2, Copy, Info, Pencil, RefreshCw, Zap } from 'lucide-react';
 import { useUI } from '@/context';
 import AdminLayout from '../../layouts/AdminLayout';
 import RefundAccountForm from '../../components/common/RefundAccountForm.jsx';
@@ -98,7 +98,8 @@ export default function AdminRefundsPage() {
   const handleMarkRefunded = (item) => {
     const form = forms[item.paymentId] || {};
     const code = (form.transactionCode || '').trim();
-    if (item.method === 'COD' && !code) {
+    // Hoàn thủ công: bắt buộc mã giao dịch chuyển khoản làm bằng chứng đối soát (đơn COD, hoặc khi hoàn qua VNPay đang tắt)
+    if ((item.method === 'COD' || item.vnpayRefundEnabled === false) && !code) {
       showToast('Vui lòng nhập mã giao dịch chuyển khoản trước khi xác nhận', 'error');
       return;
     }
@@ -138,8 +139,8 @@ export default function AdminRefundsPage() {
               <span>Hoàn Tiền Cho Khách</span>
             </h1>
             <p className="text-[13px] text-ink-muted mt-0.5">
-              Đơn thanh toán qua VNPay được hoàn tiền tự động. Nếu hệ thống hoàn không được, bạn thử lại bằng nút bên dưới.
-              Đơn thanh toán khi nhận hàng thì bạn chuyển khoản vào tài khoản ngân hàng khách đã cung cấp.
+              Hiện tại toàn bộ khoản hoàn tiền được thực hiện thủ công: bạn chuyển khoản vào tài khoản ngân hàng khách đã cung cấp
+              (quét mã VietQR bên dưới), sau đó bấm xác nhận đã hoàn tiền. Hoàn tiền tự động qua VNPay đang được hoàn thiện.
             </p>
           </div>
           <button
@@ -222,7 +223,9 @@ export default function AdminRefundsPage() {
                     <p className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4" />
                       Đã hoàn lúc {formatDateTime(item.refundedAt) || '—'} ·{' '}
-                      {item.refundChannel === 'VNPAY_API' ? 'tự động qua VNPay' : 'chuyển khoản thủ công'}
+                      {item.refundChannel === 'VNPAY_API'
+                        ? 'tự động qua VNPay'
+                        : 'chuyển khoản thủ công'}
                     </p>
                     {item.refundTransactionCode && (
                       <p className="text-ink-muted">
@@ -281,9 +284,7 @@ export default function AdminRefundsPage() {
                         <div className="space-y-2">
                           <p className="text-[12.5px] text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1.5">
                             <AlertTriangle className="w-4 h-4" />
-                            {isCod
-                              ? 'Khách chưa cung cấp tài khoản nhận tiền. Liên hệ khách qua số điện thoại bên trên.'
-                              : 'Khách chưa cung cấp tài khoản (không bắt buộc với đơn VNPay).'}
+                            Khách chưa cung cấp tài khoản nhận tiền. Liên hệ khách qua số điện thoại bên trên hoặc nhập thay khách.
                           </p>
                           <button
                             type="button"
@@ -300,7 +301,28 @@ export default function AdminRefundsPage() {
                     <div className="rounded-lg border border-line p-3 space-y-3">
                       <p className="text-[12px] font-extrabold uppercase tracking-wider text-ink-muted">Hoàn tiền</p>
 
-                      {item.vnpayRefundable && (
+                      {item.vnpayRefundable && item.vnpayRefundEnabled === false && (
+                        <div className="space-y-1.5">
+                          <p className="text-[12px] text-ink-muted flex items-start gap-1.5">
+                            <Info className="w-4 h-4 shrink-0 mt-px text-accent" />
+                            <span>
+                              Hoàn tiền tự động qua VNPay là tính năng đang được hoàn thiện, chưa sử dụng được.
+                              Vui lòng hoàn thủ công qua tài khoản ngân hàng của khách.
+                            </span>
+                          </p>
+                          <button
+                            type="button"
+                            disabled
+                            title="Tính năng đang được hoàn thiện"
+                            className="px-3 h-8 rounded-md bg-surface-2 border border-line text-ink-subtle text-[12px] font-bold flex items-center gap-1.5 cursor-not-allowed"
+                          >
+                            <Zap className="w-3.5 h-3.5" />
+                            Hoàn qua VNPay (đang hoàn thiện)
+                          </button>
+                        </div>
+                      )}
+
+                      {item.vnpayRefundable && item.vnpayRefundEnabled !== false && (
                         <div className="space-y-1.5">
                           {item.refundInProgress ? (
                             <p className="text-[12px] text-ink-muted">Hệ thống đang gọi VNPay, vui lòng đợi kết quả.</p>
@@ -324,14 +346,14 @@ export default function AdminRefundsPage() {
                       {item.manualRefundAllowed ? (
                       <div className="space-y-1.5">
                           <p className="text-[12px] text-ink-muted">
-                            {item.vnpayRefundable ? 'Đã kiểm tra trên cổng VNPay và chuyển khoản tay:' : 'Sau khi chuyển khoản, nhập mã giao dịch:'}
+                            {item.vnpayRefundable && item.vnpayRefundEnabled !== false ? 'Đã kiểm tra trên cổng VNPay và chuyển khoản tay:' : 'Sau khi chuyển khoản cho khách, nhập mã giao dịch:'}
                           </p>
                           <input
                             type="text"
                             maxLength={100}
                             value={form.transactionCode || ''}
                             onChange={(e) => setForm(item.paymentId, { transactionCode: e.target.value })}
-                            placeholder={isCod ? 'Mã giao dịch chuyển khoản (bắt buộc)' : 'Mã giao dịch chuyển khoản'}
+                            placeholder={isCod || item.vnpayRefundEnabled === false ? 'Mã giao dịch chuyển khoản (bắt buộc)' : 'Mã giao dịch chuyển khoản'}
                             className={inputClass}
                           />
                           <input

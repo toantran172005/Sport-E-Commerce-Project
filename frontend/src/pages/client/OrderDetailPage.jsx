@@ -15,7 +15,7 @@ export default function OrderDetailPage() {
   const { id } = useParams();
   const { orders } = useOrder();
   const { reorderOrder } = useCart();
-  const { openModal, showToast, showErrorModal } = useUI();
+  const { openModal, showToast, showErrorModal, showConfirmModal } = useUI();
   const navigate = useNavigate();
 
   const [order, setOrder] = useState(null);
@@ -25,6 +25,7 @@ export default function OrderDetailPage() {
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnReason, setReturnReason] = useState("");
   const [isReturning, setIsReturning] = useState(false);
+  const [isConfirmingReceived, setIsConfirmingReceived] = useState(false);
   const [nowMs] = useState(() => Date.now());
 
   const normalizeItems = (rawItems) => {
@@ -120,6 +121,7 @@ export default function OrderDetailPage() {
             localOrder?.totalAmount ??
             localOrder?.total ??
             0,
+          receivedConfirmedAt: backendData?.receivedConfirmedAt ?? localOrder?.receivedConfirmedAt ?? null,
           createdAtRaw: backendData?.placedAt || backendData?.createdAt || null,
           createdAt: backendData?.placedAt
             ? formatDateTime(backendData.placedAt)
@@ -228,10 +230,39 @@ export default function OrderDetailPage() {
   const deliveredAtMs = order?.shipment?.deliveredAt ? new Date(order.shipment.deliveredAt).getTime() : null;
   const requestedReturnBefore =
     Array.isArray(order?.statusHistory) && order.statusHistory.some((h) => h.status === "RETURN_REQUESTED");
+  const isDelivered = String(order?.status || "").toUpperCase() === "DELIVERED";
+  const receivedConfirmed = Boolean(order?.receivedConfirmedAt);
+  const canConfirmReceived = isDelivered && !receivedConfirmed;
   const canRequestReturn =
-    String(order?.status || "").toUpperCase() === "DELIVERED" &&
+    isDelivered &&
+    !receivedConfirmed &&
     !requestedReturnBefore &&
     (deliveredAtMs === null || nowMs - deliveredAtMs <= RETURN_WINDOW_MS);
+
+  const handleConfirmReceived = () => {
+    if (isConfirmingReceived || !order?.id) return;
+    showConfirmModal({
+      title: "Xác nhận đã nhận hàng",
+      message:
+        "Sau khi xác nhận, đơn hàng này sẽ không thể yêu cầu trả hàng nữa. Bạn nên kiểm tra kỹ sản phẩm trước khi xác nhận. Tiếp tục?",
+      confirmText: "Đã nhận hàng",
+      onConfirm: async () => {
+        setIsConfirmingReceived(true);
+        try {
+          const updated = await orderService.confirmReceived(order.id);
+          setOrder((prev) => ({
+            ...prev,
+            receivedConfirmedAt: updated?.receivedConfirmedAt || new Date().toISOString(),
+          }));
+          showToast("Đã xác nhận nhận hàng. Cảm ơn bạn đã mua sắm!", "success");
+        } catch (err) {
+          showErrorModal(err, { title: "Không Thể Xác Nhận Nhận Hàng" });
+        } finally {
+          setIsConfirmingReceived(false);
+        }
+      },
+    });
+  };
 
   const handleSubmitReturn = async () => {
     const reason = returnReason.trim();
@@ -349,6 +380,17 @@ export default function OrderDetailPage() {
               </button>
             )}
 
+            {canConfirmReceived && (
+              <button
+                type="button"
+                onClick={handleConfirmReceived}
+                disabled={isConfirmingReceived}
+                className="px-3.5 py-2 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-[12.5px] font-bold shadow-xs transition cursor-pointer"
+              >
+                {isConfirmingReceived ? "Đang xác nhận..." : "Đã nhận hàng"}
+              </button>
+            )}
+
             {awaitingPayment ? (
               <button
                 type="button"
@@ -391,6 +433,12 @@ export default function OrderDetailPage() {
                 {" "}Lý do bạn đã gửi: <strong>{order.returnReason}</strong>
               </>
             )}
+          </div>
+        )}
+
+        {isDelivered && receivedConfirmed && (
+          <div className="px-6 py-3 border-b border-line bg-emerald-500/10 text-[12.5px] text-emerald-700 dark:text-emerald-300 leading-relaxed">
+            Bạn đã xác nhận đã nhận hàng lúc {formatDateTime(order.receivedConfirmedAt)}. Đơn hàng này không còn áp dụng trả hàng.
           </div>
         )}
 

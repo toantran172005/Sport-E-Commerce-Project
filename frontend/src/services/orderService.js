@@ -130,6 +130,15 @@ export const orderService = {
     return response?.data ?? response;
   },
 
+  /**
+   * Khách xác nhận đã nhận hàng (đơn đã giao). Sau khi xác nhận, đơn không còn được trả hàng.
+   * POST /api/orders/{id}/confirm-received
+   */
+  async confirmReceived(orderId) {
+    const response = await axiosClient.post(`/orders/${orderId}/confirm-received`);
+    return response?.data ?? response;
+  },
+
   async getMyOrders() {
     const response = await axiosClient.get("/orders/my-orders");
     return extractList(response);
