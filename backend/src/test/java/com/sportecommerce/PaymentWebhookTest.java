@@ -19,6 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -46,6 +47,8 @@ class PaymentWebhookTest {
     private VNPayConfig vnPayConfig;
     @Mock
     private MapperUtil mapperUtil;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private PaymentServiceImpl paymentService;
@@ -142,6 +145,8 @@ class PaymentWebhookTest {
         assertEquals("00", res.get("RspCode"));
         assertEquals(PaymentStatus.REFUND, payment.getStatus());
         verify(orderService, never()).confirmOrder(any());
+        // Tiền về muộn: phải kích hoạt hoàn tiền tự động sau commit
+        verify(eventPublisher).publishEvent(any(com.sportecommerce.event.RefundRequestedEvent.class));
     }
 
     @Test

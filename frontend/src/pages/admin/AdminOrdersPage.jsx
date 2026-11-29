@@ -13,16 +13,18 @@ import { useOrder, useUI } from '@/context';
 import AdminLayout from '../../layouts/AdminLayout';
 import { formatCurrency } from '../../utils/formatters';
 import { isAwaitingPayment } from '../../utils/orderPayment';
+import { orderStatusLabel, paymentStatusLabel, paymentMethodLabel } from '../../utils/statusLabels';
 
 const STATUS_TABS = [
   { id: 'ALL', label: 'Tất cả đơn' },
-  { id: 'PENDING', label: 'Chờ duyệt' },
+  { id: 'PENDING', label: 'Chờ xác nhận' },
   { id: 'CONFIRMED', label: 'Đã xác nhận' },
   { id: 'PROCESSING', label: 'Đang đóng gói' },
-  { id: 'SHIPPED', label: 'Đang giao (SHIPPED)' },
-  { id: 'DELIVERED', label: 'Đã giao (DELIVERED)' },
-  { id: 'RETURNED', label: 'Hoàn trả (RETURNED)' },
-  { id: 'CANCELLED', label: 'Đã hủy (CANCELLED)' },
+  { id: 'SHIPPED', label: 'Đang giao hàng' },
+  { id: 'DELIVERED', label: 'Đã giao hàng' },
+  { id: 'RETURN_REQUESTED', label: 'Yêu cầu trả hàng' },
+  { id: 'RETURNED', label: 'Đã trả hàng' },
+  { id: 'CANCELLED', label: 'Đã hủy' },
 ];
 
 function resolveAdminOrderCustomerName(order) {
@@ -192,11 +194,18 @@ export default function AdminOrdersPage() {
             <span>Đã giao thành công</span>
           </span>
         );
+      case 'RETURN_REQUESTED':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20 text-[11px] font-bold">
+            <RotateCcw className="w-3 h-3" />
+            <span>{orderStatusLabel('RETURN_REQUESTED')}</span>
+          </span>
+        );
       case 'RETURNED':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[11px] font-bold">
             <RotateCcw className="w-3 h-3" />
-            <span>Hoàn trả (RETURNED)</span>
+            <span>{orderStatusLabel('RETURNED')}</span>
           </span>
         );
       case 'CANCELLED':
@@ -210,7 +219,7 @@ export default function AdminOrdersPage() {
       default:
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-2 text-ink-muted border border-line text-[11px] font-bold">
-            {status}
+            {orderStatusLabel(status)}
           </span>
         );
     }
@@ -365,13 +374,13 @@ export default function AdminOrdersPage() {
                           </p>
                           <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                             <span className="text-[10.5px] text-ink-muted">
-                              {order.paymentMethod === 'BANK_TRANSFER' ? 'VNPay QR' : 'COD'}
+                              {paymentMethodLabel(order.paymentMethod === 'BANK_TRANSFER' ? 'VNPAY' : 'COD')}
                             </span>
                             {(order.paymentStatus === 'PAID' ||
                               order.payment?.status === 'PAID' ||
                               (order.paymentMethod === 'COD' && (order.status === 'DELIVERED' || order.status === 'COMPLETED'))) ? (
                               <span className="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                Đã thanh toán (PAID)
+                                {paymentStatusLabel('PAID')}
                               </span>
                             ) : order.paymentMethod === 'BANK_TRANSFER' ? (
                               <span className="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
@@ -379,12 +388,12 @@ export default function AdminOrdersPage() {
                               </span>
                             ) : (
                               <span className="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-slate-500/10 text-slate-400 border border-slate-500/20">
-                                Thu tiền COD
+                                Thu tiền khi giao hàng
                               </span>
                             )}
                             {(order.payment?.status === 'REFUND' || order.paymentStatus === 'REFUND') && (
                               <span className="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                                Đã hoàn tiền (REFUND)
+                                {paymentStatusLabel('REFUND', order.payment?.refundedAt)}
                               </span>
                             )}
                           </div>
@@ -411,7 +420,7 @@ export default function AdminOrdersPage() {
                             onClick={() => openModal('admin_order_modal', { order })}
                             className="px-2.5 py-1 rounded bg-accent-soft text-accent font-bold hover:bg-accent hover:text-white text-[11.5px] transition cursor-pointer"
                           >
-                            Chi tiết
+                            {['CANCELED', 'CANCELLED', 'RETURNED'].includes(order.status) ? 'Chi tiết' : 'Cập nhật'}
                           </button>
                         </td>
                       </tr>

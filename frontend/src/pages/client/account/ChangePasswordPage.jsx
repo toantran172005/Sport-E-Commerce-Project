@@ -111,7 +111,7 @@ export default function ChangePasswordPage() {
             placeholder="Tối thiểu 8 ký tự, bao gồm cả chữ và số"
           />
           <p className="text-[11.5px] text-ink-subtle mt-1">
-            Tiêu chuẩn bảo mật backend: từ 8-100 ký tự, chứa cả chữ cái và số.
+            Mật khẩu dài từ 8 đến 100 ký tự, gồm cả chữ cái và số.
           </p>
         </div>
 

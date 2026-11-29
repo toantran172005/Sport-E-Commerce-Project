@@ -50,7 +50,7 @@ public class BrandServiceImpl implements BrandService {
     @CacheEvict(cacheNames = "brands", allEntries = true)
     public BrandResponse update(Long id, BrandRequest request) {
         Brand brand = brandRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy brand_id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thương hiệu này"));
 
         if (!brand.getName().equals(request.getName())) {
             if (brandRepository.existsByName(request.getName())) {
@@ -71,7 +71,7 @@ public class BrandServiceImpl implements BrandService {
     @CacheEvict(cacheNames = "brands", allEntries = true)
     public void softDelete(Long id) {
         Brand brand = brandRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy brand_id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thương hiệu này"));
 
         if (productRepository.existsByBrand_IdAndDeletedAtIsNull(id)) {
             throw new AppException("Không thể xóa: vẫn còn sản phẩm thuộc thương hiệu này");
@@ -83,7 +83,7 @@ public class BrandServiceImpl implements BrandService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable("brands")
+    @Cacheable(cacheNames = "brands", sync = true)
     public List<BrandResponse> getAll() {
         return brandRepository.findByIsActiveTrue().stream()
                 .map(this::toResponse)
@@ -92,10 +92,10 @@ public class BrandServiceImpl implements BrandService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = "brands", key = "#p0")
+    @Cacheable(cacheNames = "brands", key = "#p0", sync = true)
     public BrandResponse getById(Long id) {
         Brand brand = brandRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy brand_id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thương hiệu này"));
         return toResponse(brand);
     }
 

@@ -25,10 +25,10 @@ public class ShipmentServiceImpl implements ShipmentService {
         if (providerCode != null && !providerCode.isBlank()) {
             String code = providerCode.trim().toUpperCase();
             if (code.equals("VTP") || code.equals("VTPOST")) {
-                throw new AppException("Tích hợp Viettel Post đang trong quá trình phát triển. Vui lòng chọn GHN hoặc GHTK!");
+                throw new AppException("Hệ thống chưa hỗ trợ Viettel Post. Vui lòng chọn Giao Hàng Nhanh hoặc Giao Hàng Tiết Kiệm.");
             }
             provider = shippingProviderRepository.findByCode(code)
-                    .orElseThrow(()-> new ResourceNotFoundException("Đơn vị vận chuyển không hợp lệ: " + providerCode));
+                    .orElseThrow(()-> new ResourceNotFoundException("Đơn vị vận chuyển không hợp lệ"));
         } else {
             provider = shippingProviderRepository.findAll().stream()
                     .filter(ShippingProvider::getIsActive)

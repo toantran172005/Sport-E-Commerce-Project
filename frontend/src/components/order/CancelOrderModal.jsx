@@ -109,7 +109,7 @@ export default function CancelOrderModal() {
           )}
 
           <div className="p-3 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-[11.5px] text-amber-800 dark:text-amber-400">
-            <p className="font-bold">Lưu ý về Voucher & Thanh toán:</p>
+            <p className="font-bold">Lưu ý về mã giảm giá và thanh toán:</p>
             <p className="mt-0.5">
               Sau khi hủy, mã giảm giá sẽ được phục hồi và tiền hoàn (nếu đã thanh toán qua VNPay) sẽ được xử lý trong vòng 24h.
             </p>

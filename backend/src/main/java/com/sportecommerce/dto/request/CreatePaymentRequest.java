@@ -11,7 +11,7 @@ import lombok.*;
 @Builder
 public class CreatePaymentRequest {
 
-    @NotNull(message = "Mã đơn hàng (orderId) không được để trống")
+    @NotNull(message = "Vui lòng chọn đơn hàng")
     private Long orderId;
 
     @NotNull(message = "Phương thức thanh toán không được để trống")

@@ -24,20 +24,20 @@ export default function OrderStatusBadge({ status, awaitingPayment = false, clas
       case 'SHIPPING':
       case 'DANG_GIAO':
         return {
-          label: 'Đang vận chuyển',
+          label: 'Đang giao hàng',
           colorClass: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
         };
       case 'DELIVERED':
       case 'DA_GIAO':
       case 'COMPLETED':
         return {
-          label: 'Giao thành công',
+          label: 'Đã giao hàng',
           colorClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
         };
       case 'RETURN_REQUESTED':
       case 'RETURNED':
         return {
-          label: normalized === 'RETURNED' ? 'Đã hoàn trả' : 'Yêu cầu hoàn trả',
+          label: normalized === 'RETURNED' ? 'Đã trả hàng' : 'Đã gửi yêu cầu trả hàng',
           colorClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
         };
       case 'CANCELED':
@@ -49,7 +49,7 @@ export default function OrderStatusBadge({ status, awaitingPayment = false, clas
         };
       default:
         return {
-          label: status || 'Chưa rõ',
+          label: 'Đang cập nhật',
           colorClass: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
         };
     }

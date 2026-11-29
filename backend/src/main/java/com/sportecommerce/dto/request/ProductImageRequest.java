@@ -9,7 +9,7 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class ProductImageRequest {
-    @NotBlank(message = "image_url không được để trống")
+    @NotBlank(message = "Vui lòng tải ảnh lên")
     private String imageUrl;
 
     private Boolean isPrimary;

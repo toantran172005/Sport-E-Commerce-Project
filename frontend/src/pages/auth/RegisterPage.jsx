@@ -41,7 +41,7 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       await authService.register({ fullName: fullName.trim(), email: email.trim(), phoneNumber: phoneNumber.trim(), password });
-      showToast('Đã gửi mã OTP tới email của bạn. Nhập mã để kích hoạt tài khoản.', 'success');
+      showToast('Đã gửi mã xác thực tới email của bạn. Nhập mã để kích hoạt tài khoản.', 'success');
       navigate(`/verify-otp?email=${encodeURIComponent(email.trim())}&purpose=REGISTER`);
     } catch (err) {
       setError(err.message || 'Lỗi khi đăng ký tài khoản');
@@ -176,7 +176,7 @@ export default function RegisterPage() {
                 disabled={loading}
                 className="w-full h-10 rounded-md bg-accent hover:bg-accent-hover text-white text-[13.5px] font-bold shadow-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
               >
-                <span>{loading ? 'Đang khởi tạo tài khoản...' : 'Đăng Ký & Nhận Mã OTP'}</span>
+                <span>{loading ? 'Đang khởi tạo tài khoản...' : 'Đăng Ký & Nhận Mã Xác Thực'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

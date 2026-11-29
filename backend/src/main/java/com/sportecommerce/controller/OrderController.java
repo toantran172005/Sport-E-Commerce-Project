@@ -3,6 +3,7 @@ package com.sportecommerce.controller;
 import com.sportecommerce.common.ApiResponse;
 import com.sportecommerce.dto.request.CancelOrderRequest;
 import com.sportecommerce.dto.request.PlaceOrderRequest;
+import com.sportecommerce.dto.request.RefundAccountRequest;
 import com.sportecommerce.dto.request.UpdateOrderStatusRequest;
 import com.sportecommerce.dto.response.OrderDetailResponse;
 import com.sportecommerce.dto.response.PlaceOrderResponse;
@@ -12,6 +13,7 @@ import com.sportecommerce.security.OrderAccessChecker;
 import com.sportecommerce.security.UserPrincipal;
 import com.sportecommerce.service.IdempotencyService;
 import com.sportecommerce.service.OrderService;
+import com.sportecommerce.service.PaymentService;
 import com.sportecommerce.util.MapperUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,7 @@ public class OrderController {
     private final MapperUtil mapperUtil;
     private final OrderAccessChecker orderAccessChecker;
     private final IdempotencyService idempotencyService;
+    private final PaymentService paymentService;
 
     @PostMapping("/place-order")
     public ResponseEntity<ApiResponse<PlaceOrderResponse>> placeOrder(
@@ -101,6 +104,44 @@ public class OrderController {
         ApiResponse<?> response = orderService.cancelOrder(userId, id, reason);
 
         return ResponseEntity.ok(response);
+    }
+
+    /** Khách yêu cầu trả hàng cho đơn đã giao (trong 7 ngày kể từ lúc giao, bắt buộc có lý do). */
+    @PostMapping("/{id}/return-request")
+    public ResponseEntity<?> requestReturn(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @Valid @RequestBody com.sportecommerce.dto.request.ReturnOrderRequest request) {
+        if (userPrincipal == null) {
+            throw new AppException("Vui lòng đăng nhập!");
+        }
+        return ResponseEntity.ok(orderService.requestReturn(userPrincipal.getId(), id, request.getReason()));
+    }
+
+    /** "Mua lại": thêm các món của đơn cũ vào giỏ hàng của chính khách. */
+    @PostMapping("/{id}/reorder")
+    public ResponseEntity<ApiResponse<com.sportecommerce.dto.response.ReorderResponse>> reorder(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (userPrincipal == null) {
+            throw new AppException("Vui lòng đăng nhập!");
+        }
+        return ResponseEntity.ok(ApiResponse.success(orderService.reorder(userPrincipal.getId(), id)));
+    }
+
+    /** Khách lưu tài khoản ngân hàng nhận tiền hoàn cho đơn của mình (đơn đã thanh toán, chưa được hoàn). */
+    @PutMapping("/{id}/refund-account")
+    public ResponseEntity<?> saveRefundAccount(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @Valid @RequestBody RefundAccountRequest request) {
+        if (userPrincipal == null) {
+            throw new AppException("Vui lòng đăng nhập!");
+        }
+        paymentService.saveRefundAccountByCustomer(userPrincipal.getId(), id, request);
+        Order order = orderService.getOrderById(id);
+        return ResponseEntity.ok(ApiResponse.success("Đã lưu tài khoản nhận hoàn tiền",
+                mapperUtil.mapOrderToOrderDetailResponseWithHistory(order)));
     }
 
     @GetMapping

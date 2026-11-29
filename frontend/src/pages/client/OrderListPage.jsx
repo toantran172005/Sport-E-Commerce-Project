@@ -14,20 +14,21 @@ import { useOrder, useCart, useUI } from '@/context';
 import { formatCurrency } from '../../utils/formatters.js';
 import { paymentService } from '../../services/paymentService.js';
 import { isAwaitingPayment } from '../../utils/orderPayment.js';
+import { describeReorderResult } from '../../utils/reorder.js';
 
 const STATUS_TABS = [
   { key: 'ALL', label: 'Tất cả' },
   { key: 'PENDING', label: 'Chờ xác nhận' },
   { key: 'CONFIRMED', label: 'Đã xác nhận' },
   { key: 'PROCESSING', label: 'Đang đóng gói' },
-  { key: 'SHIPPED', label: 'Đang vận chuyển' },
+  { key: 'SHIPPED', label: 'Đang giao hàng' },
   { key: 'DELIVERED', label: 'Đã giao hàng' },
   { key: 'CANCELED', label: 'Đã hủy' },
 ];
 
 export default function OrderListPage() {
   const { orders, fetchOrders } = useOrder();
-  const { addToCart } = useCart();
+  const { reorderOrder } = useCart();
   const { openModal, showToast, showErrorModal } = useUI();
   const [activeTab, setActiveTab] = useState('ALL');
   const [payingOrderId, setPayingOrderId] = useState(null);
@@ -76,7 +77,7 @@ export default function OrderListPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold">
             <Truck className="w-3.5 h-3.5" />
-            <span>Đang vận chuyển</span>
+            <span>Đang giao hàng</span>
           </span>
         );
       case 'DELIVERED':
@@ -84,7 +85,7 @@ export default function OrderListPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-success-soft text-success text-[11px] font-bold">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Đã giao thành công</span>
+            <span>Đã giao hàng</span>
           </span>
         );
       case 'CANCELED':
@@ -100,13 +101,13 @@ export default function OrderListPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 text-[11px] font-bold">
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Trả hàng / Hoàn tiền</span>
+            <span>{status === 'RETURNED' ? 'Đã trả hàng' : 'Đã gửi yêu cầu trả hàng'}</span>
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-2 text-ink-muted text-[11px] font-bold">
-            <span>{status}</span>
+            <span>Đang cập nhật</span>
           </span>
         );
     }
@@ -131,23 +132,22 @@ export default function OrderListPage() {
   const canReorder = (order) =>
     ['DELIVERED', 'COMPLETED', 'CANCELED', 'CANCELLED'].includes(String(order?.status || '').toUpperCase());
 
-  const handleReorder = (order) => {
-    if (!canReorder(order)) return;
-    if (order.items && order.items.length > 0) {
-      order.items.forEach((item) => {
-        addToCart(
-          {
-            id: item.variantId || item.id,
-            name: item.name || item.productName,
-            basePrice: item.price,
-            salePrice: null,
-            images: [],
-          },
-          item.quantity || 1
-        );
-      });
-      showToast('Đã thêm các sản phẩm vào lại giỏ hàng', 'success');
-      navigate('/cart');
+  const [reorderingId, setReorderingId] = useState(null);
+
+  const handleReorder = async (order) => {
+    if (!canReorder(order) || reorderingId !== null) return;
+    setReorderingId(order.id);
+    try {
+      const res = await reorderOrder(order.id);
+      const { type, message } = describeReorderResult(res);
+      showToast(message, type);
+      if ((res?.addedItems || []).length > 0) {
+        navigate('/cart');
+      }
+    } catch (err) {
+      showToast(err?.message || 'Không thể mua lại đơn hàng này', 'error');
+    } finally {
+      setReorderingId(null);
     }
   };
 
@@ -298,7 +298,7 @@ export default function OrderListPage() {
                         type="button"
                         onClick={() =>
                           openModal('review_modal', {
-                            productId: firstItem.productId || 1,
+                            productId: firstItem.productId,
                             productName: firstItem.name || firstItem.productName,
                           })
                         }
@@ -321,9 +321,10 @@ export default function OrderListPage() {
                       <button
                         type="button"
                         onClick={() => handleReorder(order)}
-                        className="px-3 py-1.5 rounded-md bg-surface border border-line text-ink text-[12px] font-bold hover:bg-surface-2 transition"
+                        disabled={reorderingId !== null}
+                        className="px-3 py-1.5 rounded-md bg-surface border border-line text-ink text-[12px] font-bold hover:bg-surface-2 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        Mua lại
+                        {reorderingId === order.id ? 'Đang thêm...' : 'Mua lại'}
                       </button>
                     ) : null}
 

@@ -169,16 +169,16 @@ public class ReviewServiceImpl implements ReviewService {
     @Transactional
     public ReviewResponse createReview(Long userId, ReviewRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với ID: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản người dùng"));
 
         Product product = productRepository.findById(request.getProductId())
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm với ID: " + request.getProductId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
 
         OrderItem orderItem = null;
         if (request.getOrderItemId() != null) {
             orderItem = orderItemRepository.findById(request.getOrderItemId()).orElse(null);
             if (orderItem != null && reviewRepository.existsByOrderItemId(orderItem.getId())) {
-                throw new BadRequestException("Mục đơn hàng này đã được đánh giá trước đó");
+                throw new BadRequestException("Bạn đã đánh giá sản phẩm này trong đơn hàng rồi");
             }
         }
 
@@ -232,7 +232,7 @@ public class ReviewServiceImpl implements ReviewService {
     @Transactional
     public ReviewResponse updateReviewStatus(Long reviewId, ReviewStatus status) {
         Review review = reviewRepository.findById(reviewId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đánh giá với ID: " + reviewId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đánh giá này"));
 
         review.setStatus(status);
         review = reviewRepository.save(review);
@@ -246,10 +246,10 @@ public class ReviewServiceImpl implements ReviewService {
     @Transactional
     public ReviewResponse replyToReview(Long adminId, Long reviewId, String replyText) {
         Review review = reviewRepository.findById(reviewId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đánh giá với ID: " + reviewId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đánh giá này"));
 
         User admin = userRepository.findById(adminId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản quản trị với ID: " + adminId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản quản trị"));
 
         ReviewReply reply = reviewReplyRepository.findByReviewId(reviewId).orElse(null);
         boolean isUpdate = reply != null;
@@ -297,7 +297,7 @@ public class ReviewServiceImpl implements ReviewService {
     @Transactional
     public void deleteReview(Long reviewId) {
         Review review = reviewRepository.findById(reviewId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đánh giá với ID: " + reviewId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đánh giá này"));
         Long productId = review.getProduct() != null ? review.getProduct().getId() : null;
         reviewRepository.delete(review);
         recalculateProductStats(productId);

@@ -73,7 +73,7 @@ public class UserController {
             @Valid @RequestBody ChangeEmailRequest request
     ) {
         userService.requestChangeEmail(principal.getId(), request);
-        return ApiResponse.success("Đã gửi mã OTP tới email mới", null);
+        return ApiResponse.success("Đã gửi mã xác thực (OTP) tới email mới", null);
     }
 
     @PostMapping("/change-email/confirm")
@@ -90,7 +90,7 @@ public class UserController {
             @Valid @RequestBody ChangePhoneRequest request
     ) {
         userService.requestChangePhone(principal.getId(), request);
-        return ApiResponse.success("Đã gửi mã OTP xác nhận tới email của bạn", null);
+        return ApiResponse.success("Đã gửi mã xác thực (OTP) tới email của bạn", null);
     }
 
     @PostMapping("/change-phone/confirm")

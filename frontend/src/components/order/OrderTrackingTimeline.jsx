@@ -17,8 +17,8 @@ const STAGES = [
   { key: 'PLACED', title: 'Đặt hàng thành công', desc: 'Đơn hàng đã được ghi nhận.', icon: ClipboardCheck },
   { key: 'CONFIRMED', title: 'Đơn hàng đã được xác nhận', desc: 'Cửa hàng đã tiếp nhận và đang chuẩn bị hàng cho bạn.', icon: CheckCircle2 },
   { key: 'PROCESSING', title: 'Đang đóng gói', desc: 'Đơn hàng đang được đóng gói và chuẩn bị bàn giao cho đơn vị vận chuyển.', icon: Package },
-  { key: 'SHIPPED', title: 'Đang vận chuyển', desc: 'Đơn hàng đã được bàn giao cho đơn vị vận chuyển và đang trên đường giao đến bạn.', icon: Truck },
-  { key: 'DELIVERED', title: 'Giao hàng thành công', desc: 'Bạn đã nhận được hàng. Hãy để lại đánh giá sản phẩm nhé!', icon: PackageCheck },
+  { key: 'SHIPPED', title: 'Đang giao hàng', desc: 'Đơn hàng đã được bàn giao cho đơn vị vận chuyển và đang trên đường giao đến bạn.', icon: Truck },
+  { key: 'DELIVERED', title: 'Đã giao hàng thành công', desc: 'Bạn đã nhận được hàng. Hãy để lại đánh giá sản phẩm nhé!', icon: PackageCheck },
 ];
 
 const RANK = { PENDING: 0, CONFIRMED: 1, PROCESSING: 2, SHIPPED: 3, SHIPPING: 3, DELIVERED: 4, COMPLETED: 4 };
@@ -98,8 +98,8 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
     if (requested || status === 'RETURN_REQUESTED') {
       events.push({
         key: 'RETURN_REQUESTED',
-        title: 'Đã nhận yêu cầu hoàn trả',
-        desc: 'Cửa hàng đã ghi nhận yêu cầu hoàn trả của bạn.',
+        title: 'Đã nhận yêu cầu trả hàng',
+        desc: 'Cửa hàng đã ghi nhận yêu cầu trả hàng của bạn và sẽ xem xét sớm.',
         icon: RotateCcw,
         time: requested,
         kind: 'return',
@@ -108,8 +108,8 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
     if (status === 'RETURNED') {
       events.push({
         key: 'RETURNED',
-        title: 'Đơn hàng đã được hoàn trả',
-        desc: 'Hàng đã được hoàn trả thành công. Nếu bạn đã thanh toán trước, cửa hàng sẽ hoàn tiền cho bạn.',
+        title: 'Yêu cầu trả hàng đã được chấp nhận',
+        desc: 'Cửa hàng đã chấp nhận cho bạn trả hàng. Nếu bạn đã thanh toán trước, cửa hàng sẽ hoàn tiền cho bạn.',
         icon: RotateCcw,
         time: timeOf('RETURNED'),
         kind: 'return',

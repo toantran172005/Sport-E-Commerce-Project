@@ -69,10 +69,10 @@ export default function Footer() {
             Về Delta Sport
           </h4>
           <ul className="space-y-2 text-[12.5px] text-ink-muted">
-            <li><Link to="/products" className="hover:text-accent">Giới thiệu thương hiệu</Link></li>
-            <li><Link to="/products" className="hover:text-accent">Hệ thống cửa hàng</Link></li>
-            <li><Link to="/products" className="hover:text-accent">Tuyển dụng</Link></li>
-            <li><Link to="/products" className="hover:text-accent">Chính sách bảo mật</Link></li>
+            <li><Link to="/about" className="hover:text-accent">Giới thiệu thương hiệu</Link></li>
+            <li><Link to="/stores" className="hover:text-accent">Hệ thống cửa hàng</Link></li>
+            <li><Link to="/careers" className="hover:text-accent">Tuyển dụng</Link></li>
+            <li><Link to="/privacy" className="hover:text-accent">Chính sách bảo mật</Link></li>
           </ul>
         </div>
 
@@ -81,10 +81,10 @@ export default function Footer() {
             Hỗ Trợ Khách Hàng
           </h4>
           <ul className="space-y-2 text-[12.5px] text-ink-muted">
-            <li><Link to="/orders" className="hover:text-accent">Tra cứu đơn hàng</Link></li>
-            <li><Link to="/account" className="hover:text-accent">Chính sách đổi trả & bảo hành</Link></li>
-            <li><Link to="/account?tab=coupons" className="hover:text-accent">Hướng dẫn săn Voucher</Link></li>
-            <li><Link to="/checkout" className="hover:text-accent">Phương thức thanh toán & VNPay</Link></li>
+            <li><Link to="/account/orders" className="hover:text-accent">Tra cứu đơn hàng</Link></li>
+            <li><Link to="/policy/returns" className="hover:text-accent">Chính sách đổi trả & bảo hành</Link></li>
+            <li><Link to="/guide/vouchers" className="hover:text-accent">Hướng dẫn săn mã giảm giá</Link></li>
+            <li><Link to="/guide/payment" className="hover:text-accent">Phương thức thanh toán & VNPay</Link></li>
           </ul>
         </div>
 
@@ -93,7 +93,7 @@ export default function Footer() {
             Thanh Toán & Vận Chuyển
           </h4>
           <p className="text-[12px] text-ink-muted mb-2">
-            Hỗ trợ thanh toán an toàn qua COD, Chuyển khoản QR VNPay, Thẻ tín dụng/ghi nợ.
+            Hỗ trợ thanh toán an toàn: thanh toán khi nhận hàng, quét mã QR qua VNPay, thẻ tín dụng/ghi nợ.
           </p>
           <div className="flex flex-wrap gap-2 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span className="px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded">GHN</span>

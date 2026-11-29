@@ -250,7 +250,7 @@ export default function AdminProductModal() {
 
   const handleRemoveVariant = (id) => {
     if (variants.length <= 1) {
-      showToast('Cần ít nhất 1 biến thể sản phẩm', 'error');
+      showToast('Sản phẩm cần có ít nhất 1 phân loại (màu, kích cỡ...)', 'error');
       return;
     }
     setVariants((prev) => prev.filter((v) => v.id !== id));
@@ -397,7 +397,7 @@ export default function AdminProductModal() {
     const skuList = variants.map((v) => v.sku.trim());
     const skuSet = new Set(skuList);
     if (skuSet.size !== skuList.length) {
-      setErrorMsg('Mã SKU giữa các biến thể không được trùng nhau');
+      setErrorMsg('Mã hàng giữa các phân loại không được trùng nhau');
       return;
     }
 
@@ -619,13 +619,13 @@ export default function AdminProductModal() {
             </div>
           </section>
 
-          {/* Section 2: Danh sách biến thể */}
+          {/* Section 2: Danh sách phân loại */}
           <section className="space-y-3">
             <div className="flex items-center justify-between border-b border-line pb-2">
               <div>
-                <h3 className="text-[14px] font-bold text-ink">Danh sách biến thể</h3>
+                <h3 className="text-[14px] font-bold text-ink">Danh sách phân loại (màu, kích cỡ...)</h3>
                 <p className="text-[11.5px] text-ink-muted">
-                  Cần ít nhất 1 biến thể. Mã SKU phải duy nhất toàn hệ thống.
+                  Cần ít nhất 1 phân loại. Mã hàng không được trùng với bất kỳ sản phẩm nào khác.
                 </p>
               </div>
               <button
@@ -634,7 +634,7 @@ export default function AdminProductModal() {
                 className="px-3 py-1.5 rounded-md bg-accent/10 hover:bg-accent/20 text-accent text-[12px] font-bold flex items-center gap-1 transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Thêm biến thể</span>
+                <span>Thêm phân loại</span>
               </button>
             </div>
 
@@ -642,7 +642,7 @@ export default function AdminProductModal() {
               {loadingDetails && (
                 <div className="p-3 rounded-lg bg-accent/5 border border-accent/20 flex items-center gap-2 text-accent text-[12px] font-bold animate-pulse">
                   <div className="w-4 h-4 rounded-full border-2 border-accent border-t-transparent animate-spin shrink-0" />
-                  <span>Đang đồng bộ biến thể và tồn kho thật từ cơ sở dữ liệu...</span>
+                  <span>Đang tải phân loại và số lượng tồn kho...</span>
                 </div>
               )}
               {variants.map((v, idx) => {
@@ -659,7 +659,7 @@ export default function AdminProductModal() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="text-[13px] font-bold text-ink">
-                          Biến thể {idx + 1}
+                          Phân loại {idx + 1}
                         </span>
                         {isVariantLowStock && (
                           <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-danger-soft text-danger border border-danger/20">
@@ -682,14 +682,14 @@ export default function AdminProductModal() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div>
                       <label className="block text-[11px] font-bold text-ink mb-1">
-                        Mã SKU <span className="text-danger">*</span>
+                        Mã hàng <span className="text-danger">*</span>
                       </label>
                       <input
                         type="text"
                         required
                         value={v.sku}
                         onChange={(e) => handleVariantChange(v.id, 'sku', e.target.value)}
-                        placeholder="SKU-001"
+                        placeholder="Ví dụ: AO-DO-M"
                         className="w-full h-8.5 px-2.5 rounded-md bg-page border border-line text-[12px] text-ink focus:outline-none focus:border-accent"
                       />
                     </div>
@@ -782,7 +782,7 @@ export default function AdminProductModal() {
 
                     <div>
                       <label className="block text-[11px] font-bold text-ink mb-1">
-                        Ảnh biến thể
+                        Ảnh của phân loại
                       </label>
                       <select
                         value={v.imageUrl || ''}

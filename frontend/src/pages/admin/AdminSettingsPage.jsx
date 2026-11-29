@@ -19,11 +19,11 @@ export default function AdminSettingsPage() {
   const [supportEmail, setSupportEmail] = useState('cskh@deltasport.vn');
   const [freeShipThreshold, setFreeShipThreshold] = useState('500.000');
   const [vnpayTmnCode, setVnpayTmnCode] = useState('SANNHA01');
-  const [otpTtl, setOtpTtl] = useState('120 giây (Redis TTL)');
+  const [otpTtl, setOtpTtl] = useState('120 giây');
 
   const handleSaveSettings = (e) => {
     e.preventDefault();
-    showToast('Đã lưu cấu hình hệ thống Delta Sport CMS thành công!', 'success');
+    showToast('Đã lưu cài đặt', 'success');
   };
 
   return (
@@ -175,7 +175,7 @@ export default function AdminSettingsPage() {
 
               <div>
                 <label className="block text-[12px] font-bold text-ink mb-1">
-                  Thời hạn mã OTP xác thực (Redis TTL):
+                  Thời hạn của mã xác thực (OTP):
                 </label>
                 <input
                   type="text"

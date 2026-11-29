@@ -42,7 +42,7 @@ public class ProductController {
         try {
             String publicId = "products/" + UUID.randomUUID();
             FileStorageService.StoredFile stored = fileStorageService.uploadImage(file.getBytes(), publicId);
-            return ResponseEntity.ok(ApiResponse.success("Tải ảnh lên Cloudinary thành công", stored.url()));
+            return ResponseEntity.ok(ApiResponse.success("Tải ảnh lên thành công", stored.url()));
         } catch (IOException e) {
             throw new AppException("Không đọc được dữ liệu ảnh tải lên", HttpStatus.BAD_REQUEST);
         }

@@ -26,6 +26,6 @@ public class ResendOtpRequest {
         this.email = email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
-    @NotNull(message = "Mục đích xác thực OTP không được để trống")
+    @NotNull(message = "Thiếu thông tin về mục đích xác thực")
     private OtpPurpose purpose;
 }

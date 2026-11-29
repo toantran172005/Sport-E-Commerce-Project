@@ -49,6 +49,10 @@ public class OrderDetailResponse {
     private List<OrderItemSummary> orderItems;
     /** Các mốc đổi trạng thái (cũ → mới) để hiển thị lộ trình đơn hàng cho khách; chỉ có ở API chi tiết đơn. */
     private List<StatusHistoryEntry> statusHistory;
+    /** Lý do khách yêu cầu trả hàng (chỉ khi đơn đang ở RETURN_REQUESTED hoặc chi tiết đơn đã từng yêu cầu). */
+    private String returnReason;
+    /** Lý do nhân viên từ chối yêu cầu trả hàng gần nhất (đơn đã quay về DELIVERED); chỉ có ở API chi tiết đơn. */
+    private String returnRejectedReason;
 
     @Getter
     @Setter
@@ -108,6 +112,13 @@ public class OrderDetailResponse {
         private Double amount;
         private String transactionCode;
         private Instant paidAt;
+        /** Thông tin hoàn tiền (chỉ chủ đơn và nhân viên xem được). */
+        private Instant refundedAt;
+        private String refundTransactionCode;
+        private String refundBankCode;
+        private String refundBankName;
+        private String refundAccountNumber;
+        private String refundAccountHolder;
     }
 
     @Getter
@@ -117,6 +128,7 @@ public class OrderDetailResponse {
     @Builder
     public static class OrderItemSummary {
         private Long id;
+        private Long productId;
         private Long variantId;
         private String productName;
         private String productNameSnapshot;

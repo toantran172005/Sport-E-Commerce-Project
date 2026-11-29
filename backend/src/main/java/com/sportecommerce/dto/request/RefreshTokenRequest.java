@@ -14,6 +14,6 @@ import lombok.Setter;
 @Builder
 public class RefreshTokenRequest {
 
-    @NotBlank(message = "Refresh token không được để trống")
+    @NotBlank(message = "Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại")
     private String refreshToken;
 }

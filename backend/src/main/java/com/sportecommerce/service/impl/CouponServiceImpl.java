@@ -109,10 +109,10 @@ public class CouponServiceImpl implements CouponService {
 
         Instant now = Instant.now();
         if (coupon.getStartDate() != null && now.isBefore(coupon.getStartDate())) {
-            throw new AppException("Mã khuyến mãi chưa đến thời gian áp dụng");
+            throw new AppException("Mã giảm giá chưa đến thời gian áp dụng");
         }
         if (coupon.getEndDate() != null && now.isAfter(coupon.getEndDate())) {
-            throw new AppException("Mã khuyến mãi đã hết hạn");
+            throw new AppException("Mã giảm giá đã hết hạn");
         }
 
         if (coupon.getUsageLimit() != null && coupon.getUsedCount() != null && coupon.getUsedCount() >= coupon.getUsageLimit()) {
@@ -173,7 +173,7 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable("coupons")
+    @Cacheable(cacheNames = "coupons", sync = true)
     public List<CouponResponse> getAvailableCoupons() {
         Instant now = Instant.now();
         return couponRepository.findByIsActiveTrue().stream()
@@ -185,6 +185,9 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional(readOnly = true)
+    // Gọi nội bộ getAvailableCoupons() không đi qua proxy nên cache của nó không có tác dụng -> cache ngay tại đây (cả activeOnly=true/false;
+    // frontend gọi activeOnly=false). Mọi thao tác ghi coupon đều @CacheEvict(allEntries) nên dữ liệu không bị cũ quá TTL.
+    @Cacheable(cacheNames = "coupons", key = "'all|' + #p0", sync = true)
     public List<CouponResponse> getAllCoupons(boolean activeOnly) {
         if (activeOnly) {
             return getAvailableCoupons();
@@ -262,7 +265,7 @@ public class CouponServiceImpl implements CouponService {
     @CacheEvict(cacheNames = "coupons", allEntries = true)
     public CouponResponse updateCoupon(Long id, CouponRequest request) {
         Coupon coupon = couponRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá này"));
 
         if (request.getCode() != null && !request.getCode().trim().isEmpty()) {
             String cleanCode = request.getCode().trim().toUpperCase();
@@ -356,9 +359,9 @@ public class CouponServiceImpl implements CouponService {
     @CacheEvict(cacheNames = "coupons", allEntries = true)
     public CouponResponse toggleCouponStatus(Long id) {
         Coupon coupon = couponRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá này"));
         if (coupon.getEndDate() != null && Instant.now().isAfter(coupon.getEndDate())) {
-            throw new BadRequestException("Mã khuyến mãi đã hết hạn, không thể thay đổi trạng thái!");
+            throw new BadRequestException("Mã giảm giá đã hết hạn, không thể thay đổi trạng thái!");
         }
         coupon.setIsActive(!Boolean.TRUE.equals(coupon.getIsActive()));
         Coupon saved = couponRepository.save(coupon);
@@ -370,7 +373,7 @@ public class CouponServiceImpl implements CouponService {
     @CacheEvict(cacheNames = "coupons", allEntries = true)
     public void deleteCoupon(Long id) {
         Coupon coupon = couponRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá này"));
 
         if (coupon.getOrders() != null && !coupon.getOrders().isEmpty()) {
             for (Order order : coupon.getOrders()) {
