@@ -114,6 +114,7 @@ public class SecurityConfig {
 
                         // Chỉ ADMIN (AdminUserController còn có @PreAuthorize), STAFF được vào các API quản trị khác.
                         .requestMatchers("/api/admin/users/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/settings/**", "/api/admin/audit-logs/**", "/api/admin/system/**").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "STAFF")
 
                         .requestMatchers("/api/auth/logout-all").authenticated()
@@ -125,6 +126,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/payments/webhook", "/api/payments/vnpay-ipn").permitAll()
                         .requestMatchers("/api/payments/**").authenticated()
 
+                        .requestMatchers(HttpMethod.GET, "/api/settings/store").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/coupons/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/coupons/apply").permitAll()
                         .requestMatchers("/api/coupons/**").hasAnyRole("ADMIN", "STAFF")

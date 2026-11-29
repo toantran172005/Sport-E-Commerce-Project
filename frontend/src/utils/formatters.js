@@ -74,3 +74,13 @@ export function formatPhone(phone) {
   }
   return phone;
 }
+
+/** Rút gọn tiền VND cho nhãn biểu đồ: 1,2 tỷ / 35 tr / 800 k */
+export function formatCompactMoney(v) {
+  const n = Number(v) || 0;
+  const trim = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+  if (n >= 1e9) return `${trim(n / 1e9)} tỷ`;
+  if (n >= 1e6) return `${trim(n / 1e6)} tr`;
+  if (n >= 1e3) return `${trim(n / 1e3)} k`;
+  return String(Math.round(n));
+}

@@ -156,7 +156,9 @@ public class UserServiceImpl implements UserService {
         user.setEmail(request.getNewEmail());
         user.setEmailVerifiedAt(OffsetDateTime.now());
 
-        return mapperUtil.mapToUserResponse(userRepository.save(user));
+        User saved = userRepository.save(user);
+        userDetailsService.evictUser(userId);
+        return mapperUtil.mapToUserResponse(saved);
     }
 
     @Override
@@ -187,7 +189,9 @@ public class UserServiceImpl implements UserService {
         user.setPhoneNumber(request.getNewPhoneNumber());
         user.setPhoneVerifiedAt(OffsetDateTime.now());
 
-        return mapperUtil.mapToUserResponse(userRepository.save(user));
+        User saved = userRepository.save(user);
+        userDetailsService.evictUser(userId);
+        return mapperUtil.mapToUserResponse(saved);
     }
 
     private User getUserOrThrow(Long userId) {

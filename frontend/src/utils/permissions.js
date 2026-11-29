@@ -63,6 +63,7 @@ export function getDefaultAdminPath(role) {
 export const ADMIN_PATH_PERMISSION = Object.freeze({
   '/admin': ADMIN_PERMISSIONS.DASHBOARD,
   '/admin/products': ADMIN_PERMISSIONS.PRODUCTS,
+  '/admin/inventory': ADMIN_PERMISSIONS.PRODUCTS,
   '/admin/orders': ADMIN_PERMISSIONS.ORDERS,
   '/admin/refunds': ADMIN_PERMISSIONS.ORDERS,
   '/admin/coupons': ADMIN_PERMISSIONS.COUPONS,

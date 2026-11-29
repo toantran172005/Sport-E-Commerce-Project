@@ -33,7 +33,7 @@ public class CartServiceImpl implements CartService {
     private Cart getOrCreateCartEntity(Long userId) {
         return cartRepository.findByUserId(userId).orElseGet(() -> {
             User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với ID: " + userId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản người dùng"));
             Cart cart = Cart.builder()
                     .user(user)
                     .build();
@@ -122,7 +122,7 @@ public class CartServiceImpl implements CartService {
     public CartResponse addToCart(Long userId, CartItemRequest request) {
         Cart cart = getOrCreateCartEntity(userId);
         ProductVariant variant = productVariantRepository.findById(request.getVariantId())
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy biến thể với ID: " + request.getVariantId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phân loại sản phẩm này (màu/kích cỡ)"));
 
         if (variant.getStock() != null && variant.getStock() < request.getQuantity()) {
             throw new BadRequestException("Số lượng trong kho không đủ (còn lại: " + variant.getStock() + ")");
@@ -135,7 +135,7 @@ public class CartServiceImpl implements CartService {
             CartItem item = existingItem.get();
             int newQuantity = item.getQuantity() + request.getQuantity();
             if (variant.getStock() != null && variant.getStock() < newQuantity) {
-                throw new BadRequestException("Số lượng yêu cầu vượt quá tồn kho (tối đa: " + variant.getStock() + ")");
+                throw new BadRequestException("Bạn chỉ có thể mua tối đa " + variant.getStock() + " sản phẩm này (số lượng còn trong kho)");
             }
             item.setQuantity(newQuantity);
             cartItemRepository.save(item);
@@ -164,7 +164,7 @@ public class CartServiceImpl implements CartService {
         } else {
             ProductVariant variant = item.getVariant();
             if (variant.getStock() != null && variant.getStock() < quantity) {
-                throw new BadRequestException("Số lượng yêu cầu vượt quá tồn kho (tối đa: " + variant.getStock() + ")");
+                throw new BadRequestException("Bạn chỉ có thể mua tối đa " + variant.getStock() + " sản phẩm này (số lượng còn trong kho)");
             }
             item.setQuantity(quantity);
             cartItemRepository.save(item);

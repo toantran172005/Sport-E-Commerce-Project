@@ -5,19 +5,52 @@ import { couponService } from '../services/couponService.js';
 import { productService } from '../services/productService.js';
 import { categoryService } from '../services/categoryService.js';
 import { brandService } from '../services/brandService.js';
+import { reviewService } from '../services/reviewService.js';
 import { useLiveRefresh } from '../hooks/useLiveRefresh.js';
+import { useAuth } from './AuthContext.jsx';
 const CatalogContext = createContext(null);
+
+// Danh sách sản phẩm công khai (không phụ thuộc người dùng) được lưu tạm trong sessionStorage:
+// mở lại trang/F5 hiển thị ngay, rồi làm mới ngầm từ server (stale-while-revalidate).
+const PRODUCTS_CACHE_KEY = 'sport_catalog_products_v1';
+const PRODUCTS_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
+
+function readProductsCache() {
+  try {
+    const raw = sessionStorage.getItem(PRODUCTS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.items) || Date.now() - parsed.savedAt > PRODUCTS_CACHE_MAX_AGE_MS) return null;
+    return parsed.items;
+  } catch {
+    return null;
+  }
+}
+
+function writeProductsCache(items) {
+  try {
+    sessionStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items }));
+  } catch {
+    /* hết dung lượng hoặc bị chặn: bỏ qua, chỉ mất lợi ích cache */
+  }
+}
 
 export function CatalogProvider({ children }) {
   const { showToast } = useUI();
-  const [products, setProducts] = useState([]);
+  const { isBackOffice } = useAuth();
+  const [products, setProducts] = useState(() => readProductsCache() || []);
   const [categoriesList, setCategoriesList] = useState([]);
   const [brandsList, setBrandsList] = useState([]);
   // Bắt đầu ở trạng thái đang tải để lần render đầu hiện skeleton thay vì trang trống
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogLoading, setCatalogLoading] = useState(() => readProductsCache() === null);
   const [catalogError, setCatalogError] = useState('');
   const [reviews, setReviews] = useState([]);
   const [coupons, setCoupons] = useState([]);
+
+  const hasProductsRef = useRef(false);
+  useEffect(() => {
+    hasProductsRef.current = products.length > 0;
+  }, [products]);
 
   const refreshCoupons = useCallback(async () => {
     try {
@@ -30,13 +63,35 @@ export function CatalogProvider({ children }) {
     }
   }, []);
 
+  // Danh sách đánh giá cho trang quản trị (đồng bộ số liệu dashboard / badge menu).
+  // Chỉ tải cho ADMIN/STAFF: khách không cần và API này rất nặng (nhiều truy vấn tới DB).
+  useEffect(() => {
+    if (!isBackOffice) {
+      setReviews([]);
+      return undefined;
+    }
+    let active = true;
+    reviewService
+      .getAllReviews()
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res) ? res : res?.content || res?.items || [];
+        setReviews(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isBackOffice]);
+
   useEffect(() => {
     refreshCoupons();
   }, [refreshCoupons]);
 
   const refreshCatalogData = useCallback(async () => {
     try {
-      setCatalogLoading(true);
+      // Đã có dữ liệu (từ bộ nhớ tạm hoặc lần tải trước) thì làm mới ngầm, không bật lại skeleton
+      if (!hasProductsRef.current) setCatalogLoading(true);
       // Lỗi từng phần KHÔNG được biến thành danh sách rỗng (người dùng tưởng shop hết hàng): giữ dữ liệu cũ + báo lỗi
       const FAILED = Symbol('failed');
       const [cats, brs, prodsRes] = await Promise.all([
@@ -47,7 +102,11 @@ export function CatalogProvider({ children }) {
 
       if (cats !== FAILED) setCategoriesList(cats || []);
       if (brs !== FAILED) setBrandsList(brs || []);
-      if (prodsRes !== FAILED) setProducts(prodsRes.items || prodsRes.content || []);
+      if (prodsRes !== FAILED) {
+        const items = prodsRes.items || prodsRes.content || [];
+        setProducts(items);
+        writeProductsCache(items);
+      }
 
       const failed = [cats, brs, prodsRes].some((r) => r === FAILED);
       setCatalogError(failed ? 'Không thể tải đầy đủ dữ liệu cửa hàng. Vui lòng thử lại.' : '');
@@ -71,7 +130,10 @@ export function CatalogProvider({ children }) {
     try {
       const res = await productService.getProducts({ size: 1000 });
       const list = res?.items || res?.content;
-      if (Array.isArray(list)) setProducts(list);
+      if (Array.isArray(list)) {
+        setProducts(list);
+        writeProductsCache(list);
+      }
     } catch {
       /* giữ dữ liệu cũ */
     }
@@ -291,7 +353,7 @@ export function CatalogProvider({ children }) {
         ? 'Đã phê duyệt đánh giá thành công'
         : newStatus === 'REJECTED'
           ? 'Đã ẩn đánh giá khỏi cửa hàng'
-          : 'Đã chuyển đánh giá về trạng thái Chờ duyệt (PENDING)';
+          : 'Đã chuyển đánh giá về "Chờ duyệt"';
     showToast(msg, 'success');
   }, [showToast]);
 
@@ -329,7 +391,7 @@ export function CatalogProvider({ children }) {
           : r
       )
     );
-    showToast('Đã thu hồi phản hồi và chuyển về trạng thái Chờ duyệt (PENDING)', 'success');
+    showToast('Đã thu hồi phản hồi và chuyển đánh giá về "Chờ duyệt"', 'success');
   }, [showToast]);
 
   const value = useMemo(

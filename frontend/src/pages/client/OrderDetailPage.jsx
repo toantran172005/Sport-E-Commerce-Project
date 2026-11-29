@@ -4,29 +4,36 @@ import { Package, Truck, MapPin, Copy, ArrowLeft } from "lucide-react";
 import { useOrder, useCart, useUI } from '@/context';
 import { orderService } from "../../services/orderService.js";
 import { formatCurrency, formatDateTime } from "../../utils/formatters.js";
-import { OrderStatusBadge, OrderTrackingTimeline } from "../../components/order";
+import { OrderStatusBadge, OrderTrackingTimeline, RefundInfoCard } from "../../components/order";
 import LineNumberBadge from "../../components/common/LineNumberBadge.jsx";
 import { paymentService } from "../../services/paymentService.js";
 import { isAwaitingPayment } from "../../utils/orderPayment.js";
 import { formatFullAddress } from "../../utils/address.js";
+import { describeReorderResult } from "../../utils/reorder.js";
 
 export default function OrderDetailPage() {
   const { id } = useParams();
   const { orders } = useOrder();
-  const { addToCart } = useCart();
-  const { openModal, showToast, showErrorModal } = useUI();
+  const { reorderOrder } = useCart();
+  const { openModal, showToast, showErrorModal, showConfirmModal } = useUI();
   const navigate = useNavigate();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isPaying, setIsPaying] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [returnReason, setReturnReason] = useState("");
+  const [isReturning, setIsReturning] = useState(false);
+  const [isConfirmingReceived, setIsConfirmingReceived] = useState(false);
+  const [nowMs] = useState(() => Date.now());
 
   const normalizeItems = (rawItems) => {
     if (!Array.isArray(rawItems)) return [];
     return rawItems.map((it, idx) => ({
       id: it.id || it.variantId || idx,
-      variantId: it.variantId || it.id,
-      productId: it.productId,
+      variantId: it.variantId ?? null,
+      productId: it.productId ?? null,
       name: it.productNameSnapshot || it.productName || it.name || "Sản phẩm thể thao",
       productName: it.productNameSnapshot || it.productName || it.name || "Sản phẩm thể thao",
       variant: it.variantSnapshot || it.variant || it.variantName || "Tiêu chuẩn",
@@ -114,6 +121,7 @@ export default function OrderDetailPage() {
             localOrder?.totalAmount ??
             localOrder?.total ??
             0,
+          receivedConfirmedAt: backendData?.receivedConfirmedAt ?? localOrder?.receivedConfirmedAt ?? null,
           createdAtRaw: backendData?.placedAt || backendData?.createdAt || null,
           createdAt: backendData?.placedAt
             ? formatDateTime(backendData.placedAt)
@@ -200,23 +208,86 @@ export default function OrderDetailPage() {
   // Chỉ cho mua lại khi đơn đã giao hoặc đã hủy
   const canReorder = ["DELIVERED", "COMPLETED", "CANCELED", "CANCELLED"].includes(String(order?.status || "").toUpperCase());
 
-  const handleReorder = () => {
-    if (!canReorder) return;
-    if (order?.items && order.items.length > 0) {
-      order.items.forEach((item) => {
-        addToCart(
-          {
-            id: item.variantId || item.id,
-            name: item.name || item.productName,
-            basePrice: item.price,
-            salePrice: null,
-            images: [],
-          },
-          item.quantity || 1,
-        );
-      });
-      showToast("Đã thêm lại các sản phẩm vào giỏ hàng", 'success');
-      navigate("/cart");
+  const handleReorder = async () => {
+    if (!canReorder || isReordering || !order?.id) return;
+    setIsReordering(true);
+    try {
+      const res = await reorderOrder(order.id);
+      const { type, message } = describeReorderResult(res);
+      showToast(message, type);
+      if ((res?.addedItems || []).length > 0) {
+        navigate("/cart");
+      }
+    } catch (err) {
+      showToast(err?.message || "Không thể mua lại đơn hàng này", "error");
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
+  // Trả hàng: đơn đã giao, trong 7 ngày kể từ lúc giao, mỗi đơn chỉ yêu cầu 1 lần (server kiểm tra lại)
+  const RETURN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+  const deliveredAtMs = order?.shipment?.deliveredAt ? new Date(order.shipment.deliveredAt).getTime() : null;
+  const requestedReturnBefore =
+    Array.isArray(order?.statusHistory) && order.statusHistory.some((h) => h.status === "RETURN_REQUESTED");
+  const isDelivered = String(order?.status || "").toUpperCase() === "DELIVERED";
+  const receivedConfirmed = Boolean(order?.receivedConfirmedAt);
+  const canConfirmReceived = isDelivered && !receivedConfirmed;
+  const canRequestReturn =
+    isDelivered &&
+    !receivedConfirmed &&
+    !requestedReturnBefore &&
+    (deliveredAtMs === null || nowMs - deliveredAtMs <= RETURN_WINDOW_MS);
+
+  const handleConfirmReceived = () => {
+    if (isConfirmingReceived || !order?.id) return;
+    showConfirmModal({
+      title: "Xác nhận đã nhận hàng",
+      message:
+        "Sau khi xác nhận, đơn hàng này sẽ không thể yêu cầu trả hàng nữa. Bạn nên kiểm tra kỹ sản phẩm trước khi xác nhận. Tiếp tục?",
+      confirmText: "Đã nhận hàng",
+      onConfirm: async () => {
+        setIsConfirmingReceived(true);
+        try {
+          const updated = await orderService.confirmReceived(order.id);
+          setOrder((prev) => ({
+            ...prev,
+            receivedConfirmedAt: updated?.receivedConfirmedAt || new Date().toISOString(),
+          }));
+          showToast("Đã xác nhận nhận hàng. Cảm ơn bạn đã mua sắm!", "success");
+        } catch (err) {
+          showErrorModal(err, { title: "Không Thể Xác Nhận Nhận Hàng" });
+        } finally {
+          setIsConfirmingReceived(false);
+        }
+      },
+    });
+  };
+
+  const handleSubmitReturn = async () => {
+    const reason = returnReason.trim();
+    if (!reason) {
+      showToast("Vui lòng nhập lý do trả hàng", "error");
+      return;
+    }
+    if (isReturning || !order?.id) return;
+    setIsReturning(true);
+    try {
+      await orderService.requestReturn(order.id, reason);
+      setOrder((prev) => ({
+        ...prev,
+        status: "RETURN_REQUESTED",
+        returnReason: reason,
+        returnRejectedReason: null,
+        statusHistory: [...(prev.statusHistory || []), { status: "RETURN_REQUESTED", createdAt: new Date().toISOString() }],
+      }));
+      setReturnOpen(false);
+      setReturnReason("");
+      showToast("Đã gửi yêu cầu trả hàng. Cửa hàng sẽ xem xét và thông báo cho bạn.", "success");
+    } catch (err) {
+      showErrorModal(err, { title: "Không Thể Gửi Yêu Cầu Trả Hàng" });
+    } finally {
+      setIsReturning(false);
     }
   };
 
@@ -265,9 +336,6 @@ export default function OrderDetailPage() {
           <span>Quay lại danh sách đơn hàng</span>
         </Link>
 
-        <span className="text-[12.5px] font-mono text-ink-subtle">
-          Mã tham chiếu: #{order.id}
-        </span>
       </div>
 
       {/* Main Order Card */}
@@ -302,6 +370,27 @@ export default function OrderDetailPage() {
               </button>
             )}
 
+            {canRequestReturn && (
+              <button
+                type="button"
+                onClick={() => setReturnOpen(true)}
+                className="px-3.5 py-2 rounded-md border border-line text-ink hover:bg-surface-2 text-[12.5px] font-bold transition cursor-pointer"
+              >
+                Yêu cầu trả hàng
+              </button>
+            )}
+
+            {canConfirmReceived && (
+              <button
+                type="button"
+                onClick={handleConfirmReceived}
+                disabled={isConfirmingReceived}
+                className="px-3.5 py-2 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-[12.5px] font-bold shadow-xs transition cursor-pointer"
+              >
+                {isConfirmingReceived ? "Đang xác nhận..." : "Đã nhận hàng"}
+              </button>
+            )}
+
             {awaitingPayment ? (
               <button
                 type="button"
@@ -315,9 +404,10 @@ export default function OrderDetailPage() {
               <button
                 type="button"
                 onClick={handleReorder}
-                className="px-4 py-2 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs transition"
+                disabled={isReordering}
+                className="px-4 py-2 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-[12.5px] font-bold shadow-xs transition cursor-pointer"
               >
-                Mua lại đơn này
+                {isReordering ? "Đang thêm..." : "Mua lại đơn này"}
               </button>
             ) : null}
           </div>
@@ -332,6 +422,29 @@ export default function OrderDetailPage() {
               </>
             )}
             Cửa hàng chỉ xử lý và giao hàng sau khi nhận được thanh toán.
+          </div>
+        )}
+
+        {String(order.status).toUpperCase() === "RETURN_REQUESTED" && (
+          <div className="px-6 py-3 border-b border-line bg-orange-500/10 text-[12.5px] text-orange-700 dark:text-orange-300 leading-relaxed">
+            Yêu cầu trả hàng của bạn đang chờ cửa hàng xem xét.
+            {order.returnReason && (
+              <>
+                {" "}Lý do bạn đã gửi: <strong>{order.returnReason}</strong>
+              </>
+            )}
+          </div>
+        )}
+
+        {isDelivered && receivedConfirmed && (
+          <div className="px-6 py-3 border-b border-line bg-emerald-500/10 text-[12.5px] text-emerald-700 dark:text-emerald-300 leading-relaxed">
+            Bạn đã xác nhận đã nhận hàng lúc {formatDateTime(order.receivedConfirmedAt)}. Đơn hàng này không còn áp dụng trả hàng.
+          </div>
+        )}
+
+        {order.returnRejectedReason && String(order.status).toUpperCase() === "DELIVERED" && (
+          <div className="px-6 py-3 border-b border-line bg-rose-500/10 text-[12.5px] text-rose-700 dark:text-rose-300 leading-relaxed">
+            Yêu cầu trả hàng chưa được chấp nhận. Lý do từ cửa hàng: <strong>{order.returnRejectedReason}</strong>. Nếu cần hỗ trợ thêm, vui lòng liên hệ cửa hàng.
           </div>
         )}
 
@@ -385,25 +498,37 @@ export default function OrderDetailPage() {
               Phương thức:{" "}
               <strong className="text-ink">
                 {order.paymentMethod === "COD"
-                  ? "Thanh toán khi nhận hàng (COD)"
+                  ? "Thanh toán khi nhận hàng"
                   : "Thanh toán chuyển khoản / VNPay"}
               </strong>
             </p>
             <div className="pt-1">
               <span
                 className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${
-                  order.paymentStatus === "PAID"
+                  order.paymentStatus === "PAID" || order.payment?.refundedAt
                     ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
                     : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
                 }`}
               >
                 {order.paymentStatus === "PAID"
                   ? "Đã thanh toán"
+                  : order.paymentStatus === "REFUND"
+                  ? (order.payment?.refundedAt ? "Đã hoàn tiền" : "Chờ hoàn tiền")
+                  : order.paymentStatus === "CANCELLED"
+                  ? "Đã hủy"
+                  : order.paymentStatus === "FAILED"
+                  ? "Thanh toán thất bại"
                   : "Chờ thanh toán"}
               </span>
             </div>
           </div>
         </div>
+
+        {/* Hoàn tiền: trạng thái + tài khoản nhận tiền hoàn */}
+        <RefundInfoCard
+          order={order}
+          onSaved={(updated) => setOrder((prev) => ({ ...prev, payment: updated?.payment ?? prev.payment }))}
+        />
 
         {/* Lộ trình đơn hàng (kiểu sàn thương mại) */}
         <OrderTrackingTimeline order={order} onCopy={handleCopy} />
@@ -482,7 +607,7 @@ export default function OrderDetailPage() {
 
             {order.discountAmount > 0 && (
               <div className="flex justify-between text-success font-bold">
-                <span>Voucher giảm giá:</span>
+                <span>Mã giảm giá:</span>
                 <span>-{formatCurrency(order.discountAmount)}</span>
               </div>
             )}
@@ -498,6 +623,54 @@ export default function OrderDetailPage() {
           </div>
         </div>
       </div>
+
+      {returnOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onClick={() => !isReturning && setReturnOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Yêu cầu trả hàng"
+            onClick={(e) => e.stopPropagation()}
+            className="bg-surface rounded-lg border border-line shadow-2xl w-full max-w-md p-5 space-y-3 text-ink"
+          >
+            <h3 className="text-[15px] font-extrabold">Yêu cầu trả hàng</h3>
+            <p className="text-[12.5px] text-ink-muted leading-relaxed">
+              Bạn có thể trả hàng trong 7 ngày kể từ khi nhận. Cửa hàng sẽ xem xét và thông báo kết quả cho bạn.
+              {order.payment?.method === "COD" && " Đơn thanh toán khi nhận hàng (COD) sẽ được hoàn tiền bằng chuyển khoản, bạn nhớ cung cấp tài khoản ngân hàng ở mục Hoàn tiền."}
+            </p>
+            <label className="block text-[12px] font-bold text-ink-muted">Lý do trả hàng *</label>
+            <textarea
+              value={returnReason}
+              onChange={(e) => setReturnReason(e.target.value)}
+              maxLength={500}
+              rows={4}
+              placeholder="Ví dụ: Sản phẩm bị lỗi, không đúng mô tả, sai kích cỡ..."
+              className="w-full px-3 py-2 rounded-md bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
+            />
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={isReturning}
+                onClick={() => setReturnOpen(false)}
+                className="px-4 py-2 rounded-md border border-line text-[12.5px] font-bold text-ink-muted hover:bg-surface-2 transition cursor-pointer"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                disabled={isReturning || !returnReason.trim()}
+                onClick={handleSubmitReturn}
+                className="px-4 py-2 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-[12.5px] font-bold shadow-xs transition cursor-pointer"
+              >
+                {isReturning ? "Đang gửi..." : "Gửi yêu cầu"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

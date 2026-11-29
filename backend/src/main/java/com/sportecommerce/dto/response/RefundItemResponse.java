@@ -32,4 +32,23 @@ public class RefundItemResponse {
     private Instant paidAt;
     private Instant refundedAt;
     private String refundNote;
+
+    /** Tài khoản nhận tiền hoàn khách đã cung cấp (có thể chưa có). */
+    private String refundBankCode;
+    private String refundBankName;
+    private String refundAccountNumber;
+    private String refundAccountHolder;
+    private String refundTransactionCode;
+    /** VNPAY_API | MANUAL (khi đã hoàn). */
+    private String refundChannel;
+    /** Lý do lần gọi API VNPay gần nhất thất bại. */
+    private String refundError;
+    /** Có thể thử hoàn qua API VNPay (đơn thanh toán VNPay, chưa hoàn). */
+    private Boolean vnpayRefundable;
+    /** Hoàn tự động qua VNPay có đang bật không (tắt = tính năng đang hoàn thiện, hoàn thủ công). */
+    private Boolean vnpayRefundEnabled;
+    /** Hệ thống đang gọi API hoàn tiền VNPay (chưa có kết quả). */
+    private Boolean refundInProgress;
+    /** Được phép bấm "Đã hoàn thủ công": đơn COD/không qua API, hoặc đơn VNPay mà API đã báo lỗi. */
+    private Boolean manualRefundAllowed;
 }

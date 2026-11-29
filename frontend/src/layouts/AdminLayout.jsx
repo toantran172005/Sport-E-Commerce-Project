@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Layers,
@@ -17,8 +17,9 @@ import {
 import { useOrder, useAuth, useCatalog, useNotification, useUI } from '../context';
 import NotificationsDropdown from '../components/layout/NotificationsDropdown.jsx';
 import BrandLogo from '../components/common/BrandLogo.jsx';
-import Avatar from '../components/common/Avatar.jsx';
-import { ADMIN_PERMISSIONS, ROLE_LABELS_VI, getDefaultAdminPath } from '../utils/permissions';
+import AdminUserMenu from '../components/layout/AdminUserMenu.jsx';
+import { ADMIN_PERMISSIONS, getDefaultAdminPath } from '../utils/permissions';
+import { isAwaitingPayment } from '../utils/orderPayment.js';
 
 const ADMIN_NAV_ITEMS = [
   {
@@ -33,7 +34,7 @@ const ADMIN_NAV_ITEMS = [
     to: '/admin/products',
     end: false,
     icon: Layers,
-    label: 'Sản Phẩm & Biến Thể',
+    label: 'Sản Phẩm & Phân Loại',
     badge: null,
     permission: ADMIN_PERMISSIONS.PRODUCTS,
   },
@@ -99,9 +100,8 @@ export default function AdminLayout({
   const { isNotificationsOpen, setIsNotificationsOpen } = useUI();
   const [localSearch, setLocalSearch] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const navigate = useNavigate();
 
-  const pendingOrdersCount = orders ? orders.filter((o) => o.status === 'PENDING').length : 0;
+  const pendingOrdersCount = orders ? orders.filter((o) => o.status === 'PENDING' && !isAwaitingPayment(o)).length : 0;
   const unreadNotifCount = notifications ? notifications.filter((n) => !n.isRead).length : 0;
   const pendingReviewsCount = reviews ? reviews.filter((r) => r.status === 'PENDING').length : 0;
 
@@ -116,8 +116,6 @@ export default function AdminLayout({
     (item) => !item.permission || (can && can(item.permission))
   );
 
-  const roleLabel = (user?.role && ROLE_LABELS_VI[user.role]) || 'Quản trị viên';
-
   return (
     <div className="min-h-screen bg-page flex flex-col text-ink transition-colors">
       {/* Top Horizontal Navbar Header */}
@@ -129,7 +127,7 @@ export default function AdminLayout({
             <Link to={getDefaultAdminPath(user?.role)} className="flex items-center gap-2.5">
               <BrandLogo className="h-8 w-auto" />
               <span className="px-2 py-0.5 rounded bg-accent/20 text-accent text-[10px] font-bold uppercase tracking-wider">
-                CMS
+                Quản trị
               </span>
             </Link>
           </div>
@@ -180,19 +178,7 @@ export default function AdminLayout({
               <NotificationsDropdown />
             </div>
 
-            <div
-              onClick={() => navigate('/admin/settings')}
-              className="h-10 flex items-center gap-2 p-1.5 pr-3 rounded-lg bg-surface-2 hover:bg-surface-2/80 border border-line cursor-pointer transition"
-              title="Cài đặt quản trị"
-            >
-              <Avatar user={user} name={user?.fullName || user?.name || 'Admin'} size={28} />
-              <div className="text-left hidden md:block">
-                <p className="text-[12px] font-bold text-ink leading-tight line-clamp-1">
-                  {user?.fullName || user?.name || 'Quản trị viên'}
-                </p>
-                <p className="text-[10px] text-accent font-semibold leading-tight">{roleLabel}</p>
-              </div>
-            </div>
+            <AdminUserMenu />
 
             {/* Mobile menu toggle */}
             <button

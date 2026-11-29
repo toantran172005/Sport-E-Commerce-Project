@@ -26,6 +26,6 @@ public class ConfirmChangeEmailRequest {
     }
 
     @NotBlank
-    @Pattern(regexp = "^[0-9]{4,8}$", message = "Mã OTP không hợp lệ")
+    @Pattern(regexp = "^[0-9]{4,8}$", message = "Mã xác thực (OTP) không hợp lệ")
     private String otp;
 }

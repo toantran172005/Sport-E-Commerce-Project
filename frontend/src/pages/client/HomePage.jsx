@@ -510,7 +510,7 @@ export default function HomePage() {
               <span>Đặc Quyền Thành Viên Mới</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-              Gia Nhập Delta Sport Club - Nhận Ngay Voucher 50.000₫
+              Gia Nhập Delta Sport Club - Nhận Ngay Mã Giảm Giá 50.000₫
             </h2>
             <p className="text-[13.5px] text-slate-300 max-w-lg mx-auto">
               Đăng ký tài khoản để nhận mã giảm giá cho đơn hàng đầu tiên, cùng các thông tin sớm nhất về đợt mở bán vợt và giày phiên bản giới hạn.

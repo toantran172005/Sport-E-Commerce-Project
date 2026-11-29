@@ -304,8 +304,8 @@ export default function AdminCouponModal() {
               {isSubmitting
                 ? 'Đang lưu...'
                 : editCoupon
-                  ? 'Cập Nhật Voucher'
-                  : 'Tạo Voucher'}
+                  ? 'Cập Nhật Mã Giảm Giá'
+                  : 'Tạo mã giảm giá'}
             </button>
           </div>
         </form>

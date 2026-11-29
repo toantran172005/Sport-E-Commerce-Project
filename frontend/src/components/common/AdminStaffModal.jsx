@@ -106,7 +106,7 @@ export default function AdminStaffModal() {
                 {isEditMode ? 'Chỉnh Sửa Thông Tin Nhân Viên' : 'Thêm Nhân Viên Mới'}
               </h3>
               <p className="text-[11.5px] text-ink-muted">
-                {isEditMode ? `Mã nhân viên: #${editStaff.id}` : 'Khởi tạo tài khoản nhân viên (STAFF) quản trị'}
+                {isEditMode ? `Mã nhân viên: #${editStaff.id}` : 'Tạo tài khoản nhân viên'}
               </p>
             </div>
           </div>
@@ -184,7 +184,7 @@ export default function AdminStaffModal() {
               </label>
               <input
                 type="text"
-                value="Nhân viên (STAFF)"
+                value="Nhân viên"
                 disabled
                 className="w-full h-10 px-3 rounded-lg bg-surface-2 border border-line text-[13px] text-ink-muted font-bold cursor-not-allowed select-none"
               />
@@ -199,8 +199,8 @@ export default function AdminStaffModal() {
                 onChange={(e) => setStatus(e.target.value)}
                 className="w-full h-10 px-3 rounded-lg bg-page border border-line text-[13px] font-bold text-ink focus:outline-none focus:border-accent"
               >
-                <option value="ACTIVE">Hoạt động (ACTIVE)</option>
-                <option value="LOCKED">Bị khóa (LOCKED)</option>
+                <option value="ACTIVE">Đang hoạt động</option>
+                <option value="LOCKED">Đã khóa</option>
               </select>
             </div>
           </div>

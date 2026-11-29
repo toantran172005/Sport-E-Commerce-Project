@@ -20,11 +20,17 @@ public interface NotificationService {
 
     void notifyStaffNewOrder(Long orderId, String orderCode);
 
+    /** Báo cho nhân viên: khách vừa yêu cầu trả hàng, cần duyệt hoặc từ chối. */
+    void notifyStaffReturnRequested(Long orderId, String orderCode);
+
     void notifyCustomerOrderStatusChanged(Long orderId, String orderCode, Long customerId,
                                            OrderStatus oldStatus, OrderStatus newStatus);
 
     // Tao thong bao REVIEW_REPLY cho khach hang khi ADMIN phan hoi (hoac sua phan hoi) danh gia cua ho
     void notifyReviewReply(Review review, boolean updated);
+
+    /** Báo cho khách: cửa hàng đã hoàn tiền cho đơn. */
+    void notifyRefundCompleted(Long orderId, String orderCode, Long customerId, double amount);
 
     // ===== Nhom 3: API cho man hinh thong bao cua user (NotificationController goi) =====
 

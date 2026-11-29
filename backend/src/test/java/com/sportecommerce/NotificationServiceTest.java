@@ -46,6 +46,8 @@ class NotificationServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
+    private com.sportecommerce.repository.PaymentRepository paymentRepository;
+    @Mock
     private NotificationStreamService notificationStreamService;
 
     @InjectMocks
@@ -103,6 +105,31 @@ class NotificationServiceTest {
         assertTrue(n.getContent().contains("DH100"));
         assertFalse(n.getContent().contains("PENDING") || n.getContent().contains("CONFIRMED"));
         assertEquals("CONFIRMED", n.getData().get("status"));
+    }
+
+    @Test
+    @DisplayName("Don COD yeu cau hoan tra, khach chua co tai khoan: thong bao nhac cung cap tai khoan nhan hoan")
+    void codReturnRequestShouldAskCustomerForRefundAccount() {
+        User customer = user(5, UserRole.CUSTOMER);
+        when(userRepository.findUserById(5L)).thenReturn(Optional.of(customer));
+        when(paymentRepository.findByOrderId(100L)).thenReturn(Optional.of(com.sportecommerce.entity.Payment.builder()
+                .method(com.sportecommerce.enums.PaymentMethod.COD)
+                .status(com.sportecommerce.enums.PaymentStatus.PAID)
+                .build()));
+
+        notificationService.notifyCustomerOrderStatusChanged(100L, "DH100", 5L,
+                OrderStatus.DELIVERED, OrderStatus.RETURN_REQUESTED);
+
+        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(captor.capture());
+        assertTrue(captor.getValue().getContent().contains("cung cấp tài khoản ngân hàng"));
+    }
+
+    @Test
+    @DisplayName("Don VNPay hoan tra: khong yeu cau khach nhap tai khoan")
+    void vnpayReturnShouldNotAskForAccount() {
+        String[] text = NotificationServiceImpl.describeOrderStatus("DH100", OrderStatus.RETURNED, null);
+        assertFalse(text[1].contains("cung cấp tài khoản"));
     }
 
     @Test

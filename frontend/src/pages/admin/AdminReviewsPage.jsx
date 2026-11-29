@@ -18,9 +18,12 @@ import {
 import { useCatalog, useUI } from '@/context';
 import AdminLayout from '../../layouts/AdminLayout';
 import { reviewService } from '../../services/reviewService.js';
+import { reviewStatusLabel } from '../../utils/statusLabels.js';
 
 export default function AdminReviewsPage() {
   const {
+    reviews: contextReviews = [],
+    setReviews: setContextReviews,
     updateReviewStatus: contextUpdateReviewStatus,
     replyToReview: contextReplyToReview,
     removeReviewReply: contextRemoveReviewReply,
@@ -41,6 +44,7 @@ export default function AdminReviewsPage() {
       const res = await reviewService.getAllReviews();
       const list = Array.isArray(res) ? res : res?.content || res?.items || [];
       setReviews(list);
+      setContextReviews?.(list);
     } catch {
       setReviews([]);
     } finally {
@@ -81,7 +85,7 @@ export default function AdminReviewsPage() {
       if (contextUpdateReviewStatus) {
         contextUpdateReviewStatus(id, status);
       }
-      showToast?.(`Đã cập nhật trạng thái thành ${status}`);
+      showToast?.(`Đã chuyển đánh giá sang "${reviewStatusLabel(status)}"`);
     } catch (err) {
       showToast?.(err.message || 'Lỗi khi cập nhật trạng thái');
     }
@@ -152,6 +156,7 @@ export default function AdminReviewsPage() {
     try {
       await reviewService.deleteReview(id);
       setReviews((prev) => prev.filter((r) => r.id !== id));
+      setContextReviews?.((prev) => prev.filter((r) => r.id !== id));
       showToast?.('Đã xóa đánh giá thành công');
     } catch (err) {
       showToast?.(err.message || 'Lỗi khi xóa đánh giá');
@@ -188,9 +193,9 @@ export default function AdminReviewsPage() {
           <div className="flex flex-wrap items-center gap-2">
             {[
               { id: 'ALL', label: 'Tất cả trạng thái', count: counts.ALL },
-              { id: 'PENDING', label: 'Chờ duyệt (PENDING)', count: counts.PENDING },
-              { id: 'APPROVED', label: 'Đã duyệt (APPROVED)', count: counts.APPROVED },
-              { id: 'REJECTED', label: 'Đã ẩn (REJECTED)', count: counts.REJECTED },
+              { id: 'PENDING', label: 'Chờ duyệt', count: counts.PENDING },
+              { id: 'APPROVED', label: 'Đã duyệt', count: counts.APPROVED },
+              { id: 'REJECTED', label: 'Đã ẩn', count: counts.REJECTED },
             ].map((st) => (
               <button
                 key={st.id}
@@ -308,19 +313,19 @@ export default function AdminReviewsPage() {
                       {rev.status === 'APPROVED' && (
                         <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" />
-                          <span>Đã duyệt (APPROVED)</span>
+                          <span>Đã duyệt</span>
                         </span>
                       )}
                       {rev.status === 'PENDING' && (
                         <span className="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[11px] font-bold flex items-center gap-1 animate-pulse">
                           <Clock className="w-3 h-3" />
-                          <span>Chờ duyệt (PENDING)</span>
+                          <span>Chờ duyệt</span>
                         </span>
                       )}
                       {rev.status === 'REJECTED' && (
                         <span className="px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[11px] font-bold flex items-center gap-1">
                           <XCircle className="w-3 h-3" />
-                          <span>Đã ẩn (REJECTED)</span>
+                          <span>Đã ẩn</span>
                         </span>
                       )}
 
@@ -440,7 +445,7 @@ export default function AdminReviewsPage() {
                             type="button"
                             onClick={() => handleRetractReply(rev.id)}
                             className="text-[11px] font-bold text-rose-500 hover:underline flex items-center gap-1 cursor-pointer"
-                            title="Thu hồi phản hồi và trả về trạng thái Chờ duyệt (PENDING)"
+                            title="Thu hồi phản hồi và chuyển đánh giá về trạng thái chờ duyệt"
                           >
                             <RotateCcw className="w-3 h-3" />
                             <span>Thu hồi</span>
@@ -471,7 +476,7 @@ export default function AdminReviewsPage() {
                               handleSendReply(rev.id);
                             }
                           }}
-                          placeholder="Nhập tin nhắn phản hồi của Admin (nhấn Enter hoặc bấm nút để gửi & duyệt)..."
+                          placeholder="Nhập nội dung phản hồi của cửa hàng (nhấn Enter hoặc bấm nút để gửi và duyệt đánh giá)..."
                           className="flex-1 h-9 px-3 rounded-md bg-page border border-line text-[12.5px] text-ink focus:border-accent focus:outline-none placeholder:text-ink-muted"
                         />
                         <button
@@ -493,8 +498,8 @@ export default function AdminReviewsPage() {
                         )}
                       </div>
                       <p className="text-[11px] text-ink-muted italic">
-                        💡 Mẹo: Khi gửi phản hồi thành công, hệ thống sẽ tự động chuyển trạng thái đánh giá sang{' '}
-                        <strong className="text-emerald-600 dark:text-emerald-400 not-italic">Đã duyệt (APPROVED)</strong>.
+                        💡 Mẹo: Khi bạn gửi phản hồi, đánh giá sẽ tự động chuyển sang{' '}
+                        <strong className="text-emerald-600 dark:text-emerald-400 not-italic">Đã duyệt</strong> và hiện cho mọi người xem.
                       </p>
                     </div>
                   )}

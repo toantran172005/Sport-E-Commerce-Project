@@ -11,15 +11,18 @@ import {
 import { useAuth, useCart, useAddress, useOrder, useUI } from '@/context';
 import { formatCurrency } from '../../utils/formatters.js';
 import { formatFullAddress } from '../../utils/address.js';
-import { calculateDiscount } from '../../utils/pricing.js';
+import { calculateDiscount, isFreeShipSubtotal } from '../../utils/pricing.js';
+import useStoreSettings from '../../hooks/useStoreSettings.js';
 import { orderService } from '../../services/orderService.js';
 import { paymentService } from '../../services/paymentService.js';
+import { paymentMethodService } from '../../services/paymentMethodService.js';
 import { useShippingQuotes } from '../../hooks/useShippingQuotes.js';
 import LineNumberBadge from '../../components/common/LineNumberBadge.jsx';
 import { VoucherDropdown } from '../../components/promotion';
 import { PaymentMethodSelector } from '../../components/payment';
 
 export default function CheckoutPage() {
+  useStoreSettings(); // đăng ký nhận cài đặt mới (ngưỡng miễn phí ship) để tính lại phí ship
   const { user } = useAuth();
   const { cart, selectedCartItems, removeFromCart, appliedCoupon, setAppliedCoupon } = useCart();
   const { selectedAddress } = useAddress();
@@ -71,6 +74,25 @@ export default function CheckoutPage() {
 
   const [selectedProviderCode, setSelectedProviderCode] = useState('GHN');
   const [paymentMethod, setPaymentMethod] = useState('BANK_TRANSFER');
+  const [savedMethods, setSavedMethods] = useState([]);
+  const [selectedBankCode, setSelectedBankCode] = useState('NCB');
+
+  // Nạp tài khoản thanh toán đã lưu; chọn sẵn tài khoản mặc định (lỗi mạng thì bỏ qua, vẫn dùng NCB)
+  useEffect(() => {
+    let cancelled = false;
+    paymentMethodService
+      .list()
+      .then((list) => {
+        if (cancelled) return;
+        setSavedMethods(list);
+        const def = list.find((m) => m.isDefault) || list[0];
+        if (def) setSelectedBankCode(def.bankCode);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [shippingNote, setShippingNote] = useState('Giao giờ hành chính');
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Khóa chống đặt trùng: giữ nguyên khi thử lại cùng một lần thanh toán
@@ -84,7 +106,7 @@ export default function CheckoutPage() {
 
   const currentQuote = quotes[selectedProviderCode];
   const shippingFee =
-    currentQuote?.shippingFee ?? (checkoutSubtotal >= 1000000 ? 0 : 30000);
+    currentQuote?.shippingFee ?? (isFreeShipSubtotal(checkoutSubtotal) ? 0 : 30000);
   const estimatedDeliveryDate = currentQuote?.formattedDeliveryDate || '';
   const isFreeShip = shippingFee === 0;
 
@@ -223,7 +245,7 @@ export default function CheckoutPage() {
         const paymentRes = await paymentService.createPayment({
           orderId,
           method: 'BANK_TRANSFER',
-          bankCode: 'NCB',
+          bankCode: selectedBankCode || 'NCB',
         });
         const paymentUrl = paymentRes?.paymentUrl || paymentRes?.data?.paymentUrl;
         if (!paymentUrl) {
@@ -347,7 +369,7 @@ export default function CheckoutPage() {
                 const isSelected = selectedProviderCode === code;
                 const quote = quotes[code];
                 const providerFee =
-                  quote?.shippingFee ?? (checkoutSubtotal >= 1000000 ? 0 : 30000);
+                  quote?.shippingFee ?? (isFreeShipSubtotal(checkoutSubtotal) ? 0 : 30000);
                 const providerDate = quote?.formattedDeliveryDate;
 
                 return (
@@ -420,6 +442,9 @@ export default function CheckoutPage() {
           <PaymentMethodSelector
             paymentMethod={paymentMethod}
             setPaymentMethod={setPaymentMethod}
+            savedMethods={savedMethods}
+            selectedBankCode={selectedBankCode}
+            setSelectedBankCode={setSelectedBankCode}
           />
         </div>
 
@@ -468,7 +493,7 @@ export default function CheckoutPage() {
             {/* Voucher Dropdown integration */}
             <div className="pt-3 border-t border-line">
               <label className="block text-[12px] font-semibold text-ink-muted mb-1.5">
-                Mã giảm giá / Voucher:
+                Mã giảm giá:
               </label>
               <VoucherDropdown orderSubtotal={checkoutSubtotal} direction="down" />
             </div>
@@ -504,7 +529,7 @@ export default function CheckoutPage() {
 
               {discountAmount > 0 && (
                 <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-bold">
-                  <span>Giảm giá Voucher:</span>
+                  <span>Giảm giá từ mã:</span>
                   <span>-{formatCurrency(discountAmount)}</span>
                 </div>
               )}

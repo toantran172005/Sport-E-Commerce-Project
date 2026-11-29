@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { shippingService, DEFAULT_SHIPPING_PROVIDERS } from '../services/shippingService.js';
 import { calculateShippingFee, calculateEstimatedDeliveryDate } from '../utils/shippingQuote.js';
+import useStoreSettings from './useStoreSettings.js';
 
 /**
  * Hook tính toán báo giá vận chuyển trực tiếp 0ms, không phụ thuộc API mạng.
@@ -8,6 +9,7 @@ import { calculateShippingFee, calculateEstimatedDeliveryDate } from '../utils/s
  * @returns {{ providers: Array, quotes: Object, isLoading: boolean, error: Error|null, refresh: Function }}
  */
 export function useShippingQuotes({ city, subTotal } = {}) {
+  const { freeShipThreshold } = useStoreSettings();
   const [providers, setProviders] = useState(DEFAULT_SHIPPING_PROVIDERS);
 
   useEffect(() => {
@@ -38,7 +40,9 @@ export function useShippingQuotes({ city, subTotal } = {}) {
       };
     }
     return quotesMap;
-  }, [providers, city, subTotal]);
+    // freeShipThreshold: đổi ngưỡng miễn phí ship trong Cài đặt thì báo giá phải tính lại
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [providers, city, subTotal, freeShipThreshold]);
 
   const refresh = useCallback(() => {
     shippingService.invalidateShippingCache();

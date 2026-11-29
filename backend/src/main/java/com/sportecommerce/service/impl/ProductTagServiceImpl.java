@@ -38,10 +38,10 @@ public class ProductTagServiceImpl implements ProductTagService {
     public TagResponse attach(Long productId, Long tagId) {
         Product product = requireProduct(productId);
         Tag tag = tagRepository.findById(tagId)
-                .orElseThrow(() -> new AppException("Không tìm thấy tag_id: " + tagId));
+                .orElseThrow(() -> new AppException("Không tìm thấy nhãn này"));
 
         if (productTagRepository.existsByProduct_IdAndTag_Id(productId, tagId)) {
-            throw new AppException("Sản phẩm đã được gắn tag: " + tag.getName());
+            throw new AppException("Sản phẩm đã được gắn nhãn '" + tag.getName() + "'");
         }
 
         productTagRepository.save(ProductTag.builder().product(product).tag(tag).build());
@@ -60,7 +60,7 @@ public class ProductTagServiceImpl implements ProductTagService {
 
     private Product requireProduct(Long productId) {
         return productRepository.findByIdAndDeletedAtIsNull(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm id: " + productId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
     }
 
     private TagResponse toResponse(Tag t) {

@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import useStoreSettings from '../../hooks/useStoreSettings.js';
 import { Link } from 'react-router-dom';
 import {
   DollarSign,
@@ -6,77 +7,214 @@ import {
   Layers,
   Star,
   TrendingUp,
+  TrendingDown,
   Clock,
   ArrowRight,
   AlertCircle,
   Download,
+  RefreshCw,
 } from 'lucide-react';
-import { useOrder, useCatalog, useUI } from '@/context';
+import { useOrder, useUI } from '@/context';
 import AdminLayout from '../../layouts/AdminLayout.jsx';
-import { formatCurrency, formatDateTime } from '../../utils/formatters.js';
-import { isAwaitingPayment } from '../../utils/orderPayment.js';
-import { productService } from '../../services/productService.js';
+import { RevenueBarChart, DonutChart } from '../../components/admin/StatsCharts.jsx';
+import { formatCurrency, formatCompactMoney, formatDateTime } from '../../utils/formatters.js';
+import { statisticsService } from '../../services/statisticsService.js';
+import { useLiveRefresh } from '../../hooks/useLiveRefresh.js';
+import { orderStatusLabel } from '../../utils/statusLabels.js';
+import {
+  toISODate,
+  toMonthValue,
+  addDays,
+  addMonths,
+  lastDayOfMonth,
+  presetRange,
+} from '../../utils/dateRange.js';
+
+const GRANULARITIES = [
+  { key: 'DAY', label: 'Ngày' },
+  { key: 'MONTH', label: 'Tháng' },
+  { key: 'YEAR', label: 'Năm' },
+];
+
+const REVENUE_PRESETS = {
+  DAY: [
+    { label: '7 ngày', n: 7 },
+    { label: '30 ngày', n: 30 },
+    { label: '90 ngày', n: 90 },
+  ],
+  MONTH: [
+    { label: '6 tháng', n: 6 },
+    { label: '12 tháng', n: 12 },
+    { label: '24 tháng', n: 24 },
+  ],
+  YEAR: [
+    { label: '3 năm', n: 3 },
+    { label: '5 năm', n: 5 },
+    { label: '10 năm', n: 10 },
+  ],
+};
+
+const RANGE_PRESETS = [
+  { key: '7D', label: '7 ngày' },
+  { key: '30D', label: '30 ngày' },
+  { key: 'MONTH', label: 'Tháng này' },
+  { key: 'YEAR', label: 'Năm nay' },
+  { key: 'ALL', label: 'Tất cả' },
+];
+
+const STATUS_META = {
+  PENDING: { label: 'Chờ xác nhận', color: '#f59e0b' },
+  CONFIRMED: { label: 'Đã xác nhận', color: '#3b82f6' },
+  PROCESSING: { label: 'Đang đóng gói', color: '#6366f1' },
+  SHIPPED: { label: 'Đang giao hàng', color: '#06b6d4' },
+  DELIVERED: { label: 'Đã giao hàng', color: '#10b981' },
+  CANCELED: { label: 'Đã hủy', color: '#f43f5e' },
+  RETURN_REQUESTED: { label: 'Khách yêu cầu trả hàng', color: '#f97316' },
+  RETURNED: { label: 'Đã trả hàng', color: '#a855f7' },
+};
+
+const CATEGORY_COLORS = ['bg-accent', 'bg-emerald-500', 'bg-amber-500', 'bg-indigo-500', 'bg-purple-500', 'bg-rose-500', 'bg-cyan-500'];
+
+/** Khoảng mặc định của biểu đồ doanh thu theo chế độ xem */
+function defaultRevenueRange(granularity, n) {
+  const today = new Date();
+  if (granularity === 'MONTH') {
+    return { from: toMonthValue(addMonths(today, -(n - 1))), to: toMonthValue(today) };
+  }
+  if (granularity === 'YEAR') {
+    return { from: String(today.getFullYear() - (n - 1)), to: String(today.getFullYear()) };
+  }
+  return { from: toISODate(addDays(today, -(n - 1))), to: toISODate(today) };
+}
+
+/** Đổi giá trị ô nhập (ngày / tháng / năm) thành khoảng yyyy-MM-dd gửi lên server */
+function toApiRange(granularity, range) {
+  if (granularity === 'MONTH') {
+    return { from: `${range.from}-01`, to: lastDayOfMonth(range.to) };
+  }
+  if (granularity === 'YEAR') {
+    return { from: `${range.from}-01-01`, to: `${range.to}-12-31` };
+  }
+  return { from: range.from, to: range.to };
+}
+
+function ChangeBadge({ percent, noDataText }) {
+  if (percent === null || percent === undefined) {
+    return <span className="text-ink-subtle">{noDataText}</span>;
+  }
+  const up = percent >= 0;
+  const Icon = up ? TrendingUp : TrendingDown;
+  return (
+    <span className={`flex items-center gap-1 ${up ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
+      <Icon className="w-3.5 h-3.5" />
+      <span>
+        {up ? '+' : ''}
+        {String(percent).replace('.', ',')}% so với tháng trước
+      </span>
+    </span>
+  );
+}
 
 export default function AdminDashboardPage() {
+  const { lowStockThreshold } = useStoreSettings();
   const { orders } = useOrder();
-  const { products, reviews } = useCatalog();
   const { openModal, showToast } = useUI();
   const [searchQuery, setSearchQuery] = useState('');
-  const [catalogStats, setCatalogStats] = useState({
-    totalProducts: 0,
-    totalVariants: 0,
-    lowStockCount: 0,
-  });
 
-  useEffect(() => {
-    let cancelled = false;
-    productService.getCatalogStats().then((res) => {
-      if (!cancelled) setCatalogStats(res);
-    });
-    return () => {
-      cancelled = true;
-    };
+  // --- số liệu tổng quan (KPI)
+  const [overview, setOverview] = useState(null);
+  const [overviewError, setOverviewError] = useState(false);
+
+  // --- biểu đồ doanh thu
+  const [granularity, setGranularity] = useState('DAY');
+  const [revRange, setRevRange] = useState(() => defaultRevenueRange('DAY', 30));
+  const [series, setSeries] = useState(null);
+  const [revenueError, setRevenueError] = useState('');
+
+  // --- biểu đồ cơ cấu
+  const [rangeKey, setRangeKey] = useState('30D');
+  const [statusData, setStatusData] = useState([]);
+  const [topProducts, setTopProducts] = useState([]);
+  const [categoryShare, setCategoryShare] = useState([]);
+
+  const loadOverview = useCallback(async () => {
+    try {
+      setOverview(await statisticsService.getOverview());
+      setOverviewError(false);
+    } catch {
+      setOverviewError(true);
+    }
   }, []);
 
-  const handleExportReport = () => {
-    showToast('Đã xuất báo cáo tổng quan kinh doanh thành công!', 'success');
+  const loadRevenue = useCallback(async () => {
+    if (!revRange.from || !revRange.to) return;
+    const api = toApiRange(granularity, revRange);
+    if (api.from > api.to) {
+      setRevenueError('Điểm bắt đầu phải trước hoặc bằng điểm kết thúc');
+      return;
+    }
+    try {
+      setSeries(await statisticsService.getRevenue({ granularity, ...api }));
+      setRevenueError('');
+    } catch (err) {
+      setRevenueError(err?.message || 'Không tải được doanh thu');
+    }
+  }, [granularity, revRange]);
+
+  const loadBreakdowns = useCallback(async () => {
+    const { from, to } = presetRange(rangeKey);
+    const [st, top, cat] = await Promise.all([
+      statisticsService.getOrderStatus({ from, to }).catch(() => []),
+      statisticsService.getTopProducts({ from, to, limit: 5 }).catch(() => []),
+      statisticsService.getCategoryShare({ from, to }).catch(() => []),
+    ]);
+    setStatusData(st);
+    setTopProducts(top);
+    setCategoryShare(cat);
+  }, [rangeKey]);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+  useEffect(() => {
+    loadRevenue();
+  }, [loadRevenue]);
+  useEffect(() => {
+    loadBreakdowns();
+  }, [loadBreakdowns]);
+
+  // Có đơn mới / đổi trạng thái: làm mới số liệu (không cần tải lại trang)
+  useLiveRefresh(
+    'orders',
+    () => {
+      loadOverview();
+      loadRevenue();
+      loadBreakdowns();
+    },
+    2000
+  );
+
+  const changeGranularity = (g) => {
+    setGranularity(g);
+    setRevRange(defaultRevenueRange(g, REVENUE_PRESETS[g][1].n));
   };
 
-  const avgRating = useMemo(() => {
-    if (!reviews || reviews.length === 0) return '5.0';
-    const sum = reviews.reduce((acc, r) => acc + (r.rating || 5), 0);
-    return (sum / reviews.length).toFixed(1);
-  }, [reviews]);
-
-  const ratingStats = useMemo(() => {
-    const total = reviews?.length || 0;
-    const positive = (reviews || []).filter((r) => (r.rating || 5) >= 4).length;
-    const negative = total - positive;
-    const posPercent = total > 0 ? Math.round((positive / total) * 100) : 100;
-    const negPercent = total > 0 ? 100 - posPercent : 0;
-    return { total, positive, negative, posPercent, negPercent };
-  }, [reviews]);
-
-  const totalRevenue = useMemo(() => {
-    return orders
-      .filter((o) => o.status !== 'CANCELED')
-      .reduce((sum, o) => sum + (o.totalAmount || 0), 0);
-  }, [orders]);
-
-  const pendingOrders = useMemo(() => {
-    /* Đơn VNPay chưa thanh toán chưa phải việc của nhân viên (không thể tiếp nhận) */
-    return orders.filter((o) => o.status === 'PENDING' && !isAwaitingPayment(o));
-  }, [orders]);
-
-  const lowStockVariantsCount = useMemo(() => {
-    let count = 0;
-    products.forEach((p) => {
-      (p.variants || []).forEach((v) => {
-        if (v.stock < 15) count++;
-      });
-    });
-    return count;
-  }, [products]);
+  const handleExportReport = () => {
+    if (!series?.points?.length) {
+      showToast('Chưa có dữ liệu doanh thu để xuất', 'error');
+      return;
+    }
+    const header = 'Kỳ,Doanh thu (VND),Số đơn đã giao';
+    const rows = series.points.map((p) => `${p.period},${Math.round(p.revenue)},${p.orders}`);
+    const csv = `\uFEFF${[header, ...rows].join('\n')}`;
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `doanh-thu-${granularity.toLowerCase()}-${series.from}_${series.to}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã xuất báo cáo doanh thu (CSV)', 'success');
+  };
 
   const filteredOrders = useMemo(() => {
     let list = [...orders];
@@ -91,6 +229,22 @@ export default function AdminDashboardPage() {
     return list.slice(0, 5);
   }, [orders, searchQuery]);
 
+  const ov = overview;
+  const statusSlices = statusData.map((s) => ({
+    key: s.status,
+    label: STATUS_META[s.status]?.label || s.status,
+    value: s.count,
+    color: STATUS_META[s.status]?.color || '#94a3b8',
+  }));
+  const statusTotal = statusSlices.reduce((sum, x) => sum + x.value, 0);
+  const cancelReturn = statusSlices
+    .filter((x) => ['CANCELED', 'RETURNED', 'RETURN_REQUESTED'].includes(x.key))
+    .reduce((sum, x) => sum + x.value, 0);
+  const topMax = Math.max(1, ...topProducts.map((t) => t.quantity));
+
+  const inputClass =
+    'h-8 px-2 rounded-md border border-line bg-surface-2 text-[12px] text-ink focus:outline-none focus:border-accent';
+
   return (
     <AdminLayout
       searchPlaceholder="Tìm kiếm mã đơn, sản phẩm..."
@@ -100,232 +254,312 @@ export default function AdminDashboardPage() {
         {/* Top Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-ink">
-              Bảng Điều Khiển Tổng Quan
-            </h1>
+            <h1 className="text-xl font-bold text-ink">Bảng Điều Khiển Tổng Quan</h1>
             <p className="text-[12.5px] text-ink-muted">
-              Theo dõi chỉ số kinh doanh, tình trạng đơn hàng và tồn kho sản phẩm
+              Số liệu thật từ cơ sở dữ liệu · doanh thu tính trên các đơn đã giao thành công
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleExportReport}
-            className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs flex items-center gap-2 transition cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
-            <span>Xuất Báo Cáo</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                loadOverview();
+                loadRevenue();
+                loadBreakdowns();
+              }}
+              className="px-3 py-2 rounded-lg border border-line bg-surface-2 text-ink-muted hover:text-accent text-[12.5px] font-bold flex items-center gap-2 transition cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span>Làm mới</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportReport}
+              className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs flex items-center gap-2 transition cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>Xuất Báo Cáo (CSV)</span>
+            </button>
+          </div>
         </div>
+
+        {overviewError && (
+          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[12.5px] font-semibold px-4 py-3">
+            Không tải được số liệu tổng quan từ máy chủ. Bấm "Làm mới" để thử lại.
+          </div>
+        )}
 
         {/* 4 KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <Link
-            to="/admin/orders"
-            className="bg-surface rounded-lg border border-line p-4.5 hover:border-accent shadow-xs transition"
-          >
+          <Link to="/admin/orders" className="bg-surface rounded-lg border border-line p-4.5 hover:border-accent shadow-xs transition">
             <div className="flex items-center justify-between">
-              <span className="text-[11.5px] font-bold uppercase tracking-wider text-ink-muted">
-                Tổng Doanh Thu
-              </span>
+              <span className="text-[11.5px] font-bold uppercase tracking-wider text-ink-muted">Doanh Thu Tháng Này</span>
               <div className="w-8 h-8 rounded-md bg-accent-soft text-accent flex items-center justify-center">
                 <DollarSign className="w-4 h-4" />
               </div>
             </div>
-            <p className="text-2xl font-extrabold text-ink mt-2">
-              {formatCurrency(totalRevenue)}
+            <p className="text-2xl font-extrabold text-ink mt-2">{ov ? formatCurrency(ov.revenueThisMonth) : '—'}</p>
+            <p className="text-[11.5px] font-bold mt-1">
+              {ov ? <ChangeBadge percent={ov.revenueChangePercent} noDataText="Tháng trước chưa có doanh thu" /> : null}
             </p>
-            <p className="text-[11.5px] font-bold text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>+18.5% so với tháng trước</span>
+            <p className="text-[11px] text-ink-subtle mt-1">
+              Tổng cộng từ trước tới nay: {ov ? formatCurrency(ov.revenueTotal) : '—'}
             </p>
           </Link>
 
-          <Link
-            to="/admin/orders"
-            className="bg-surface rounded-lg border border-line p-4.5 hover:border-accent shadow-xs transition"
-          >
+          <Link to="/admin/orders" className="bg-surface rounded-lg border border-line p-4.5 hover:border-accent shadow-xs transition">
             <div className="flex items-center justify-between">
-              <span className="text-[11.5px] font-bold uppercase tracking-wider text-ink-muted">
-                Đơn Hàng
-              </span>
+              <span className="text-[11.5px] font-bold uppercase tracking-wider text-ink-muted">Đơn Hàng</span>
               <div className="w-8 h-8 rounded-md bg-blue-500/10 text-blue-500 flex items-center justify-center">
                 <ShoppingBag className="w-4 h-4" />
               </div>
             </div>
-            <p className="text-2xl font-extrabold text-accent mt-2">
-              {orders.length} đơn
-            </p>
+            <p className="text-2xl font-extrabold text-accent mt-2">{ov ? ov.totalOrders : '—'} đơn</p>
             <p className="text-[11.5px] font-bold text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" />
-              <span>{pendingOrders.length} đơn chờ duyệt</span>
+              <span>{ov ? ov.pendingOrders : 0} đơn chờ duyệt</span>
+            </p>
+            <p className="text-[11px] text-ink-subtle mt-1">
+              Tháng này: {ov ? ov.ordersThisMonth : 0} đơn mới
+              {ov && ov.ordersChangePercent !== null && ov.ordersChangePercent !== undefined
+                ? ` (${ov.ordersChangePercent >= 0 ? '+' : ''}${String(ov.ordersChangePercent).replace('.', ',')}% so với tháng trước)`
+                : ''}
             </p>
           </Link>
 
-          <Link
-            to="/admin/products"
-            className="bg-surface rounded-lg border border-line p-4.5 hover:border-accent shadow-xs transition"
-          >
+          <Link to="/admin/products" className="bg-surface rounded-lg border border-line p-4.5 hover:border-accent shadow-xs transition">
             <div className="flex items-center justify-between">
-              <span className="text-[11.5px] font-bold uppercase tracking-wider text-ink-muted">
-                Sản Phẩm Đang Bán
-              </span>
+              <span className="text-[11.5px] font-bold uppercase tracking-wider text-ink-muted">Sản Phẩm</span>
               <div className="w-8 h-8 rounded-md bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
                 <Layers className="w-4 h-4" />
               </div>
             </div>
-            <p className="text-2xl font-extrabold text-ink mt-2">
-              {catalogStats.totalProducts || products.length} sản phẩm
-            </p>
+            <p className="text-2xl font-extrabold text-ink mt-2">{ov ? ov.totalProducts : '—'} sản phẩm</p>
             <p className="text-[11.5px] font-bold text-rose-500 mt-1 flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>{catalogStats.lowStockCount !== undefined ? catalogStats.lowStockCount : lowStockVariantsCount} biến thể sắp hết hàng</span>
+              <span>{ov ? ov.lowStockVariants : 0} phân loại sắp hết hàng (dưới {lowStockThreshold})</span>
+            </p>
+            <p className="text-[11px] text-ink-subtle mt-1">
+              {ov ? ov.outOfStockVariants : 0} phân loại hết hàng · {ov ? ov.totalVariants : 0} mã hàng
             </p>
           </Link>
 
-          <Link
-            to="/admin/reviews"
-            className="bg-surface rounded-lg border border-line p-4.5 hover:border-accent shadow-xs transition"
-          >
+          <Link to="/admin/reviews" className="bg-surface rounded-lg border border-line p-4.5 hover:border-accent shadow-xs transition">
             <div className="flex items-center justify-between">
-              <span className="text-[11.5px] font-bold uppercase tracking-wider text-ink-muted">
-                Đánh Giá Khách Hàng
-              </span>
+              <span className="text-[11.5px] font-bold uppercase tracking-wider text-ink-muted">Đánh Giá Khách Hàng</span>
               <div className="w-8 h-8 rounded-md bg-amber-500/10 text-amber-500 flex items-center justify-center">
                 <Star className="w-4 h-4 fill-amber-500" />
               </div>
             </div>
             <p className="text-2xl font-extrabold text-amber-500 mt-2">
-              {avgRating} / 5.0
+              {ov && ov.avgRating !== null && ov.avgRating !== undefined ? `${ov.avgRating.toFixed(1)} / 5.0` : 'Chưa có'}
             </p>
             <div className="mt-2 space-y-1">
               <div className="flex items-center justify-between text-[11px] font-bold">
                 <span className="text-emerald-600 dark:text-emerald-400">
-                  Tích cực (4-5★): {ratingStats.positive} ({ratingStats.posPercent}%)
+                  Tích cực (4-5★): {ov ? ov.positiveReviews : 0}
                 </span>
-                <span className="text-rose-500">
-                  Tiêu cực (1-3★): {ratingStats.negative} ({ratingStats.negPercent}%)
-                </span>
+                <span className="text-rose-500">Tiêu cực (1-3★): {ov ? ov.negativeReviews : 0}</span>
               </div>
               <div className="w-full h-1.5 bg-surface-2 rounded-full overflow-hidden flex">
                 <div
                   className="bg-emerald-500 h-full transition-all duration-300"
-                  style={{ width: `${ratingStats.posPercent}%` }}
+                  style={{ width: `${ov && ov.approvedReviews ? (ov.positiveReviews * 100) / ov.approvedReviews : 0}%` }}
                 />
                 <div
                   className="bg-rose-500 h-full transition-all duration-300"
-                  style={{ width: `${ratingStats.negPercent}%` }}
+                  style={{ width: `${ov && ov.approvedReviews ? (ov.negativeReviews * 100) / ov.approvedReviews : 0}%` }}
                 />
               </div>
+              <p className="text-[11px] text-ink-subtle">
+                {ov ? ov.approvedReviews : 0} đánh giá đã duyệt · {ov ? ov.pendingReviews : 0} chờ duyệt
+              </p>
             </div>
           </Link>
         </div>
 
-        {/* 2 Visual Charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Revenue 7-Day Chart (8 cols) */}
-          <div className="lg:col-span-8 bg-surface rounded-lg border border-line p-5 space-y-4 shadow-xs">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-[14px] font-bold text-ink">
-                  Biểu Đồ Doanh Thu 7 Ngày Gần Nhất
-                </h3>
-                <p className="text-[11.5px] text-ink-subtle">
-                  Thống kê doanh thu theo ngày đạt chuẩn kiểm thử
-                </p>
-              </div>
-              <span className="text-[12px] font-bold text-accent">
-                Đơn vị: Triệu VNĐ
-              </span>
-            </div>
-
-            {/* Pure SVG Bar/Line Chart */}
-            <div className="h-44 w-full pt-4">
-              <svg viewBox="0 0 700 160" className="w-full h-full overflow-visible">
-                {/* Grid horizontal lines */}
-                <line x1="40" y1="20" x2="680" y2="20" stroke="currentColor" className="text-line opacity-50" strokeWidth="1" />
-                <line x1="40" y1="60" x2="680" y2="60" stroke="currentColor" className="text-line opacity-50" strokeWidth="1" />
-                <line x1="40" y1="100" x2="680" y2="100" stroke="currentColor" className="text-line opacity-50" strokeWidth="1" />
-                <line x1="40" y1="140" x2="680" y2="140" stroke="currentColor" className="text-line" strokeWidth="1" />
-
-                {/* Y labels */}
-                <text x="10" y="24" fontSize="10" className="fill-ink-subtle">30tr</text>
-                <text x="10" y="64" fontSize="10" className="fill-ink-subtle">20tr</text>
-                <text x="10" y="104" fontSize="10" className="fill-ink-subtle">10tr</text>
-                <text x="15" y="144" fontSize="10" className="fill-ink-subtle">0</text>
-
-                {/* 7 Days Bars */}
-                {[
-                  { day: 'T2', val: 75, amount: '18tr' },
-                  { day: 'T3', val: 95, amount: '22tr' },
-                  { day: 'T4', val: 60, amount: '14tr' },
-                  { day: 'T5', val: 110, amount: '26tr' },
-                  { day: 'T6', val: 85, amount: '20tr' },
-                  { day: 'T7', val: 130, amount: '31tr' },
-                  { day: 'CN', val: 120, amount: '28tr' },
-                ].map((bar, idx) => {
-                  const x = 85 + idx * 85;
-                  const h = bar.val;
-                  const y = 140 - h;
-                  return (
-                    <g key={idx} className="group cursor-pointer">
-                      <rect
-                        x={x}
-                        y={y}
-                        width="36"
-                        height={h}
-                        rx="4"
-                        fill="currentColor"
-                        className={`transition-all duration-200 ${
-                          idx >= 5 ? 'text-accent' : 'text-accent/40'
-                        } hover:opacity-80`}
-                      />
-                      <text x={x + 18} y={y - 6} fontSize="10" fontWeight="bold" className="fill-accent" textAnchor="middle">
-                        {bar.amount}
-                      </text>
-                      <text x={x + 18} y="156" fontSize="11" className="fill-ink-subtle" textAnchor="middle">
-                        {bar.day}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-          </div>
-
-          {/* Sport Categories Share (4 cols) */}
-          <div className="lg:col-span-4 bg-surface rounded-lg border border-line p-5 space-y-4 shadow-xs">
+        {/* Biểu đồ doanh thu có bộ lọc ngày / tháng / năm */}
+        <div className="bg-surface rounded-lg border border-line p-5 space-y-4 shadow-xs">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 className="text-[14px] font-bold text-ink">
-                Cơ Cấu Ngành Hàng
-              </h3>
+              <h3 className="text-[14px] font-bold text-ink">Biểu Đồ Doanh Thu</h3>
               <p className="text-[11.5px] text-ink-subtle">
-                Tỉ trọng đơn hàng theo môn thể thao
+                {series
+                  ? `Tổng ${formatCurrency(series.totalRevenue)} · ${series.totalOrders} đơn đã giao trong khoảng đã chọn`
+                  : 'Đang tải...'}
               </p>
             </div>
 
-            <div className="space-y-3 pt-1">
-              {[
-                { name: 'Cầu lông (Yonex/Lining)', percent: 38, color: 'bg-accent' },
-                { name: 'Bóng đá sân cỏ nhân tạo', percent: 26, color: 'bg-emerald-500' },
-                { name: 'Tennis & Vợt chuyên nghiệp', percent: 18, color: 'bg-amber-500' },
-                { name: 'Chạy bộ marathon', percent: 12, color: 'bg-indigo-500' },
-                { name: 'Tập Gym & Yoga', percent: 6, color: 'bg-purple-500' },
-              ].map((item, idx) => (
-                <div key={idx} className="space-y-1">
-                  <div className="flex justify-between text-[12px] font-medium">
-                    <span className="text-ink">{item.name}</span>
-                    <span className="font-bold text-ink">{item.percent}%</span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-surface-2 overflow-hidden border border-line">
-                    <div
-                      className={`h-full ${item.color} rounded-full`}
-                      style={{ width: `${item.percent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex rounded-md border border-line overflow-hidden">
+                {GRANULARITIES.map((g) => (
+                  <button
+                    key={g.key}
+                    type="button"
+                    onClick={() => changeGranularity(g.key)}
+                    className={`px-3 h-8 text-[12px] font-bold cursor-pointer transition ${
+                      granularity === g.key ? 'bg-accent text-white' : 'bg-surface-2 text-ink-muted hover:text-accent'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {granularity === 'DAY' && (
+                  <>
+                    <input type="date" value={revRange.from} max={revRange.to} onChange={(e) => setRevRange((r) => ({ ...r, from: e.target.value }))} className={inputClass} />
+                    <span className="text-ink-subtle text-[12px]">→</span>
+                    <input type="date" value={revRange.to} min={revRange.from} onChange={(e) => setRevRange((r) => ({ ...r, to: e.target.value }))} className={inputClass} />
+                  </>
+                )}
+                {granularity === 'MONTH' && (
+                  <>
+                    <input type="month" value={revRange.from} max={revRange.to} onChange={(e) => setRevRange((r) => ({ ...r, from: e.target.value }))} className={inputClass} />
+                    <span className="text-ink-subtle text-[12px]">→</span>
+                    <input type="month" value={revRange.to} min={revRange.from} onChange={(e) => setRevRange((r) => ({ ...r, to: e.target.value }))} className={inputClass} />
+                  </>
+                )}
+                {granularity === 'YEAR' && (
+                  <>
+                    <input type="number" min="2000" max="2100" value={revRange.from} onChange={(e) => setRevRange((r) => ({ ...r, from: e.target.value }))} className={`${inputClass} w-20`} />
+                    <span className="text-ink-subtle text-[12px]">→</span>
+                    <input type="number" min="2000" max="2100" value={revRange.to} onChange={(e) => setRevRange((r) => ({ ...r, to: e.target.value }))} className={`${inputClass} w-20`} />
+                  </>
+                )}
+              </div>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {REVENUE_PRESETS[granularity].map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => setRevRange(defaultRevenueRange(granularity, p.n))}
+                className="px-2.5 h-7 rounded-full border border-line bg-surface-2 text-[11.5px] font-semibold text-ink-muted hover:text-accent hover:border-accent transition cursor-pointer"
+              >
+                {p.label}
+              </button>
+            ))}
+            <span className="text-[11px] text-ink-subtle ml-1">Đơn vị trục: VNĐ (tr = triệu, k = nghìn)</span>
+          </div>
+
+          {revenueError ? (
+            <p className="text-[12.5px] font-semibold text-rose-500 py-10 text-center">{revenueError}</p>
+          ) : (
+            <div className="h-56 w-full">
+              {series && series.points.length > 0 ? (
+                <RevenueBarChart points={series.points} granularity={series.granularity} />
+              ) : (
+                <p className="text-[12.5px] text-ink-subtle py-16 text-center">Không có dữ liệu trong khoảng này</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Bộ lọc dùng chung cho 3 biểu đồ cơ cấu */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[12px] font-bold text-ink-muted">Khoảng thống kê:</span>
+          {RANGE_PRESETS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => setRangeKey(p.key)}
+              className={`px-3 h-7 rounded-full text-[11.5px] font-bold cursor-pointer transition border ${
+                rangeKey === p.key
+                  ? 'bg-accent text-white border-accent'
+                  : 'bg-surface-2 text-ink-muted border-line hover:text-accent hover:border-accent'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Trạng thái đơn hàng */}
+          <div className="bg-surface rounded-lg border border-line p-5 space-y-4 shadow-xs">
+            <div>
+              <h3 className="text-[14px] font-bold text-ink">Trạng Thái Đơn Hàng</h3>
+              <p className="text-[11.5px] text-ink-subtle">
+                Tỷ lệ hủy / trả hàng: {statusTotal ? Math.round((cancelReturn * 1000) / statusTotal) / 10 : 0}%
+              </p>
+            </div>
+            {statusTotal === 0 ? (
+              <p className="text-[12.5px] text-ink-subtle py-8 text-center">Chưa có đơn hàng trong khoảng này</p>
+            ) : (
+              <div className="flex items-center gap-4">
+                <DonutChart slices={statusSlices} centerLabel="đơn" />
+                <ul className="space-y-1.5 text-[12px] min-w-0">
+                  {statusSlices.map((s) => (
+                    <li key={s.key} className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: s.color }} />
+                      <span className="text-ink truncate">{s.label}</span>
+                      <span className="font-bold text-ink ml-auto pl-2">{s.value}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* Top 5 sản phẩm bán chạy */}
+          <div className="bg-surface rounded-lg border border-line p-5 space-y-4 shadow-xs">
+            <div>
+              <h3 className="text-[14px] font-bold text-ink">Top 5 Sản Phẩm Bán Chạy</h3>
+              <p className="text-[11.5px] text-ink-subtle">Theo số lượng trong các đơn đã giao</p>
+            </div>
+            {topProducts.length === 0 ? (
+              <p className="text-[12.5px] text-ink-subtle py-8 text-center">Chưa có đơn đã giao trong khoảng này</p>
+            ) : (
+              <div className="space-y-3">
+                {topProducts.map((t, idx) => (
+                  <div key={t.productId} className="space-y-1">
+                    <div className="flex justify-between gap-2 text-[12px] font-medium">
+                      <span className="text-ink truncate" title={t.name}>
+                        {idx + 1}. {t.name}
+                      </span>
+                      <span className="font-bold text-ink shrink-0">{t.quantity} sp</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-surface-2 overflow-hidden border border-line">
+                      <div className="h-full bg-accent rounded-full" style={{ width: `${(t.quantity * 100) / topMax}%` }} />
+                    </div>
+                    <p className="text-[10.5px] text-ink-subtle">{formatCompactMoney(t.revenue)} doanh thu</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Cơ cấu theo danh mục */}
+          <div className="bg-surface rounded-lg border border-line p-5 space-y-4 shadow-xs">
+            <div>
+              <h3 className="text-[14px] font-bold text-ink">Cơ Cấu Doanh Thu Theo Danh Mục</h3>
+              <p className="text-[11.5px] text-ink-subtle">Tỷ trọng giá trị hàng đã giao</p>
+            </div>
+            {categoryShare.length === 0 ? (
+              <p className="text-[12.5px] text-ink-subtle py-8 text-center">Chưa có đơn đã giao trong khoảng này</p>
+            ) : (
+              <div className="space-y-3 pt-1">
+                {categoryShare.slice(0, 7).map((item, idx) => (
+                  <div key={item.categoryId} className="space-y-1">
+                    <div className="flex justify-between gap-2 text-[12px] font-medium">
+                      <span className="text-ink truncate" title={item.name}>{item.name}</span>
+                      <span className="font-bold text-ink shrink-0">{String(item.percent).replace('.', ',')}%</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-surface-2 overflow-hidden border border-line">
+                      <div
+                        className={`h-full ${CATEGORY_COLORS[idx % CATEGORY_COLORS.length]} rounded-full`}
+                        style={{ width: `${item.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -384,7 +618,7 @@ export default function AdminDashboardPage() {
                         o.status === 'CANCELED' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' :
                         'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'
                       }`}>
-                        {o.status}
+                        {orderStatusLabel(o.status)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">

@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
@@ -58,7 +59,7 @@ class PaymentRetryRulesTest {
         payment = Payment.builder().order(order).method(PaymentMethod.BANK_TRANSFER)
                 .status(PaymentStatus.PENDING).build();
         order.setPayment(payment);
-        when(orderService.getOrderById(5L)).thenReturn(order);
+        when(orderRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(order));
     }
 
     private CreatePaymentRequest request(PaymentMethod method) {

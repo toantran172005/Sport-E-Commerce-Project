@@ -77,13 +77,13 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
 
     private Product requireProduct(Long productId) {
         return productRepository.findByIdAndDeletedAtIsNull(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm id: " + productId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
     }
 
     private ProductAttributes requireAttribute(Long productId, Long attributeId) {
         return attributesRepository.findByIdAndProduct_Id(attributeId, productId)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Không tìm thấy thuộc tính id " + attributeId + " của sản phẩm " + productId));
+                        "Không tìm thấy thuộc tính này của sản phẩm"));
     }
 
     private ProductAttributeResponse toResponse(ProductAttributes a) {

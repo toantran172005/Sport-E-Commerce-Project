@@ -15,6 +15,7 @@ import VnpayQrModal from './components/payment/VnpayQrModal';
 import { ErrorModal, ErrorBoundary, Toast, AdminStaffModal, ConfirmModal } from './components/common';
 import { AppProviders, useUI } from './context';
 import AppRoutes from './routes/AppRoutes';
+import MaintenanceGate from './components/common/MaintenanceGate';
 
 function GlobalOverlays() {
   const { toastMessage } = useUI();
@@ -45,7 +46,9 @@ export default function App() {
     <BrowserRouter>
       <AppProviders>
         <ErrorBoundary>
-          <AppRoutes />
+          <MaintenanceGate>
+            <AppRoutes />
+          </MaintenanceGate>
           <GlobalOverlays />
         </ErrorBoundary>
       </AppProviders>

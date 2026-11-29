@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth, useUI } from '@/context';
 import { userService } from '../../../services/userService';
 import AvatarUploader from '../../../components/account/AvatarUploader.jsx';
+import ChangeContactModal from '../../../components/account/ChangeContactModal.jsx';
 
 export default function ProfilePage() {
   const { user, setUser } = useAuth();
@@ -11,6 +12,7 @@ export default function ProfilePage() {
   const [gender, setGender] = useState(user?.gender || 'MALE');
   const [dateOfBirth, setDateOfBirth] = useState(user?.dateOfBirth || '');
   const [saving, setSaving] = useState(false);
+  const [changing, setChanging] = useState(null); // 'email' | 'phone' | null
 
   useEffect(() => {
     let cancelled = false;
@@ -85,29 +87,47 @@ export default function ProfilePage() {
             <label className="block text-[12.5px] font-bold text-ink mb-1.5">
               Email
             </label>
-            <input
-              type="email"
-              value={user?.email || ''}
-              readOnly
-              disabled
-              className="w-full h-10 px-3.5 rounded-md bg-surface-2 border border-line text-[13px] text-ink-muted cursor-not-allowed"
-            />
+            <div className="flex gap-2">
+              <input
+                type="email"
+                value={user?.email || ''}
+                readOnly
+                disabled
+                className="flex-1 min-w-0 h-10 px-3.5 rounded-md bg-surface-2 border border-line text-[13px] text-ink-muted cursor-not-allowed"
+              />
+              <button
+                type="button"
+                onClick={() => setChanging('email')}
+                className="px-3.5 h-10 rounded-md border border-line bg-surface hover:bg-surface-2 text-[12.5px] font-bold text-accent cursor-pointer shrink-0"
+              >
+                Đổi
+              </button>
+            </div>
           </div>
           <div>
             <label className="block text-[12.5px] font-bold text-ink mb-1.5">
               Số điện thoại
             </label>
-            <input
-              type="tel"
-              value={user?.phoneNumber || ''}
-              readOnly
-              disabled
-              className="w-full h-10 px-3.5 rounded-md bg-surface-2 border border-line text-[13px] text-ink-muted cursor-not-allowed"
-            />
+            <div className="flex gap-2">
+              <input
+                type="tel"
+                value={user?.phoneNumber || ''}
+                readOnly
+                disabled
+                className="flex-1 min-w-0 h-10 px-3.5 rounded-md bg-surface-2 border border-line text-[13px] text-ink-muted cursor-not-allowed"
+              />
+              <button
+                type="button"
+                onClick={() => setChanging('phone')}
+                className="px-3.5 h-10 rounded-md border border-line bg-surface hover:bg-surface-2 text-[12.5px] font-bold text-accent cursor-pointer shrink-0"
+              >
+                Đổi
+              </button>
+            </div>
           </div>
         </div>
         <p className="text-[11.5px] text-ink-subtle -mt-2">
-          Email và số điện thoại chỉ đổi được qua xác thực OTP nên không chỉnh sửa trực tiếp tại đây.
+          Khi đổi email hoặc số điện thoại, bạn cần nhập mã xác thực (OTP) gửi về email để xác nhận.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -148,6 +168,19 @@ export default function ProfilePage() {
           </button>
         </div>
       </form>
+
+      {changing && (
+        <ChangeContactModal
+          type={changing}
+          currentEmail={user?.email}
+          onClose={() => setChanging(null)}
+          onDone={(updated, message) => {
+            setUser(updated);
+            setChanging(null);
+            showToast(message, 'success');
+          }}
+        />
+      )}
     </div>
   );
 }

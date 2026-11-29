@@ -13,12 +13,14 @@ const ProductDetailPage = lazy(() => import('../pages/client/ProductDetailPage')
 const CartPage = lazy(() => import('../pages/client/CartPage'));
 const CheckoutPage = lazy(() => import('../pages/client/CheckoutPage'));
 const PaymentResultPage = lazy(() => import('../pages/client/PaymentResultPage'));
+const MockVnPayPage = lazy(() => import('../pages/client/MockVnPayPage'));
 const WishlistPage = lazy(() => import('../pages/client/WishlistPage'));
 
 const ProfilePage = lazy(() => import('../pages/client/account/ProfilePage'));
 const AddressesPage = lazy(() => import('../pages/client/account/AddressesPage'));
 const ChangePasswordPage = lazy(() => import('../pages/client/account/ChangePasswordPage'));
 const DevicesPage = lazy(() => import('../pages/client/account/DevicesPage'));
+const PaymentMethodsPage = lazy(() => import('../pages/client/account/PaymentMethodsPage'));
 const OrderListPage = lazy(() => import('../pages/client/OrderListPage'));
 const OrderDetailPage = lazy(() => import('../pages/client/OrderDetailPage'));
 
@@ -30,6 +32,7 @@ const ForceChangePasswordPage = lazy(() => import('../pages/auth/ForceChangePass
 
 const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage'));
 const AdminProductsPage = lazy(() => import('../pages/admin/AdminProductsPage'));
+const AdminInventoryPage = lazy(() => import('../pages/admin/AdminInventoryPage'));
 const AdminOrdersPage = lazy(() => import('../pages/admin/AdminOrdersPage'));
 const AdminCouponsPage = lazy(() => import('../pages/admin/AdminCouponsPage'));
 const AdminRefundsPage = lazy(() => import('../pages/admin/AdminRefundsPage'));
@@ -38,6 +41,7 @@ const AdminStaffPage = lazy(() => import('../pages/admin/AdminStaffPage'));
 const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage'));
 
 const NotFoundPage = lazy(() => import('../pages/common/NotFoundPage'));
+const InfoPage = lazy(() => import('../pages/info/InfoPage'));
 
 function RouteLoadingFallback() {
   return (
@@ -174,6 +178,16 @@ export default function AppRoutes() {
             }
           />
           <Route path="/payment-result" element={<PaymentResultPage />} />
+          <Route path="/mock-vnpay" element={<CustomerRoute redirect="/login?redirect=/account/orders"><MockVnPayPage /></CustomerRoute>} />
+
+          {/* Trang thông tin ở chân trang */}
+          <Route path="/about" element={<InfoPage slug="about" />} />
+          <Route path="/stores" element={<InfoPage slug="stores" />} />
+          <Route path="/careers" element={<InfoPage slug="careers" />} />
+          <Route path="/privacy" element={<InfoPage slug="privacy" />} />
+          <Route path="/policy/returns" element={<InfoPage slug="returns" />} />
+          <Route path="/guide/vouchers" element={<InfoPage slug="vouchers" />} />
+          <Route path="/guide/payment" element={<InfoPage slug="payment" />} />
           <Route
             path="/wishlist"
             element={
@@ -197,6 +211,7 @@ export default function AppRoutes() {
             <Route path="addresses" element={<AddressesPage />} />
             <Route path="vouchers" element={<Navigate to="/account/profile" replace />} />
             <Route path="password" element={<ChangePasswordPage />} />
+            <Route path="payment-methods" element={<PaymentMethodsPage />} />
             <Route path="devices" element={<DevicesPage />} />
             <Route path="orders" element={<OrderListPage />} />
             <Route path="orders/:id" element={<OrderDetailPage />} />
@@ -224,6 +239,14 @@ export default function AppRoutes() {
           element={
             <RoleRoute permission={ADMIN_PERMISSIONS.PRODUCTS}>
               <AdminProductsPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/admin/inventory"
+          element={
+            <RoleRoute permission={ADMIN_PERMISSIONS.PRODUCTS}>
+              <AdminInventoryPage />
             </RoleRoute>
           }
         />

@@ -12,7 +12,7 @@ import {
 import { useAuth, useOrder, useWishlist, useUI, useTheme } from '@/context';
 import { authService } from "../../services/authService.js";
 import Avatar from "../common/Avatar.jsx";
-import { getDefaultAdminPath } from "../../utils/permissions.js";
+import { getDefaultAdminPath, ROLE_LABELS_VI } from "../../utils/permissions.js";
 
 export default function UserDropdown() {
   const { user, setUser } = useAuth();
@@ -55,7 +55,7 @@ export default function UserDropdown() {
               {displayEmail}
             </p>
             <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-accent-soft text-accent text-[10.5px] font-bold">
-              {isAdmin ? "Quản trị viên" : "Khách hàng thân thiết"}
+              {isAdmin ? (ROLE_LABELS_VI[user?.role] || "Quản trị viên") : "Khách hàng thân thiết"}
             </span>
           </div>
         </div>
@@ -73,6 +73,7 @@ export default function UserDropdown() {
             </span>
           </Link>
 
+          {!isAdmin && (<>
           <Link
             to="/account/orders"
             onClick={() => setIsUserMenuOpen(false)}
@@ -111,8 +112,9 @@ export default function UserDropdown() {
               {wishlistIds.length}
             </span>
           </Link>
+          </>)}
 
-          {/* Quick link to Seller CMS (Only for ADMIN role) */}
+          {/* Lối vào trang quản trị (ADMIN và STAFF) */}
           {isAdmin && (
             <Link
               to={getDefaultAdminPath(user?.role)}
@@ -121,9 +123,9 @@ export default function UserDropdown() {
             >
               <span className="flex items-center gap-2.5">
                 <Store className="w-4 h-4" />
-                <span>Kênh Quản Trị Người Bán</span>
+                <span>Trang quản trị</span>
               </span>
-              <span className="text-[10.5px] font-bold">Chủ shop</span>
+              <span className="text-[10.5px] font-bold">{ROLE_LABELS_VI[user?.role] || ""}</span>
             </Link>
           )}
         </div>

@@ -46,6 +46,43 @@ public class Payment {
     @Column(name = "refund_note", length = 255)
     private String refundNote;
 
+    /** Ngày giờ giao dịch gốc theo VNPay (vnp_PayDate, yyyyMMddHHmmss, giờ VN) - cần để gọi API hoàn tiền. */
+    @Column(name = "vnp_pay_date", length = 14)
+    private String vnpPayDate;
+
+    /** Tài khoản ngân hàng nhận tiền hoàn do khách cung cấp (bắt buộc cho đơn COD, dự phòng cho đơn VNPay). */
+    @Column(name = "refund_bank_code", length = 20)
+    private String refundBankCode;
+
+    @Column(name = "refund_bank_name", length = 100)
+    private String refundBankName;
+
+    @Column(name = "refund_account_number", length = 30)
+    private String refundAccountNumber;
+
+    @Column(name = "refund_account_holder", length = 150)
+    private String refundAccountHolder;
+
+    /** Mã giao dịch hoàn tiền (của VNPay hoặc mã chuyển khoản do nhân viên nhập). */
+    @Column(name = "refund_transaction_code", length = 100)
+    private String refundTransactionCode;
+
+    /** Kênh đã hoàn: VNPAY_API | MANUAL. */
+    @Column(name = "refund_channel", length = 20)
+    private String refundChannel;
+
+    /** Lý do lần gọi API hoàn tiền VNPay gần nhất thất bại (để nhân viên biết mà hoàn thủ công). */
+    @Column(name = "refund_error", length = 255)
+    private String refundError;
+
+    /** Thời điểm bắt đầu gọi API hoàn tiền VNPay (dấu "đang hoàn": chặn gọi trùng / hoàn tay song song). */
+    @Column(name = "refund_requested_at")
+    private Instant refundRequestedAt;
+
+    /** Mã yêu cầu gửi VNPay (vnp_RequestId); giữ nguyên khi kết quả chưa rõ để thử lại không tạo yêu cầu mới. */
+    @Column(name = "refund_request_id", length = 64)
+    private String refundRequestId;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false)
     private Instant createdAt;

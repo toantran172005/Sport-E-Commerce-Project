@@ -143,7 +143,7 @@ public class AdminUserServiceImpl implements AdminUserService {
             throw new AppException("Không tìm thấy tài khoản", HttpStatus.NOT_FOUND);
         }
         if (user.getRole() != UserRole.STAFF) {
-            throw new AppException("Chỉ có thể khóa hoặc mở khóa tài khoản nhân viên (STAFF)", HttpStatus.BAD_REQUEST);
+            throw new AppException("Chỉ có thể khóa hoặc mở khóa tài khoản nhân viên", HttpStatus.BAD_REQUEST);
         }
         return user;
     }

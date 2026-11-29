@@ -9,7 +9,7 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class CategoryRequest {
-    @NotBlank(message = "name không được để trống")
+    @NotBlank(message = "Tên không được để trống")
     private String name;
 
     private Long parentId;

@@ -140,7 +140,7 @@ export function OrderProvider({ children }) {
               {
                 id: Date.now(),
                 status: 'CANCELED',
-                note: `Hủy đơn: ${reason}${isPaid ? ' (Kích hoạt hoàn tiền REFUND)' : ''}`,
+                note: `Hủy đơn: ${reason}${isPaid ? ' (chờ hoàn tiền)' : ''}`,
                 createdAt: new Date().toISOString(),
                 changedBy: { id: user?.id || 1, fullName: user?.fullName || 'Khách hàng' },
               },

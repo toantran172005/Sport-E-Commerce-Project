@@ -26,6 +26,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Service
 public class GhnLocationService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GhnLocationService.class);
+
 
     private static final long CACHE_TTL_MS = 24L * 60 * 60 * 1000;
     private static final int PAGE_SIZE = 200;
@@ -75,13 +77,13 @@ public class GhnLocationService {
     public List<LocationOption> wards(AddressScheme scheme, Integer provinceId, Integer districtId) {
         if (scheme == AddressScheme.NEW) {
             if (provinceId == null) {
-                throw new AppException("Thiếu provinceId", HttpStatus.BAD_REQUEST);
+                throw new AppException("Thiếu thông tin Tỉnh/Thành", HttpStatus.BAD_REQUEST);
             }
             return cached("NEW:W:" + provinceId, () -> fetchPaged(
                     ghnBaseUrl + "/v3/master-data/ward/all-by-province-id?province_id=" + provinceId));
         }
         if (districtId == null) {
-            throw new AppException("Thiếu districtId", HttpStatus.BAD_REQUEST);
+            throw new AppException("Thiếu thông tin Quận/Huyện", HttpStatus.BAD_REQUEST);
         }
         return cached("OLD:W:" + districtId,
                 () -> fetch(ghnBaseUrl + "/master-data/ward?district_id=" + districtId, Kind.WARD));
@@ -137,7 +139,8 @@ public class GhnLocationService {
             result.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
             return result;
         } catch (Exception e) {
-            throw new AppException("Không tải được danh mục địa điểm từ Giao Hàng Nhanh: " + e.getMessage(),
+            log.warn("Lỗi tải danh sách địa điểm từ GHN: {}", e.getMessage());
+            throw new AppException("Không tải được danh sách địa điểm từ Giao Hàng Nhanh, vui lòng thử lại sau",
                     HttpStatus.BAD_GATEWAY);
         }
     }

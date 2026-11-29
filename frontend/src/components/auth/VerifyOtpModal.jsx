@@ -55,7 +55,7 @@ export default function VerifyOtpModal() {
     e.preventDefault();
     const fullOtp = otp.join('');
     if (fullOtp.length < 6) {
-      setError('Vui lòng nhập đủ 6 chữ số OTP');
+      setError('Vui lòng nhập đủ 6 chữ số của mã xác thực');
       return;
     }
 
@@ -64,10 +64,10 @@ export default function VerifyOtpModal() {
     try {
       const res = await authService.verifyOtp({ email, otp: fullOtp, purpose: 'REGISTER' });
       if (res.user) setUser(res.user);
-      showToast('Xác thực mã OTP thành công!', 'success');
+      showToast('Xác thực thành công!', 'success');
       closeModal();
     } catch (err) {
-      setError(err.message || 'Mã OTP không chính xác');
+      setError(err.message || 'Mã xác thực không đúng, vui lòng kiểm tra lại');
     } finally {
       setLoading(false);
     }
@@ -91,7 +91,7 @@ export default function VerifyOtpModal() {
 
           <div>
             <h2 className="text-lg font-bold text-ink">
-              Xác Thực Mã OTP
+              Nhập Mã Xác Thực (OTP)
             </h2>
             <p className="text-[12.5px] text-ink-muted mt-1">
               Mã xác thực đã được gửi tới email <br />
@@ -142,14 +142,14 @@ export default function VerifyOtpModal() {
                   try {
                     await authService.resendOtp({ email, purpose: 'REGISTER' });
                     setCountdown(60);
-                    showToast('Đã gửi lại mã OTP về email của bạn', 'success');
+                    showToast('Đã gửi lại mã xác thực về email của bạn', 'success');
                   } catch (err) {
-                    setError(err.message || 'Không thể gửi lại mã OTP');
+                    setError(err.message || 'Không thể gửi lại mã xác thực, vui lòng thử lại sau');
                   }
                 }}
                 className="text-accent font-bold hover:underline"
               >
-                Gửi lại mã OTP
+                Gửi lại mã xác thực
               </button>
             )}
           </div>

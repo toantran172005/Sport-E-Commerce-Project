@@ -17,6 +17,7 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class ShipmentServiceImpl implements ShipmentService {
     private final ShippingProviderRepository shippingProviderRepository;
+    private final com.sportecommerce.service.SiteSettingService siteSettingService;
 
     @Override
     public Shipment createShipmentForOrder(Order order, UserAddress address, double subTotal, String providerCode) {
@@ -25,10 +26,10 @@ public class ShipmentServiceImpl implements ShipmentService {
         if (providerCode != null && !providerCode.isBlank()) {
             String code = providerCode.trim().toUpperCase();
             if (code.equals("VTP") || code.equals("VTPOST")) {
-                throw new AppException("Tích hợp Viettel Post đang trong quá trình phát triển. Vui lòng chọn GHN hoặc GHTK!");
+                throw new AppException("Hệ thống chưa hỗ trợ Viettel Post. Vui lòng chọn Giao Hàng Nhanh hoặc Giao Hàng Tiết Kiệm.");
             }
             provider = shippingProviderRepository.findByCode(code)
-                    .orElseThrow(()-> new ResourceNotFoundException("Đơn vị vận chuyển không hợp lệ: " + providerCode));
+                    .orElseThrow(()-> new ResourceNotFoundException("Đơn vị vận chuyển không hợp lệ"));
         } else {
             provider = shippingProviderRepository.findAll().stream()
                     .filter(ShippingProvider::getIsActive)
@@ -53,7 +54,8 @@ public class ShipmentServiceImpl implements ShipmentService {
 
     @Override
     public double calculateShippingFee(String providerCode, UserAddress address, Double subTotal) {
-        if (subTotal != null && subTotal >= 1_000_000.0) {
+        long freeShipFrom = siteSettingService.getFreeShipThreshold(); // 0 = không miễn phí ship theo ngưỡng
+        if (freeShipFrom > 0 && subTotal != null && subTotal >= freeShipFrom) {
             return 0.0;
         }
 

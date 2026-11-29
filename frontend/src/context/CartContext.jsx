@@ -5,6 +5,7 @@ import { useScopedKey } from '../hooks/useScopedKey.js';
 import { useUI } from './UIContext.jsx';
 import { useAuth } from './AuthContext.jsx';
 import { cartService } from '../services/cartService.js';
+import { orderService } from '../services/orderService.js';
 
 const CartContext = createContext(null);
 
@@ -149,6 +150,22 @@ export function CartProvider({ children }) {
     }
     showToast('Đã làm trống giỏ hàng');
   }, [setCart, setSelectedCartItemKeys, showToast, user]);
+
+  // "Mua lại": server thêm món của đơn cũ vào giỏ; ở đây chỉ đồng bộ giỏ + chọn sẵn các món vừa thêm
+  const reorderOrder = useCallback(
+    async (orderId) => {
+      const res = await orderService.reorder(orderId);
+      if (res?.cart && Array.isArray(res.cart.items)) {
+        setCart(mapServerCartItems(res.cart.items));
+      }
+      const keys = (res?.addedItems || []).map((a) => `${a.productId}_${a.variantId}`);
+      if (keys.length > 0) {
+        setSelectedCartItemKeys((prev) => Array.from(new Set([...prev, ...keys])));
+      }
+      return res;
+    },
+    [setCart, setSelectedCartItemKeys]
+  );
 
   const addToCart = useCallback(
     async (product, quantity = 1, customVariant = null) => {
@@ -411,6 +428,7 @@ export function CartProvider({ children }) {
       removeSelectedCartItems,
       resetTestCart,
       addToCart,
+      reorderOrder,
       updateCartQuantity,
       removeFromCart,
       clearCart,
@@ -437,6 +455,7 @@ export function CartProvider({ children }) {
       removeSelectedCartItems,
       resetTestCart,
       addToCart,
+      reorderOrder,
       updateCartQuantity,
       removeFromCart,
       clearCart,

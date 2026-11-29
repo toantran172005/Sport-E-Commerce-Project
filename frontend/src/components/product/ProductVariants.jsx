@@ -42,7 +42,7 @@ export default function ProductVariants({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-[13px] font-bold text-ink dark:text-slate-200">
-          Chọn Biến Thể (Màu / Size):
+          Chọn Phân Loại (Màu / Kích Cỡ):
           {currentVariant && (
             <span className="ml-2 font-normal text-ink-muted">
               {currentVariant.color ? `${currentVariant.color} - ` : ''}Size {currentVariant.size}

@@ -7,7 +7,7 @@ const BENEFITS = [
   { icon: BadgeCheck, title: 'Hàng chính hãng', desc: 'Giày, trang phục, dụng cụ từ thương hiệu uy tín' },
   { icon: Truck, title: 'Giao nhanh toàn quốc', desc: 'Theo dõi đơn hàng từng bước ngay trên web' },
   { icon: RotateCcw, title: 'Đổi trả dễ dàng', desc: 'Hỗ trợ đổi size, đổi mẫu khi chưa ưng ý' },
-  { icon: ShieldCheck, title: 'Thanh toán an toàn', desc: 'COD hoặc chuyển khoản qua cổng VNPay' },
+  { icon: ShieldCheck, title: 'Thanh toán an toàn', desc: 'Thanh toán khi nhận hàng hoặc qua cổng VNPay' },
 ];
 
 const CONTENT = {

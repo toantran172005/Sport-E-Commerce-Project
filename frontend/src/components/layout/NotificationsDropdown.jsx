@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   PackageCheck,
   Tag,
@@ -16,6 +17,7 @@ import { formatDateTime } from '../../utils/formatters.js';
 export default function NotificationsDropdown() {
   const { notifications, markAllNotificationsRead, markNotificationAsRead } = useNotification();
   const { isNotificationsOpen, setIsNotificationsOpen } = useUI();
+  const navigate = useNavigate();
 
   const [selectedNotification, setSelectedNotification] = useState(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -99,6 +101,14 @@ export default function NotificationsDropdown() {
   const handleCloseDetail = () => {
     setIsDetailOpen(false);
     setSelectedNotification(null);
+  };
+
+  // Thông báo cập nhật đơn của khách: mở thẳng chi tiết đơn (vd. để cung cấp tài khoản nhận hoàn tiền COD)
+  const handleViewOrder = () => {
+    const orderId = selectedNotification?.referenceId;
+    handleCloseDetail();
+    setIsNotificationsOpen(false);
+    if (orderId) navigate(`/account/orders/${orderId}`);
   };
 
   return (
@@ -261,7 +271,16 @@ export default function NotificationsDropdown() {
               </div>
 
               {/* Modal Footer - CHỈ CÓ DUY NHẤT 1 NÚT XÁC NHẬN */}
-              <div className="p-4 border-t border-line bg-surface-2/20 flex justify-end">
+              <div className="p-4 border-t border-line bg-surface-2/20 flex justify-end gap-2">
+                {selectedNotification.type === 'ORDER_UPDATE' && selectedNotification.referenceId && (
+                  <button
+                    type="button"
+                    onClick={handleViewOrder}
+                    className="px-4 py-2 rounded-md border border-line bg-surface hover:bg-surface-2 text-ink text-[13px] font-bold transition cursor-pointer"
+                  >
+                    Xem đơn hàng
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleCloseDetail}

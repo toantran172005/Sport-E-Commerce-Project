@@ -54,7 +54,7 @@ export default function LoginPage() {
       }
     } catch (err) {
       if (err.status === 403 && /xác thực/i.test(err.message || '')) {
-        showToast('Tài khoản chưa xác thực email. Vui lòng nhập mã OTP đã gửi tới email của bạn.', 'warning');
+        showToast('Tài khoản chưa xác thực email. Vui lòng nhập mã xác thực đã gửi tới email của bạn.', 'warning');
         navigate(`/verify-otp?email=${encodeURIComponent(loginEmail.trim())}&purpose=REGISTER&resend=1`);
         return;
       }

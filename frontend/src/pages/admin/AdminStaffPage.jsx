@@ -10,7 +10,7 @@ const PAGE_SIZE = 10;
 const EMPTY_FORM = { fullName: '', email: '', phoneNumber: '' };
 
 const STATUS_LABEL = {
-  ACTIVE: { text: 'Hoạt động', cls: 'bg-emerald-500/15 text-emerald-600' },
+  ACTIVE: { text: 'Đang hoạt động', cls: 'bg-emerald-500/15 text-emerald-600' },
   LOCKED: { text: 'Đã khóa', cls: 'bg-danger/15 text-danger' },
   PENDING: { text: 'Chờ xác thực', cls: 'bg-amber-500/15 text-amber-600' },
 };

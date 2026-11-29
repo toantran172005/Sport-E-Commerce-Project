@@ -106,6 +106,39 @@ export const orderService = {
     return extractList(response);
   },
 
+  /** Khách lưu tài khoản ngân hàng nhận tiền hoàn cho đơn của mình (PUT /orders/{id}/refund-account). */
+  async saveRefundAccount(orderId, account) {
+    const response = await axiosClient.put(`/orders/${orderId}/refund-account`, account);
+    return response.data || response;
+  },
+
+  /**
+   * "Mua lại": server thêm các món của đơn cũ vào giỏ trong 1 transaction.
+   * POST /api/orders/{id}/reorder → { addedItems, skippedItems:[{productName, reason}], cart }
+   */
+  async reorder(orderId) {
+    const response = await axiosClient.post(`/orders/${orderId}/reorder`);
+    return response?.data ?? response;
+  },
+
+  /**
+   * Khách yêu cầu trả hàng cho đơn đã giao (trong 7 ngày, bắt buộc có lý do).
+   * POST /api/orders/{id}/return-request { reason }
+   */
+  async requestReturn(orderId, reason) {
+    const response = await axiosClient.post(`/orders/${orderId}/return-request`, { reason });
+    return response?.data ?? response;
+  },
+
+  /**
+   * Khách xác nhận đã nhận hàng (đơn đã giao). Sau khi xác nhận, đơn không còn được trả hàng.
+   * POST /api/orders/{id}/confirm-received
+   */
+  async confirmReceived(orderId) {
+    const response = await axiosClient.post(`/orders/${orderId}/confirm-received`);
+    return response?.data ?? response;
+  },
+
   async getMyOrders() {
     const response = await axiosClient.get("/orders/my-orders");
     return extractList(response);

@@ -29,7 +29,7 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write(
                 objectMapper.writeValueAsString(
-                        ApiResponse.error("Xác thực thất bại hoặc phiên đăng nhập đã hết hạn")
+                        ApiResponse.error("Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại")
                 )
         );
     }

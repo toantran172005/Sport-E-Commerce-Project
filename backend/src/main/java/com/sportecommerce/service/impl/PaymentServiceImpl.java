@@ -3,6 +3,7 @@ package com.sportecommerce.service.impl;
 import com.sportecommerce.common.ApiResponse;
 import com.sportecommerce.config.VNPayConfig;
 import com.sportecommerce.dto.request.CreatePaymentRequest;
+import com.sportecommerce.dto.request.RefundAccountRequest;
 import com.sportecommerce.dto.response.PaymentResponse;
 import com.sportecommerce.dto.response.RefundItemResponse;
 import com.sportecommerce.entity.Order;
@@ -10,23 +11,32 @@ import com.sportecommerce.entity.Payment;
 import com.sportecommerce.enums.OrderStatus;
 import com.sportecommerce.enums.PaymentMethod;
 import com.sportecommerce.enums.PaymentStatus;
+import com.sportecommerce.event.RefundRequestedEvent;
 import com.sportecommerce.exception.AppException;
 import com.sportecommerce.exception.BadRequestException;
 import com.sportecommerce.exception.ResourceNotFoundException;
 import com.sportecommerce.repository.OrderRepository;
 import com.sportecommerce.repository.PaymentRepository;
 import com.sportecommerce.service.NotificationService;
+import com.sportecommerce.service.NotificationStreamService;
 import com.sportecommerce.service.OrderService;
 import com.sportecommerce.service.PaymentService;
+import com.sportecommerce.service.VnPayRefundClient;
 import com.sportecommerce.util.MapperUtil;
 import com.sportecommerce.util.VNPayUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -35,6 +45,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -47,6 +58,13 @@ public class PaymentServiceImpl implements PaymentService {
     private final NotificationService notificationService;
     private final VNPayConfig vnPayConfig;
     private final MapperUtil mapperUtil;
+    private final NotificationStreamService streamService;
+    private final VnPayRefundClient vnPayRefundClient;
+    private final TransactionTemplate txTemplate;
+    private final ApplicationEventPublisher eventPublisher;
+
+    /** Quá khoảng này mà lần gọi VNPay chưa có kết quả (VD tiến trình chết giữa chừng) thì không coi là "đang hoàn" nữa. */
+    private static final Duration REFUND_IN_FLIGHT_WINDOW = Duration.ofMinutes(3);
 
     /** Thời gian giữ đơn chờ thanh toán (phút), cùng cấu hình với job hủy đơn quá hạn. */
     @org.springframework.beans.factory.annotation.Value("${app.order.unpaid-expire-minutes:1440}")
@@ -54,10 +72,57 @@ public class PaymentServiceImpl implements PaymentService {
 
     private static final DateTimeFormatter VNPAY_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
+    /** Chạy tác vụ phụ (thông báo, SSE) SAU khi transaction hiện tại commit; lỗi của tác vụ không ảnh hưởng nghiệp vụ tiền. */
+    private void afterCommit(Runnable task) {
+        Runnable safe = () -> {
+            try {
+                task.run();
+            } catch (Exception e) {
+                log.warn("Tác vụ sau commit bị lỗi (bỏ qua): {}", e.toString());
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    safe.run();
+                }
+            });
+        } else {
+            safe.run();
+        }
+    }
+
+    /** Gửi thông báo cho đơn SAU commit: tách khỏi transaction ghi nhận thanh toán (lỗi thông báo không được làm mất giao dịch tiền). */
+    private void notifyAfterCommit(Order order, java.util.function.Consumer<Order> action) {
+        if (order.getUser() != null) {
+            org.hibernate.Hibernate.initialize(order.getUser());
+        }
+        afterCommit(() -> action.accept(order));
+    }
+
+    private static boolean isRefundInProgress(Payment p) {
+        return p.getRefundRequestedAt() != null
+                && p.getRefundError() == null
+                && p.getRefundedAt() == null
+                && p.getRefundRequestedAt().isAfter(Instant.now().minus(REFUND_IN_FLIGHT_WINDOW));
+    }
+
+    /**
+     * Được hoàn thủ công: đơn COD/không có mã VNPay, hoặc đơn VNPay mà API đã báo lỗi (tránh hoàn đôi).
+     * Khi hoàn tự động qua VNPay đang TẮT thì mọi khoản đều hoàn thủ công.
+     */
+    private boolean isManualRefundAllowed(Payment p) {
+        return !vnPayConfig.isRefundEnabled() || !isVnPayRefundable(p)
+                || (p.getRefundError() != null && !isRefundInProgress(p));
+    }
+
     @Override
     @Transactional
     public PaymentResponse createPayment(CreatePaymentRequest request, HttpServletRequest httpRequest) {
-        Order order = orderService.getOrderById(request.getOrderId());
+        // Khóa ghi dòng đơn: không để createPayment (mở 2 tab, bấm lại...) ghi đè PAID -> PENDING khi VNPay vừa báo thành công
+        Order order = orderRepository.findByIdForUpdate(request.getOrderId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng này"));
 
         if (order.getStatus() == OrderStatus.CONFIRMED && order.getPayment() != null
                 && order.getPayment().getStatus() == PaymentStatus.PAID) {
@@ -74,7 +139,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
         if (existing != null && existing.getMethod() != PaymentMethod.COD && request.getMethod() == PaymentMethod.COD) {
             // Chặn lách: đơn đã chọn thanh toán online thì không được đổi sang COD để nhân viên tiếp nhận khi chưa trả tiền
-            throw new BadRequestException("Đơn hàng đã chọn thanh toán online, không thể đổi sang COD. Hãy thanh toán hoặc hủy đơn.");
+            throw new BadRequestException("Đơn hàng này đã chọn thanh toán trực tuyến nên không thể đổi sang thanh toán khi nhận hàng. Bạn hãy thanh toán hoặc hủy đơn.");
         }
         if (request.getMethod() != PaymentMethod.COD && order.getCreatedAt() != null
                 && order.getCreatedAt().plus(java.time.Duration.ofMinutes(unpaidExpireMinutes)).isBefore(Instant.now())) {
@@ -95,13 +160,15 @@ public class PaymentServiceImpl implements PaymentService {
         Payment savedPayment = paymentRepository.save(payment);
 
         if (request.getMethod() == PaymentMethod.COD) {
-            notificationService.notifyOrderPlaced(order);
+            notifyAfterCommit(order, notificationService::notifyOrderPlaced);
 
             return mapperUtil.mapToPaymentResponse(savedPayment, null,
                     "Đặt hàng thành công với hình thức thanh toán khi nhận hàng (COD).");
         }
 
-        String paymentUrl = buildVNPayPaymentUrl(order, request.getBankCode(), httpRequest);
+        String paymentUrl = vnPayConfig.isMockEnabled()
+                ? buildMockPaymentUrl(order)
+                : buildVNPayPaymentUrl(order, request.getBankCode(), httpRequest);
         return mapperUtil.mapToPaymentResponse(savedPayment, paymentUrl,
                 "Tạo thông tin thanh toán thành công, vui lòng chuyển hướng đến URL thanh toán.");
     }
@@ -115,7 +182,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentResponse confirmQrPayment(Long orderId) {
         Order order = orderRepository.findByIdForUpdate(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với ID: " + orderId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng này"));
         Payment payment = paymentRepository.findByOrderId(order.getId())
                 .orElseGet(() -> {
                     Payment newPayment = new Payment();
@@ -137,7 +204,7 @@ public class PaymentServiceImpl implements PaymentService {
             payment = paymentRepository.save(payment);
 
             orderService.confirmOrder(order.getId());
-            notificationService.notifyPaymentSuccess(order);
+            notifyAfterCommit(order, notificationService::notifyPaymentSuccess);
         }
 
         return mapperUtil.mapToPaymentResponse(payment, null, "Xác nhận thanh toán thành công");
@@ -199,6 +266,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         if (success) {
             payment.setTransactionCode(params.get("vnp_TransactionNo"));
+            payment.setVnpPayDate(params.get("vnp_PayDate"));
             payment.setPaidAt(Instant.now());
 
             if (order.getStatus() == OrderStatus.CANCELED) {
@@ -207,11 +275,14 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.setStatus(PaymentStatus.REFUND);
                 paymentRepository.save(payment);
                 log.warn("Đơn {} đã hủy nhưng VNPay báo thanh toán thành công -> chuyển sang chờ hoàn tiền", txnRef);
+                // Sau commit: tự gọi API hoàn tiền VNPay như luồng hủy đơn bình thường
+                eventPublisher.publishEvent(new RefundRequestedEvent(order.getId(),
+                        order.getUser() != null ? order.getUser().getId() : null));
             } else {
                 payment.setStatus(PaymentStatus.PAID);
                 paymentRepository.save(payment);
                 orderService.confirmOrder(order.getId());
-                notificationService.notifyPaymentSuccess(order);
+                notifyAfterCommit(order, notificationService::notifyPaymentSuccess);
                 log.info("Thanh toán thành công cho đơn hàng: {}", txnRef);
             }
             return new VnPayOutcome("00", "Confirm Success", order, payment, responseCode);
@@ -221,7 +292,7 @@ public class PaymentServiceImpl implements PaymentService {
         if (payment.getStatus() == PaymentStatus.PENDING) {
             payment.setStatus(PaymentStatus.FAILED);
             paymentRepository.save(payment);
-            notificationService.notifyPaymentFailed(order);
+            notifyAfterCommit(order, notificationService::notifyPaymentFailed);
         }
         log.warn("Thanh toán thất bại cho đơn hàng: {}, mã lỗi VNPay: {}", txnRef, responseCode);
         return new VnPayOutcome("00", "Transaction Failed", order, payment, responseCode);
@@ -235,8 +306,8 @@ public class PaymentServiceImpl implements PaymentService {
         VnPayOutcome outcome = processVnPayResult(params);
 
         switch (outcome.rspCode()) {
-            case "97" -> throw new BadRequestException("Chữ ký bảo mật VNPay không hợp lệ!");
-            case "01" -> throw new ResourceNotFoundException("Không tìm thấy đơn hàng với mã: " + params.get("vnp_TxnRef"));
+            case "97" -> throw new BadRequestException("Không xác minh được thông tin giao dịch từ VNPay");
+            case "01" -> throw new ResourceNotFoundException("Không tìm thấy đơn hàng tương ứng với giao dịch này");
             case "04" -> throw new BadRequestException("Số tiền thanh toán không khớp với đơn hàng!");
             default -> { }
         }
@@ -275,19 +346,225 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
-    public RefundItemResponse markRefunded(Long paymentId, String note) {
-        Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thanh toán với ID: " + paymentId));
+    public RefundItemResponse markRefunded(Long paymentId, String note, String transactionCode) {
+        Payment payment = paymentRepository.findByIdForUpdate(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khoản thanh toán này"));
         if (payment.getStatus() != PaymentStatus.REFUND) {
             throw new BadRequestException("Khoản thanh toán này không ở trạng thái chờ hoàn tiền!");
         }
         if (payment.getRefundedAt() != null) {
             throw new AppException("Khoản này đã được xác nhận hoàn tiền trước đó", HttpStatus.CONFLICT);
         }
+        if (vnPayConfig.isRefundEnabled() && isVnPayRefundable(payment)) {
+            if (isRefundInProgress(payment)) {
+                throw new AppException("Hệ thống đang hoàn tiền qua VNPay cho khoản này, vui lòng đợi kết quả rồi thử lại", HttpStatus.CONFLICT);
+            }
+            if (payment.getRefundError() == null) {
+                // Tránh hoàn đôi: đơn VNPay đi qua API; chỉ hoàn tay khi API đã báo lỗi
+                throw new BadRequestException("Đơn thanh toán bằng VNPay được hoàn tiền trực tiếp qua VNPay. Chỉ hoàn thủ công khi VNPay báo lỗi — hãy bấm 'Hoàn qua VNPay' trước.");
+            }
+        }
+        String cleanCode = transactionCode == null ? null : transactionCode.trim();
+        // Hoàn bằng chuyển khoản tay (đơn COD, hoặc hoàn qua VNPay đang tắt): bắt buộc mã giao dịch làm bằng chứng đối soát
+        if ((payment.getMethod() == PaymentMethod.COD || !vnPayConfig.isRefundEnabled())
+                && (cleanCode == null || cleanCode.isEmpty())) {
+            throw new BadRequestException("Vui lòng nhập mã giao dịch chuyển khoản hoàn tiền!");
+        }
         payment.setRefundedAt(Instant.now());
+        payment.setRefundChannel("MANUAL");
+        payment.setRefundError(null);
+        payment.setRefundTransactionCode(cleanCode == null || cleanCode.isEmpty() ? null : cleanCode);
         String cleanNote = note == null ? null : note.trim();
         payment.setRefundNote(cleanNote == null || cleanNote.isEmpty() ? null : cleanNote);
+        Payment saved = paymentRepository.save(payment);
+        notifyRefundDone(saved);
+        return toRefundItem(saved);
+    }
+
+    // ------------------------------------------------------------------ hoàn tiền qua API VNPay
+
+    /** Đơn thanh toán VNPay (có mã giao dịch VNPay dạng số), đang chờ hoàn tiền. */
+    private static boolean isVnPayRefundable(Payment p) {
+        String code = p.getTransactionCode();
+        return p.getMethod() != PaymentMethod.COD
+                && p.getStatus() == PaymentStatus.REFUND
+                && p.getRefundedAt() == null
+                && code != null && code.matches("\\d+");
+    }
+
+    @Override
+    @Async
+    public void autoRefundVnPayForOrder(Long orderId) {
+        if (!vnPayConfig.isRefundEnabled()) {
+            return; // Tính năng hoàn tự động đang hoàn thiện: nhân viên hoàn thủ công
+        }
+        try {
+            Payment payment = paymentRepository.findByOrderId(orderId).orElse(null);
+            if (payment == null || !isVnPayRefundable(payment)) {
+                return;
+            }
+            runVnPayRefund(payment.getId(), "system", true);
+        } catch (Exception e) {
+            log.error("Lỗi khi tự động hoàn tiền VNPay cho đơn id={}", orderId, e);
+        }
+    }
+
+    @Override
+    public RefundItemResponse refundViaVnPay(Long paymentId, String actorEmail) {
+        if (!vnPayConfig.isRefundEnabled()) {
+            throw new BadRequestException("Tính năng hoàn tiền tự động qua VNPay đang được hoàn thiện. Vui lòng hoàn tiền thủ công qua tài khoản ngân hàng của khách.");
+        }
+        RefundItemResponse result = runVnPayRefund(paymentId, actorEmail, false);
+        if (result == null) {
+            throw new BadRequestException("Khoản này không thể hoàn qua VNPay (không phải đơn thanh toán VNPay đang chờ hoàn)!");
+        }
+        return result;
+    }
+
+    /**
+     * Hoàn tiền qua API VNPay theo 3 bước để không bao giờ hoàn đôi và không giữ kết nối DB lúc chờ mạng:
+     * 1) transaction ngắn: khóa dòng payment, ghi dấu "đang hoàn" (+ mã yêu cầu) rồi commit;
+     * 2) gọi VNPay NGOÀI transaction;
+     * 3) transaction ngắn: ghi kết quả. Kết quả "chưa rõ" (timeout...) giữ nguyên dấu + mã yêu cầu và KHÔNG tự thử lại.
+     * Trả về null nếu khoản không đủ điều kiện hoàn qua VNPay (hoặc lần tự động bị bỏ qua).
+     */
+    private RefundItemResponse runVnPayRefund(Long paymentId, String actor, boolean auto) {
+        record Claim(String txnRef, long amount, String transactionNo, String payDate, String requestId) {
+        }
+        Claim claim = txTemplate.execute(status -> {
+            Payment p = paymentRepository.findByIdForUpdate(paymentId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khoản thanh toán này"));
+            if (!isVnPayRefundable(p)) {
+                return null;
+            }
+            if (isRefundInProgress(p)) {
+                if (auto) {
+                    return null;
+                }
+                throw new AppException("Hệ thống đang hoàn tiền qua VNPay cho khoản này, vui lòng đợi kết quả", HttpStatus.CONFLICT);
+            }
+            if (auto && p.getRefundRequestedAt() != null) {
+                // Đã có lần gọi trước đó (lỗi hoặc chưa rõ kết quả): không tự thử lại, nhân viên kiểm tra rồi quyết định
+                return null;
+            }
+            String payDate = p.getVnpPayDate();
+            if ((payDate == null || payDate.isBlank()) && p.getPaidAt() != null) {
+                // Thanh toán cũ chưa lưu vnp_PayDate: ước lượng từ thời điểm ghi nhận (có thể lệch vài giây)
+                payDate = p.getPaidAt().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).format(VNPAY_DATE_FORMATTER);
+            }
+            if (payDate == null) {
+                p.setRefundError("Thiếu thời gian giao dịch gốc để gọi VNPay");
+                paymentRepository.save(p);
+                return new Claim(p.getOrder().getOrderCode(), 0, null, null, null);
+            }
+            String requestId = p.getRefundRequestId() != null ? p.getRefundRequestId() : UUID.randomUUID().toString().replace("-", "");
+            p.setRefundRequestId(requestId);
+            p.setRefundRequestedAt(Instant.now());
+            p.setRefundError(null);
+            paymentRepository.save(p);
+            return new Claim(p.getOrder().getOrderCode(), Math.round(p.getAmount()), p.getTransactionCode(), payDate, requestId);
+        });
+        if (claim == null) {
+            return null;
+        }
+        if (claim.payDate() == null) {
+            // Đã ghi lỗi "thiếu thời gian giao dịch gốc" ở bước 1, không gọi VNPay
+            return txTemplate.execute(status -> toRefundItem(paymentRepository.findById(paymentId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khoản thanh toán này"))));
+        }
+
+        VnPayRefundClient.Result result = vnPayRefundClient.refund(claim.txnRef(), claim.amount(), claim.transactionNo(),
+                claim.payDate(), actor, claim.requestId());
+
+        return txTemplate.execute(status -> {
+            Payment p = paymentRepository.findByIdForUpdate(paymentId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khoản thanh toán này"));
+            if (p.getRefundedAt() != null) {
+                return toRefundItem(p); // đã có người hoàn trong lúc chờ
+            }
+            if (result.success()) {
+                p.setRefundedAt(Instant.now());
+                p.setRefundChannel("VNPAY_API");
+                p.setRefundError(null);
+                p.setRefundRequestedAt(null);
+                p.setRefundRequestId(null);
+                p.setRefundTransactionCode(result.transactionNo());
+                p.setRefundNote("Hoàn tự động qua VNPay" + (result.transactionNo() == null ? "" : " (GD " + result.transactionNo() + ")"));
+                Payment saved = paymentRepository.save(p);
+                notifyRefundDone(saved);
+                log.info("Đã hoàn tiền qua VNPay cho đơn {}", claim.txnRef());
+                return toRefundItem(saved);
+            }
+            String msg = result.message() == null ? "Không rõ lý do" : result.message();
+            p.setRefundError(msg.length() > 255 ? msg.substring(0, 255) : msg);
+            if (!result.uncertain()) {
+                // VNPay từ chối hẳn: xóa dấu để lần sau là một yêu cầu mới
+                p.setRefundRequestedAt(null);
+                p.setRefundRequestId(null);
+            }
+            return toRefundItem(paymentRepository.save(p));
+        });
+    }
+
+    /** Thông báo + làm mới giao diện SAU commit (nếu gửi trước, màn hình tải lại sẽ còn thấy dữ liệu cũ). */
+    private void notifyRefundDone(Payment payment) {
+        Order order = payment.getOrder();
+        if (order == null || order.getUser() == null) {
+            return;
+        }
+        final Long orderId = order.getId();
+        final String orderCode = order.getOrderCode();
+        final Long customerId = order.getUser().getId();
+        final double amount = payment.getAmount() == null ? 0 : payment.getAmount();
+        afterCommit(() -> {
+            notificationService.notifyRefundCompleted(orderId, orderCode, customerId, amount);
+            // Làm mới giao diện khách (trạng thái hoàn tiền trong chi tiết đơn) và danh sách chờ hoàn của nhân viên
+            streamService.publishRefresh(customerId, "orders");
+            streamService.publishRefreshToBackOffice("refunds");
+        });
+    }
+
+    // ------------------------------------------------------------------ tài khoản nhận tiền hoàn
+
+    private static void applyRefundAccount(Payment payment, RefundAccountRequest r) {
+        payment.setRefundBankCode(r.getBankCode().trim());
+        payment.setRefundBankName(r.getBankName().trim());
+        payment.setRefundAccountNumber(r.getAccountNumber().trim());
+        // Chủ tài khoản viết hoa theo mẫu ngân hàng
+        payment.setRefundAccountHolder(r.getAccountHolder().trim().replaceAll("\\s+", " ").toUpperCase());
+    }
+
+    @Override
+    @Transactional
+    public RefundItemResponse saveRefundAccountByStaff(Long paymentId, RefundAccountRequest request) {
+        Payment payment = paymentRepository.findByIdForUpdate(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khoản thanh toán này"));
+        if (payment.getRefundedAt() != null) {
+            throw new AppException("Khoản này đã được hoàn tiền, không thể sửa tài khoản nhận", HttpStatus.CONFLICT);
+        }
+        applyRefundAccount(payment, request);
         return toRefundItem(paymentRepository.save(payment));
+    }
+
+    @Override
+    @Transactional
+    public void saveRefundAccountByCustomer(Long userId, Long orderId, RefundAccountRequest request) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng này"));
+        if (order.getUser() == null || !order.getUser().getId().equals(userId)) {
+            throw new AppException("Bạn không có quyền với đơn hàng này", HttpStatus.FORBIDDEN);
+        }
+        Payment payment = paymentRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new BadRequestException("Đơn hàng chưa có thông tin thanh toán"));
+        Payment locked = paymentRepository.findByIdForUpdate(payment.getId()).orElse(payment);
+        if (locked.getStatus() != PaymentStatus.PAID && locked.getStatus() != PaymentStatus.REFUND) {
+            throw new BadRequestException("Đơn hàng chưa thanh toán nên chưa cần tài khoản nhận hoàn tiền");
+        }
+        if (locked.getRefundedAt() != null) {
+            throw new AppException("Đơn hàng đã được hoàn tiền", HttpStatus.CONFLICT);
+        }
+        applyRefundAccount(locked, request);
+        paymentRepository.save(locked);
     }
 
     private RefundItemResponse toRefundItem(Payment payment) {
@@ -306,6 +583,17 @@ public class PaymentServiceImpl implements PaymentService {
                 .paidAt(payment.getPaidAt())
                 .refundedAt(payment.getRefundedAt())
                 .refundNote(payment.getRefundNote())
+                .refundBankCode(payment.getRefundBankCode())
+                .refundBankName(payment.getRefundBankName())
+                .refundAccountNumber(payment.getRefundAccountNumber())
+                .refundAccountHolder(payment.getRefundAccountHolder())
+                .refundTransactionCode(payment.getRefundTransactionCode())
+                .refundChannel(payment.getRefundChannel())
+                .refundError(payment.getRefundError())
+                .vnpayRefundable(isVnPayRefundable(payment))
+                .vnpayRefundEnabled(vnPayConfig.isRefundEnabled())
+                .refundInProgress(isRefundInProgress(payment))
+                .manualRefundAllowed(isManualRefundAllowed(payment))
                 .build();
     }
 
@@ -328,7 +616,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional(readOnly = true)
     public PaymentResponse getPaymentByOrderId(Long orderId) {
         Payment payment = paymentRepository.findByOrderId(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Chưa có thông tin thanh toán cho đơn hàng ID: " + orderId));
+                .orElseThrow(() -> new ResourceNotFoundException("Đơn hàng này chưa có thông tin thanh toán"));
         return mapperUtil.mapToPaymentResponse(payment, null, "Lấy thông tin thanh toán thành công");
     }
 
@@ -336,8 +624,47 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional(readOnly = true)
     public PaymentResponse getPaymentById(Long paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thanh toán với ID: " + paymentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khoản thanh toán này"));
         return mapperUtil.mapToPaymentResponse(payment, null, "Lấy thông tin thanh toán thành công");
+    }
+
+    /** URL trang cổng thanh toán giả lập của chính hệ thống (chỉ khi bật mock). */
+    private String buildMockPaymentUrl(Order order) {
+        return vnPayConfig.getMockPayUrl()
+                + "?orderId=" + order.getId()
+                + "&orderCode=" + java.net.URLEncoder.encode(order.getOrderCode(), java.nio.charset.StandardCharsets.UTF_8)
+                + "&amount=" + Math.round(order.getTotalAmount());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String buildMockGatewayResult(Long orderId, boolean success) {
+        if (!vnPayConfig.isMockEnabled()) {
+            throw new AppException("Chức năng thanh toán thử nghiệm đang tắt", HttpStatus.NOT_FOUND);
+        }
+        Order order = orderService.getOrderById(orderId);
+        Payment payment = paymentRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new BadRequestException("Đơn hàng chưa có thông tin thanh toán"));
+        if (payment.getMethod() == PaymentMethod.COD) {
+            throw new BadRequestException("Đơn thanh toán khi nhận hàng không thanh toán qua mạng");
+        }
+        String now = ZonedDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).format(VNPAY_DATE_FORMATTER);
+        // Mã giao dịch giả lập: tiền tố 99 + 10 chữ số (VNPay thật chỉ có ~8 chữ số) để nhận ra khi hoàn tiền
+        String txnNo = "99" + String.format("%010d", java.util.concurrent.ThreadLocalRandom.current().nextLong(10_000_000_000L));
+
+        Map<String, String> p = new HashMap<>();
+        p.put("vnp_Amount", String.valueOf(Math.round(order.getTotalAmount() * 100)));
+        p.put("vnp_BankCode", "NCB");
+        p.put("vnp_BankTranNo", "MOCK" + txnNo);
+        p.put("vnp_CardType", "ATM");
+        p.put("vnp_OrderInfo", "Thanh toan don hang " + order.getOrderCode());
+        p.put("vnp_PayDate", now);
+        p.put("vnp_ResponseCode", success ? "00" : "24");
+        p.put("vnp_TmnCode", vnPayConfig.getTmnCode());
+        p.put("vnp_TransactionNo", txnNo);
+        p.put("vnp_TransactionStatus", success ? "00" : "02");
+        p.put("vnp_TxnRef", order.getOrderCode());
+        return VNPayUtil.buildQueryUrl(p, vnPayConfig.getHashSecret());
     }
 
     private String buildVNPayPaymentUrl(Order order, String bankCode, HttpServletRequest httpRequest) {

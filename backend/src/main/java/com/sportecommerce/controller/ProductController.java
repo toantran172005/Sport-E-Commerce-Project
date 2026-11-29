@@ -42,7 +42,7 @@ public class ProductController {
         try {
             String publicId = "products/" + UUID.randomUUID();
             FileStorageService.StoredFile stored = fileStorageService.uploadImage(file.getBytes(), publicId);
-            return ResponseEntity.ok(ApiResponse.success("Tải ảnh lên Cloudinary thành công", stored.url()));
+            return ResponseEntity.ok(ApiResponse.success("Tải ảnh lên thành công", stored.url()));
         } catch (IOException e) {
             throw new AppException("Không đọc được dữ liệu ảnh tải lên", HttpStatus.BAD_REQUEST);
         }
@@ -87,14 +87,19 @@ public class ProductController {
             @RequestParam(required = false) Double minPrice,
             @RequestParam(required = false) Double maxPrice,
             @RequestParam(required = false) Double rating,
+            @RequestParam(required = false) Boolean lowStock,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
 
         if (status != null && status != ProductStatus.ACTIVE
                 && (userPrincipal == null || !userPrincipal.isStaff())) {
             throw new AppException("Bạn không có quyền xem sản phẩm ở trạng thái này", HttpStatus.FORBIDDEN);
         }
+        // Lọc "tồn kho thấp" là chức năng quản trị: khách không được dùng
+        if (Boolean.TRUE.equals(lowStock) && (userPrincipal == null || !userPrincipal.isStaff())) {
+            lowStock = null;
+        }
         PageResponse<ProductSummaryResponse> response =
-                productService.getAll(status, categoryId, brandId, tagId, keyword, minPrice, maxPrice, rating, pageable);
+                productService.getAll(status, categoryId, brandId, tagId, keyword, minPrice, maxPrice, rating, lowStock, pageable);
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách sản phẩm thành công", response));
     }
 
