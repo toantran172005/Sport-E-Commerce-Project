@@ -81,7 +81,7 @@ function AdminDashboardEntry() {
   const { user } = useAuth();
 
   if (user?.role === ROLES.STAFF) {
-    return <Navigate to={getDefaultAdminPath(user.role)} replace />;
+    return <Navigate to="/admin/products" replace />;
   }
 
   return (

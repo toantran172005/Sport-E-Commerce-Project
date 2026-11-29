@@ -186,7 +186,7 @@ export default function AdminStaffPage() {
     loadStaff();
   }, [loadStaff]);
 
-  // Khóa / mở khóa tài khoản nhân viên (có hộp thoại xác nhận)
+  /* Khóa / mở khóa tài khoản nhân viên (có hộp thoại xác nhận) */
   const handleToggleLock = (u) => {
     const willLock = u.status !== 'LOCKED';
     showConfirmModal({
@@ -263,8 +263,11 @@ export default function AdminStaffPage() {
             <tbody className="divide-y divide-line">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-ink-muted">
-                    Đang tải dữ liệu...
+                  <td colSpan={6} className="py-12 text-center text-ink-muted">
+                    <div className="inline-flex items-center gap-2">
+                      <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+                      <span>Đang tải danh sách nhân viên...</span>
+                    </div>
                   </td>
                 </tr>
               ) : data.content.length === 0 ? (

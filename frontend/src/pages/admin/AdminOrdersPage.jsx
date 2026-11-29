@@ -89,7 +89,7 @@ function resolveShippingProviderDisplay(order) {
 }
 
 export default function AdminOrdersPage() {
-  const { orders: storeOrders, adminOrders, fetchAdminOrders } = useOrder();
+  const { orders: storeOrders, adminOrders, fetchAdminOrders, loading: orderLoading } = useOrder();
   const { openModal } = useUI();
   const orders = (adminOrders && adminOrders.length > 0) ? adminOrders : storeOrders;
   const [statusTab, setStatusTab] = useState('ALL');
@@ -229,12 +229,6 @@ export default function AdminOrdersPage() {
               <FileText className="w-6 h-6 text-accent" />
               <span>Quản Lý Đơn Hàng &amp; Vận Đơn</span>
             </h1>
-            <p className="text-[13px] text-ink-muted mt-0.5">
-              Quản trị bảng <code className="font-bold text-accent">orders</code>,{' '}
-              <code className="font-bold text-accent">order_items</code>,{' '}
-              <code className="font-bold text-accent">payments</code> &amp;{' '}
-              <code className="font-bold text-accent">shipments</code>
-            </p>
           </div>
         </div>
 
@@ -314,7 +308,16 @@ export default function AdminOrdersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {paginatedOrders.length > 0 ? (
+                {orderLoading ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 text-center text-ink-muted">
+                      <div className="inline-flex items-center gap-2">
+                        <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+                        <span>Đang tải danh sách đơn hàng...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : paginatedOrders.length > 0 ? (
                   paginatedOrders.map((order) => {
                     const firstItem = order.items?.[0] || order.orderItems?.[0] || {};
                     const totalQty =

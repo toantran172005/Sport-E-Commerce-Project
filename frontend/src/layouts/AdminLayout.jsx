@@ -57,7 +57,7 @@ const ADMIN_NAV_ITEMS = [
     to: '/admin/coupons',
     end: false,
     icon: Tag,
-    label: 'Mã Khuyến Mãi (Coupon)',
+    label: 'Mã Khuyến Mãi',
     badge: null,
     permission: ADMIN_PERMISSIONS.COUPONS,
   },

@@ -36,9 +36,6 @@ export default function AdminSettingsPage() {
               <Settings className="w-6 h-6 text-accent" />
               <span>Cài Đặt Hệ Thống &amp; Giao Diện</span>
             </h1>
-            <p className="text-[13px] text-ink-muted mt-0.5">
-              Tùy chỉnh chế độ hiển thị Sáng/Tối, cấu hình VNPay, đơn vị vận chuyển và bảo mật
-            </p>
           </div>
 
           <button

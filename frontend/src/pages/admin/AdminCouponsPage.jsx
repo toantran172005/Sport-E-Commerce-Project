@@ -18,7 +18,7 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 const PAGE_SIZE = 10;
 
 export default function AdminCouponsPage() {
-  const { coupons = [], toggleCouponActive, deleteCoupon } = useCatalog();
+  const { coupons = [], toggleCouponActive, deleteCoupon, catalogLoading } = useCatalog();
   const { openModal, showConfirmModal, showToast } = useUI();
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('ALL');
@@ -122,10 +122,6 @@ export default function AdminCouponsPage() {
               <Ticket className="w-6 h-6 text-accent" />
               <span>Quản Lý Mã Khuyến Mãi &amp; Voucher</span>
             </h1>
-            <p className="text-[13px] text-ink-muted mt-0.5">
-              Quản trị bảng <code className="font-bold text-accent">coupons</code> &amp;{' '}
-              <code className="font-bold text-accent">coupon_usages</code>
-            </p>
           </div>
 
           <button
@@ -254,7 +250,23 @@ export default function AdminCouponsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {paginatedCoupons.map((coupon) => {
+                {catalogLoading && coupons.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center text-ink-muted">
+                      <div className="inline-flex items-center gap-2">
+                        <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+                        <span>Đang tải danh sách mã khuyến mãi...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : paginatedCoupons.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center text-ink-muted">
+                      Không tìm thấy mã khuyến mãi nào phù hợp.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedCoupons.map((coupon) => {
                   const isActive = coupon.isActive !== false;
                   const couponEnd = coupon.endDate ? new Date(coupon.endDate) : null;
                   const isExpired =
@@ -373,7 +385,7 @@ export default function AdminCouponsPage() {
                       </td>
                     </tr>
                   );
-                })}
+                }))}
               </tbody>
             </table>
           </div>
