@@ -1,11 +1,16 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
 import { useUI } from './UIContext.jsx';
-import { couponService } from '../services/couponService.js';
-import { productService } from '../services/productService.js';
-import { categoryService } from '../services/categoryService.js';
-import { brandService } from '../services/brandService.js';
-import { useLiveRefresh } from '../hooks/useLiveRefresh.js';
+import { reviewService } from '../services/reviewService.js';
+import {
+  products as mockProducts,
+  categories as mockCategories,
+  brands as mockBrands,
+  reviews as mockReviews,
+  coupons as mockCoupons,
+} from '../mocks/index.js';
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const CatalogContext = createContext(null);
 
 export function CatalogProvider({ children }) {
@@ -18,17 +23,39 @@ export function CatalogProvider({ children }) {
   const [catalogError, setCatalogError] = useState('');
   const [reviews, setReviews] = useState([]);
   const [coupons, setCoupons] = useState([]);
+  const [products, setProducts] = useState(mockProducts);
+  const [categoriesList, setCategoriesList] = useState(mockCategories);
+  const [brandsList, setBrandsList] = useState(mockBrands);
+  const [reviews, setReviews] = useState(USE_MOCK ? mockReviews : []);
+  const [coupons, setCoupons] = useState(mockCoupons);
 
-  const refreshCoupons = useCallback(async () => {
-    try {
-      const list = await couponService.getCoupons();
-      if (Array.isArray(list)) {
-        setCoupons(list);
-      }
-    } catch (err) {
-      console.warn('Không thể tải danh sách mã giảm giá từ server:', err.message);
-    }
+  useEffect(() => {
+    if (USE_MOCK) return;
+    let active = true;
+    reviewService
+      .getAllReviews()
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res) ? res : res?.content || res?.items || [];
+        setReviews(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const addCategory = useCallback((catData) => {
+    const newCat = {
+      ...catData,
+      id: Date.now(),
+      productCount: 0,
+      createdAt: new Date().toISOString(),
+    };
+    setCategoriesList((prev) => [...prev, newCat]);
+    showToast(`Đã thêm danh mục "${newCat.name}" thành công`, 'success');
+    return newCat;
+  }, [showToast]);
 
   useEffect(() => {
     refreshCoupons();

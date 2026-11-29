@@ -52,8 +52,9 @@ export default function WishlistPage() {
   }, [wishlistIds]);
 
   const localWishlistProducts = products.filter((p) => wishlistIds.includes(p.id));
-  const displayProducts = apiWishlistProducts.length > 0 ? apiWishlistProducts : localWishlistProducts;
-
+  const displayProducts = !USE_MOCK
+    ? apiWishlistProducts
+    : localWishlistProducts;
   return (
     <div className="max-w-340 w-full mx-auto px-4 md:px-6 py-6 space-y-6 text-ink">
       {/* Breadcrumb */}
