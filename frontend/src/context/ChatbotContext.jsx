@@ -143,10 +143,14 @@ export function ChatbotProvider({ children, renderPanel = null }) {
       setIsTyping(true);
 
       try {
-        const res = await axiosClient.post('/chat', {
-          message: text,
-          conversationId,
-        });
+        const res = await axiosClient.post(
+          '/chat',
+          {
+            message: text,
+            conversationId,
+          },
+          { timeout: 90000 }
+        );
 
         const payload = res?.data || res || {};
         const replyText = payload.reply || 'Cảm ơn bạn đã nhắn tin. Tôi có thể hỗ trợ gì thêm cho bạn?';

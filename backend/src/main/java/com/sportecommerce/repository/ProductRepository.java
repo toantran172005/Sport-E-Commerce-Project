@@ -56,4 +56,7 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
             + "(p.sportType IS NOT NULL AND LOWER(p.sportType) LIKE LOWER(CONCAT('%', :keyword, '%')))"
             + ")")
     java.util.List<Product> searchActiveByKeyword(@Param("keyword") String keyword);
+
+    @EntityGraph(attributePaths = {"category", "brand", "productVariants"})
+    java.util.List<Product> findByIdInAndDeletedAtIsNull(java.util.Collection<Long> ids);
 }

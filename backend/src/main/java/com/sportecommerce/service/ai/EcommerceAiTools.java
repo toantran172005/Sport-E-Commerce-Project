@@ -106,63 +106,79 @@ public class EcommerceAiTools {
         log.info("[AI TOOL] searchProducts query='{}'", query);
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
 
-        Set<Long> candidateIds = new LinkedHashSet<>();
+        Map<Long, Product> matchedMap = new java.util.LinkedHashMap<>();
 
-        /* 1. Vector similarity search với threshold nới lỏng (0.2) */
+        /* 1. Ưu tiên tìm kiếm nhanh trực tiếp trong Database (<50ms, không N+1) */
         try {
-            List<Document> documents = vectorStore.similaritySearch(
-                    SearchRequest.builder()
-                            .query(query)
-                            .topK(10)
-                            .similarityThreshold(0.2)
-                            .build()
-            );
-            if (documents != null) {
-                for (Document doc : documents) {
-                    Object pIdObj = doc.getMetadata().get("productId");
-                    if (pIdObj != null) {
-                        try {
-                            candidateIds.add(Long.valueOf(String.valueOf(pIdObj)));
-                        } catch (Exception ignored) {
+            List<Product> directMatches = productRepository.searchActiveByKeyword(query.trim());
+            for (Product p : directMatches) {
+                matchedMap.put(p.getId(), p);
+            }
+        } catch (Exception e) {
+            log.warn("[AI TOOL] Direct DB search failed: {}", e.getMessage());
+        }
+
+        /* 2. Nếu tìm cụm từ chính xác chưa ra hoặc ít hơn 3, quét theo từ khóa thể thao chính */
+        if (matchedMap.size() < 3) {
+            try {
+                String[] words = normalizedQuery.split("\\s+");
+                for (String word : words) {
+                    if (word.length() >= 3 && !isStopWord(word)) {
+                        List<Product> matches = productRepository.searchActiveByKeyword(word);
+                        for (Product p : matches) {
+                            matchedMap.putIfAbsent(p.getId(), p);
+                            if (matchedMap.size() >= 8) break;
+                        }
+                    }
+                    if (matchedMap.size() >= 8) break;
+                }
+            } catch (Exception e) {
+                log.warn("[AI TOOL] Token DB search failed: {}", e.getMessage());
+            }
+        }
+
+        /* 3. Chỉ khi DB search không tìm thấy gì (câu hỏi ngữ nghĩa trừu tượng), mới gọi Vector Store */
+        if (matchedMap.isEmpty()) {
+            try {
+                List<Document> documents = vectorStore.similaritySearch(
+                        SearchRequest.builder()
+                                .query(query)
+                                .topK(5)
+                                .similarityThreshold(0.2)
+                                .build()
+                );
+                if (documents != null && !documents.isEmpty()) {
+                    List<Long> docIds = new ArrayList<>();
+                    for (Document doc : documents) {
+                        Object pIdObj = doc.getMetadata().get("productId");
+                        if (pIdObj != null) {
+                            try {
+                                docIds.add(Long.valueOf(String.valueOf(pIdObj)));
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
+                    if (!docIds.isEmpty()) {
+                        List<Product> fromDb = productRepository.findByIdInAndDeletedAtIsNull(docIds);
+                        for (Product p : fromDb) {
+                            if (p.getStatus() == ProductStatus.ACTIVE) {
+                                matchedMap.put(p.getId(), p);
+                            }
                         }
                     }
                 }
+            } catch (Exception e) {
+                log.warn("[AI TOOL] Vector search failed: {}", e.getMessage());
             }
-        } catch (Exception e) {
-            log.warn("[AI TOOL] Vector search failed: {}", e.getMessage());
         }
 
-        /* 2. Hybrid DB search theo từ khóa */
-        try {
-            String[] tokens = normalizedQuery.split("\\s+");
-            for (String token : tokens) {
-                if (token.length() >= 2) {
-                    List<Product> matches = productRepository.searchActiveByKeyword(token);
-                    for (Product p : matches) {
-                        candidateIds.add(p.getId());
-                    }
-                }
-            }
-        } catch (Exception e) {
-            log.warn("[AI TOOL] DB search failed: {}", e.getMessage());
-        }
-
-        /* 3. Lấy thực thể và lọc theo ngữ nghĩa chính xác */
-        List<Product> products = new ArrayList<>();
-        for (Long pId : candidateIds) {
-            productRepository.findByIdAndDeletedAtIsNull(pId).ifPresent(p -> {
-                if (p.getStatus() == ProductStatus.ACTIVE) {
-                    products.add(p);
-                }
-            });
-        }
-
-        /* Nếu không tìm thấy, fallback lấy toàn bộ sản phẩm đang hoạt động để lọc */
+        /* 4. Fallback nếu vẫn rỗng */
+        List<Product> products = new ArrayList<>(matchedMap.values());
         if (products.isEmpty()) {
             products.addAll(productRepository.findByStatusAndDeletedAtIsNull(ProductStatus.ACTIVE));
         }
 
-        /* 4. Phân loại và lọc thông minh chống nhầm lẫn */
+        /* 5. Phân loại và lọc thông minh chống nhầm lẫn */
         boolean asksForRacket = normalizedQuery.contains("vợt") || normalizedQuery.contains("racket");
         boolean asksForShoe = normalizedQuery.contains("giày") || normalizedQuery.contains("shoe") || normalizedQuery.contains("sneaker");
         boolean asksForRunning = normalizedQuery.contains("chạy bộ") || normalizedQuery.contains("chạy") || normalizedQuery.contains("running") || normalizedQuery.contains("marathon");
@@ -279,6 +295,16 @@ public class EcommerceAiTools {
 
         result.append("\nLƯU Ý: Khi khách muốn mua hoặc thêm vào giỏ, hãy gọi trực tiếp addToCart với Variant ID tương ứng hoặc tên sản phẩm và màu/size.");
         return result.toString();
+    }
+
+    private boolean isStopWord(String word) {
+        if (word == null || word.length() < 2) return true;
+        return "cho".equals(word) || "cua".equals(word) || "cac".equals(word)
+                || "nhung".equals(word) || "hay".equals(word) || "hoac".equals(word)
+                || "nao".equals(word) || "gi".equals(word) || "co".equals(word)
+                || "duoc".equals(word) || "khong".equals(word) || "nhat".equals(word)
+                || "tot".equals(word) || "voi".equals(word) || "muon".equals(word)
+                || "can".equals(word) || "tim".equals(word) || "xem".equals(word);
     }
 
     @Tool(description = "Lấy danh sách địa chỉ giao hàng của khách hàng đang đăng nhập")
