@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import settingsService, { DEFAULT_STORE_SETTINGS } from '../services/settingsService.js';
 import { setFreeShipThreshold } from '../utils/pricing.js';
 
-// Cài đặt cửa hàng dùng chung cho cả trang: tải một lần, các nơi khác lấy từ bộ nhớ.
-// Tự làm mới khi quay lại tab và mỗi 60 giây (để bảo trì / banner / ngưỡng freeship có hiệu lực mà không cần F5).
 const REFRESH_MS = 60_000;
 
 let current = DEFAULT_STORE_SETTINGS;
@@ -29,7 +27,6 @@ export function refreshStoreSettings() {
       apply(data);
     })
     .catch(() => {
-      // Lỗi mạng hoặc đang bảo trì: giữ giá trị hiện có, lần sau thử lại
     })
     .finally(() => {
       inflight = null;

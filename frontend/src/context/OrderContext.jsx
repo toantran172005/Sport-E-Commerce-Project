@@ -87,13 +87,11 @@ export function OrderProvider({ children }) {
     }
   }, [fetchOrders, fetchAdminOrders, isAdmin]);
 
-  // Server báo (SSE) đơn hàng vừa đổi (đặt mới, nhân viên xác nhận, thanh toán, hủy...): tải lại im lặng, không nháy màn hình
   useLiveRefresh('orders', () => {
     if (isAdmin) fetchAdminOrders(true);
     else fetchOrders(true, true);
   });
 
-  // Lưới an toàn khi kênh SSE bị đứt: quay lại tab sau >30 giây thì tải lại
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;

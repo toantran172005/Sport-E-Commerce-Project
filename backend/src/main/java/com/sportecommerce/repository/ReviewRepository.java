@@ -29,7 +29,6 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @EntityGraph(attributePaths = {"product", "user", "reviewReply", "reviewReply.admin"})
     List<Review> findByStatus(ReviewStatus status);
 
-    // Nạp sẵn sản phẩm, người dùng, phản hồi bằng 1 truy vấn (tránh N+1 qua mạng tới DB từ xa)
     @EntityGraph(attributePaths = {"product", "user", "reviewReply", "reviewReply.admin"})
     @Override
     List<Review> findAll();

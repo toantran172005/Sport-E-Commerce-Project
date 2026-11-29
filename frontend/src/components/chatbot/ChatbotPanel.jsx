@@ -5,9 +5,9 @@ import ChatProductCard from './ChatProductCard.jsx';
 import { useChatbot } from '../../context/ChatbotContext';
 
 const QUICK_QUESTIONS = [
-  'Gợi ý giày chạy bộ tốt nhất',
-  'Tìm áo thun tập gym màu đen',
-  'Kiểm tra địa chỉ giao hàng của tôi',
+  'Kiểm tra giỏ hàng & gợi ý voucher hot',
+  'Tư vấn sản phẩm theo từng môn',
+  'Top sản phẩm bán chạy nhất tháng',
 ];
 
 function renderFormattedText(text) {

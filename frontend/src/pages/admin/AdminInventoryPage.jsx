@@ -50,13 +50,11 @@ export default function AdminInventoryPage() {
     }
   }, [type, keyword, page]);
 
-  // Gõ từ khóa: chờ một chút rồi mới tải để không gọi máy chủ sau mỗi phím
   useEffect(() => {
     const t = setTimeout(load, 300);
     return () => clearTimeout(t);
   }, [load]);
 
-  // Chỉ hiện dữ liệu khớp với bộ lọc hiện tại (không hiện nhầm kết quả của bộ lọc cũ)
   const fresh = data.type === type && data.keyword === keyword && data.page === page;
   const rows = fresh ? data.content : [];
 

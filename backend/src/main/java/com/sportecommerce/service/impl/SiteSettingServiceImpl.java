@@ -230,7 +230,6 @@ public class SiteSettingServiceImpl implements SiteSettingService {
             save(LOGIN_LOCK_MIN, String.valueOf(v), actorId);
         }
 
-        // Làm mới bản sao trong bộ nhớ SAU khi commit để request đọc xen giữa không nạp lại dữ liệu cũ
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
@@ -238,9 +237,9 @@ public class SiteSettingServiceImpl implements SiteSettingService {
             }
         });
         if (r.getLowStockThreshold() != null && r.getLowStockThreshold() != oldLowStock) {
-            productCacheEvictor.evictAfterCommit(); // danh sách sản phẩm đang cache theo ngưỡng cũ
+            productCacheEvictor.evictAfterCommit();
         }
-        snapshot = null; // nạp lại từ DB (đã gồm các giá trị vừa lưu trong giao dịch này) cho phản hồi
+        snapshot = null;
         return getAdminSettings();
     }
 

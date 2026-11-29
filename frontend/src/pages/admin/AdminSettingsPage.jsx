@@ -24,7 +24,6 @@ import SecurityTab from '../../components/admin/settings/SecurityTab.jsx';
 import SystemStatusTab from '../../components/admin/settings/SystemStatusTab.jsx';
 import AuditLogTab from '../../components/admin/settings/AuditLogTab.jsx';
 
-// Các trang tài khoản dùng chung với khu vực khách hàng, tải khi mở tab
 const ProfilePage = lazy(() => import('../client/account/ProfilePage'));
 const ChangePasswordPage = lazy(() => import('../client/account/ChangePasswordPage'));
 const DevicesPage = lazy(() => import('../client/account/DevicesPage'));

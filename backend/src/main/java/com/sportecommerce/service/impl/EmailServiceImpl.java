@@ -63,7 +63,6 @@ public class EmailServiceImpl implements EmailService {
 
             mailSender.send(message);
         } catch (Exception e) {
-            // Cảnh báo chỉ là phụ trợ: không để lỗi gửi mail làm hỏng việc đăng nhập
             log.warn("Gui email canh bao dang nhap that bai toi {}: {}", toEmail, e.getMessage());
         }
     }

@@ -42,7 +42,6 @@ public class AdminUserController {
                 .body(ApiResponse.success("Tạo tài khoản nhân viên thành công", response));
     }
 
-    // Khoa tai khoan nhan vien (TC-M4-20)
     @PatchMapping("/{id}/lock")
     public ApiResponse<UserResponse> lockStaff(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -51,7 +50,6 @@ public class AdminUserController {
                 adminUserService.lockStaff(principal.getId(), id));
     }
 
-    // Mo khoa tai khoan nhan vien
     @PatchMapping("/{id}/unlock")
     public ApiResponse<UserResponse> unlockStaff(@PathVariable Long id) {
         return ApiResponse.success("Đã mở khóa tài khoản nhân viên", adminUserService.unlockStaff(id));

@@ -44,8 +44,6 @@ public class PaymentController {
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @PathVariable Long orderId) {
 
-        // Khách KHÔNG được tự xác nhận đã trả tiền. Thanh toán VNPay được ghi nhận tự động qua
-        // return URL / IPN có chữ ký. Endpoint này chỉ là lối thủ công cho nhân viên.
         if (userPrincipal == null || !userPrincipal.isStaff()) {
             throw new AppException("Chỉ nhân viên mới được xác nhận thanh toán thủ công", HttpStatus.FORBIDDEN);
         }

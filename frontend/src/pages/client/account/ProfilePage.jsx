@@ -12,7 +12,7 @@ export default function ProfilePage() {
   const [gender, setGender] = useState(user?.gender || 'MALE');
   const [dateOfBirth, setDateOfBirth] = useState(user?.dateOfBirth || '');
   const [saving, setSaving] = useState(false);
-  const [changing, setChanging] = useState(null); // 'email' | 'phone' | null
+  const [changing, setChanging] = useState(null);
 
   useEffect(() => {
     let cancelled = false;

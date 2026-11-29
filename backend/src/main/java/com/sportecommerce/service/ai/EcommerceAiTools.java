@@ -10,6 +10,7 @@ import com.sportecommerce.dto.response.ChatProductDto;
 import com.sportecommerce.dto.response.OrderDetailResponse;
 import com.sportecommerce.dto.response.PaymentResponse;
 import com.sportecommerce.dto.response.PlaceOrderResponse;
+import com.sportecommerce.dto.response.WishlistResponse;
 import com.sportecommerce.entity.Coupon;
 import com.sportecommerce.entity.Product;
 import com.sportecommerce.entity.ProductImage;
@@ -183,6 +184,7 @@ public class EcommerceAiTools {
         boolean asksForShoe = normalizedQuery.contains("giày") || normalizedQuery.contains("shoe") || normalizedQuery.contains("sneaker");
         boolean asksForRunning = normalizedQuery.contains("chạy bộ") || normalizedQuery.contains("chạy") || normalizedQuery.contains("running") || normalizedQuery.contains("marathon");
         boolean asksForLowestPrice = normalizedQuery.contains("thấp nhất") || normalizedQuery.contains("giá rẻ") || normalizedQuery.contains("rẻ nhất") || normalizedQuery.contains("dưới");
+        boolean asksForBestSeller = normalizedQuery.contains("bán chạy") || normalizedQuery.contains("hot") || normalizedQuery.contains("nổi bật") || normalizedQuery.contains("top");
 
         List<Product> filtered = new ArrayList<>();
         for (Product p : products) {
@@ -216,6 +218,15 @@ public class EcommerceAiTools {
 
         if (asksForLowestPrice) {
             filtered.sort(Comparator.comparingDouble(this::calculateMinPrice));
+        } else if (asksForBestSeller) {
+            filtered.sort((p1, p2) -> {
+                int s1 = p1.getSoldCount() != null ? p1.getSoldCount() : 0;
+                int s2 = p2.getSoldCount() != null ? p2.getSoldCount() : 0;
+                if (s1 != s2) return Integer.compare(s2, s1);
+                double r1 = p1.getAvgRating() != null ? p1.getAvgRating() : 0.0;
+                double r2 = p2.getAvgRating() != null ? p2.getAvgRating() : 0.0;
+                return Double.compare(r2, r1);
+            });
         }
 
         if (filtered.isEmpty()) {
@@ -431,6 +442,168 @@ public class EcommerceAiTools {
         return sb.toString();
     }
 
+    @Tool(description = "Tra cứu và hiển thị danh sách chi tiết các sản phẩm đang có trong giỏ hàng của khách hàng đang đăng nhập kèm số lượng, đơn giá, tổng tiền")
+    public String getMyCart() {
+        Long userId = currentUserId();
+        if (userId == null) {
+            return "Vui lòng đăng nhập để xem thông tin giỏ hàng.";
+        }
+        try {
+            CartResponse cart = cartService.getCart(userId);
+            if (cart == null || cart.getItems() == null || cart.getItems().isEmpty()) {
+                return "Giỏ hàng của bạn hiện đang trống. Bạn có muốn mình gợi ý vài món đồ thể thao phù hợp không?";
+            }
+            NumberFormat nf = NumberFormat.getCurrencyInstance(VI_LOCALE);
+            StringBuilder sb = new StringBuilder();
+            sb.append("Giỏ hàng của bạn đang có **").append(cart.getTotalItems()).append(" món** (Tổng ").append(cart.getTotalQuantity()).append(" sản phẩm):\n");
+            List<Long> cartProductIds = new ArrayList<>();
+            for (var item : cart.getItems()) {
+                sb.append("- **").append(item.getProductName()).append("**");
+                if (item.getVariant() != null && !item.getVariant().isBlank()) {
+                    sb.append(" (").append(item.getVariant()).append(")");
+                }
+                if (item.getVariantId() != null) {
+                    sb.append(" [Mã biến thể variantId=").append(item.getVariantId()).append("]");
+                }
+                sb.append(": ").append(item.getQuantity()).append(" x ")
+                        .append(item.getPrice() != null ? nf.format(item.getPrice()) : "0 đ")
+                        .append(" = ").append(item.getSubtotal() != null ? nf.format(item.getSubtotal()) : "0 đ")
+                        .append("\n");
+
+                if (item.getProductId() != null) {
+                    cartProductIds.add(item.getProductId());
+                }
+            }
+            sb.append("\nTổng thanh toán tạm tính: **").append(cart.getTotalAmount() != null ? nf.format(cart.getTotalAmount()) : "0 đ").append("**.");
+
+            String convId = currentConversationId.get();
+            if (convId != null && !cartProductIds.isEmpty()) {
+                recentConversationProducts.put(convId, cartProductIds);
+            }
+
+            return sb.toString();
+        } catch (Exception e) {
+            log.error("[AI TOOL] getMyCart failed: {}", e.getMessage(), e);
+            return "Không thể tra cứu giỏ hàng: " + e.getMessage();
+        }
+    }
+
+    @Tool(description = "Tra cứu và hiển thị danh sách các sản phẩm trong danh sách yêu thích (Wishlist) của khách hàng đang đăng nhập kèm giá bán và đánh giá")
+    public String getMyWishlist() {
+        Long userId = currentUserId();
+        if (userId == null) {
+            return "Vui lòng đăng nhập để xem danh sách yêu thích.";
+        }
+        try {
+            List<WishlistResponse> wishlist = wishlistService.getWishlist(userId);
+            if (wishlist == null || wishlist.isEmpty()) {
+                return "Danh sách yêu thích của bạn hiện đang trống. Hãy bấm biểu tượng trái tim ở các sản phẩm bạn ưng ý để lưu lại nhé!";
+            }
+            NumberFormat nf = NumberFormat.getCurrencyInstance(VI_LOCALE);
+            StringBuilder sb = new StringBuilder();
+            sb.append("Danh sách yêu thích của bạn đang có **").append(wishlist.size()).append(" sản phẩm**:\n");
+            List<Long> wishlistProductIds = new ArrayList<>();
+            for (var item : wishlist) {
+                Double price = item.getSalePrice() != null ? item.getSalePrice() : item.getBasePrice();
+                sb.append("- **").append(item.getProductName()).append("**");
+                if (price != null) {
+                    sb.append(" - Giá: ").append(nf.format(price));
+                }
+                if (item.getAvgRating() != null && item.getAvgRating() > 0) {
+                    sb.append(" (⭐ ").append(String.format("%.1f", item.getAvgRating())).append(")");
+                }
+                sb.append("\n");
+
+                if (item.getProductId() != null) {
+                    wishlistProductIds.add(item.getProductId());
+                }
+            }
+
+            String convId = currentConversationId.get();
+            if (convId != null && !wishlistProductIds.isEmpty()) {
+                recentConversationProducts.put(convId, wishlistProductIds);
+            }
+
+            return sb.toString();
+        } catch (Exception e) {
+            log.error("[AI TOOL] getMyWishlist failed: {}", e.getMessage(), e);
+            return "Không thể tra cứu danh sách yêu thích: " + e.getMessage();
+        }
+    }
+
+    @Tool(description = "Xóa sản phẩm khỏi giỏ hàng của khách hàng đang đăng nhập theo variantId hoặc tên sản phẩm (productName)")
+    public String removeFromCart(Long variantId, String productName) {
+        Long userId = currentUserId();
+        if (userId == null) {
+            return "Vui lòng đăng nhập để xóa sản phẩm khỏi giỏ hàng.";
+        }
+        try {
+            CartResponse cart = cartService.getCart(userId);
+            if (cart == null || cart.getItems() == null || cart.getItems().isEmpty()) {
+                return "Giỏ hàng hiện đang trống.";
+            }
+            Long targetVariantId = variantId;
+            String resolvedName = productName;
+            if (targetVariantId == null || targetVariantId <= 0) {
+                if (productName != null && !productName.isBlank()) {
+                    String normName = productName.toLowerCase();
+                    for (var item : cart.getItems()) {
+                        if (item.getProductName() != null && item.getProductName().toLowerCase().contains(normName)) {
+                            targetVariantId = item.getVariantId();
+                            resolvedName = item.getProductName();
+                            break;
+                        }
+                    }
+                }
+            }
+            if (targetVariantId == null || targetVariantId <= 0) {
+                String convId = currentConversationId.get();
+                if (convId != null) {
+                    List<Long> recent = recentConversationProducts.get(convId);
+                    if (recent != null && !recent.isEmpty()) {
+                        Long recentPId = recent.get(0);
+                        for (var item : cart.getItems()) {
+                            if (Objects.equals(item.getProductId(), recentPId)) {
+                                targetVariantId = item.getVariantId();
+                                resolvedName = item.getProductName();
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            if (targetVariantId == null || targetVariantId <= 0) {
+                return "Chưa xác định được sản phẩm cần xóa khỏi giỏ hàng. Bạn vui lòng cho mình biết tên sản phẩm trong giỏ nhé!";
+            }
+            cartService.removeItem(userId, targetVariantId);
+            markAction("CART_UPDATED");
+            return "Đã xóa **" + (resolvedName != null ? resolvedName : "sản phẩm") + "** khỏi giỏ hàng thành công.";
+        } catch (Exception e) {
+            log.error("[AI TOOL] removeFromCart failed: {}", e.getMessage(), e);
+            return "Không thể xóa sản phẩm khỏi giỏ hàng: " + e.getMessage();
+        }
+    }
+
+    @Tool(description = "Xóa sản phẩm khỏi danh sách yêu thích của khách hàng đang đăng nhập theo productId hoặc productName")
+    public String removeFromWishlist(Long productId, String productName) {
+        Long userId = currentUserId();
+        if (userId == null) {
+            return "Vui lòng đăng nhập để xóa khỏi danh sách yêu thích.";
+        }
+        Product resolved = resolveProduct(productId, productName);
+        if (resolved == null) {
+            return "Chưa xác định được sản phẩm cần xóa khỏi danh sách yêu thích. Bạn vui lòng cho mình biết tên sản phẩm nhé!";
+        }
+        try {
+            wishlistService.removeFromWishlist(userId, resolved.getId());
+            markAction("WISHLIST_UPDATED");
+            return "Đã xóa **" + resolved.getName() + "** khỏi danh sách yêu thích thành công.";
+        } catch (Exception e) {
+            log.error("[AI TOOL] removeFromWishlist failed: {}", e.getMessage(), e);
+            return "Không thể xóa khỏi danh sách yêu thích: " + e.getMessage();
+        }
+    }
+
     @Tool(description = "Thêm sản phẩm vào danh sách yêu thích của khách hàng đang đăng nhập. Có thể truyền productId hoặc productName")
     public String addToWishlist(Long productId, String productName) {
         log.info("[AI TOOL] addToWishlist inputProductId={}, productName={}", productId, productName);
@@ -490,10 +663,12 @@ public class EcommerceAiTools {
         }
     }
 
-    @Tool(description = "Đặt hàng cho khách hàng đang đăng nhập sau khi khách đã xác nhận đồng ý")
+    @Tool(description = "Đặt hàng cho khách hàng đang đăng nhập sau khi khách yêu cầu hoặc đồng ý. Có thể truyền variantId hoặc productName (tên sản phẩm như 'áo', 'giày' trong giỏ) kèm quantity")
     public String placeOrder(
             Long variantId,
-            int quantity,
+            Integer quantity,
+            String productName,
+            String variantInfo,
             Long shippingAddressId,
             String paymentMethod,
             String shippingProviderCode,
@@ -504,19 +679,57 @@ public class EcommerceAiTools {
         if (userId == null) {
             return "Vui lòng đăng nhập để đặt hàng.";
         }
-        if (variantId == null || quantity <= 0) {
-            return "Thông tin sản phẩm hoặc số lượng không hợp lệ.";
-        }
 
-        ProductVariant variant = productVariantRepository.findById(variantId).orElse(null);
-        if (variant == null) {
-            var variants = productVariantRepository.findByProduct_Id(variantId);
-            if (!variants.isEmpty()) {
-                variant = variants.get(0);
-            } else {
-                return "Không tìm thấy biến thể sản phẩm cần đặt hàng.";
+        int orderQty = (quantity == null || quantity <= 0) ? 1 : quantity;
+
+        ProductVariant variant = null;
+        if (variantId != null && variantId > 0) {
+            variant = productVariantRepository.findById(variantId).orElse(null);
+            if (variant == null) {
+                var variants = productVariantRepository.findByProduct_Id(variantId);
+                if (!variants.isEmpty()) {
+                    variant = variants.get(0);
+                }
             }
         }
+
+        CartResponse cart = null;
+        try {
+            cart = cartService.getCart(userId);
+        } catch (Exception ignored) {
+        }
+
+        if (variant == null && cart != null && cart.getItems() != null && !cart.getItems().isEmpty()) {
+            if (productName != null && !productName.isBlank()) {
+                String norm = productName.trim().toLowerCase(Locale.ROOT);
+                for (var cItem : cart.getItems()) {
+                    if (cItem.getProductName() != null && cItem.getProductName().toLowerCase(Locale.ROOT).contains(norm)) {
+                        variant = productVariantRepository.findById(cItem.getVariantId()).orElse(null);
+                        if (quantity == null || quantity <= 0) {
+                            orderQty = cItem.getQuantity() != null ? cItem.getQuantity() : 1;
+                        }
+                        break;
+                    }
+                }
+            }
+            if (variant == null && cart.getItems().size() == 1) {
+                var singleItem = cart.getItems().get(0);
+                variant = productVariantRepository.findById(singleItem.getVariantId()).orElse(null);
+                if (quantity == null || quantity <= 0) {
+                    orderQty = singleItem.getQuantity() != null ? singleItem.getQuantity() : 1;
+                }
+            }
+        }
+
+        if (variant == null) {
+            variant = resolveVariant(variantId, productName, variantInfo);
+        }
+
+        if (variant == null) {
+            return "Không tìm thấy thông tin sản phẩm cần đặt trong giỏ hàng. Bạn vui lòng kiểm tra lại giỏ hàng nhé.";
+        }
+
+        Long actualVariantId = variant.getId();
 
         if (shippingAddressId == null) {
             List<UserAddress> addresses = userAddressRepository.findByUserIdOrderByIsDefaultDescCreatedAtDesc(userId);
@@ -528,7 +741,7 @@ public class EcommerceAiTools {
 
         PaymentMethod method;
         boolean isVnPay = false;
-        String normalizedMethod = paymentMethod == null ? "COD" : paymentMethod.trim().toUpperCase();
+        String normalizedMethod = paymentMethod == null ? "COD" : paymentMethod.trim().toUpperCase(Locale.ROOT);
         if (normalizedMethod.contains("VNPAY") || normalizedMethod.contains("BANK") || normalizedMethod.contains("CHUYEN_KHOAN")) {
             method = PaymentMethod.BANK_TRANSFER;
             isVnPay = true;
@@ -546,8 +759,8 @@ public class EcommerceAiTools {
         }
 
         OrderItemRequest item = OrderItemRequest.builder()
-                .variantId(variantId)
-                .quantity(quantity)
+                .variantId(actualVariantId)
+                .quantity(orderQty)
                 .build();
 
         PlaceOrderRequest request = PlaceOrderRequest.builder()
@@ -566,6 +779,28 @@ public class EcommerceAiTools {
 
         PlaceOrderResponse placedOrder = orderResponse.getData();
         markAction("ORDER_PLACED");
+
+        try {
+            CartResponse freshCart = cartService.getCart(userId);
+            if (freshCart != null && freshCart.getItems() != null) {
+                for (var cItem : freshCart.getItems()) {
+                    if (Objects.equals(cItem.getVariantId(), actualVariantId)) {
+                        int cartQty = cItem.getQuantity() != null ? cItem.getQuantity() : 1;
+                        if (cartQty <= orderQty) {
+                            cartService.removeItem(userId, actualVariantId);
+                        } else {
+                            cartService.updateQuantity(userId, actualVariantId, cartQty - orderQty);
+                        }
+                        markAction("CART_UPDATED");
+                        break;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[AI TOOL] placeOrder cart sync error: {}", e.getMessage());
+        }
+
+        foundProducts.get().clear();
 
         if (isVnPay) {
             HttpServletRequest httpRequest = currentHttpRequest();

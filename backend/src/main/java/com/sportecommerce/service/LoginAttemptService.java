@@ -50,7 +50,6 @@ public class LoginAttemptService {
             if (count != null && count == 1L) {
                 redisTemplate.expire(key, Duration.ofSeconds(lockSeconds));
             } else if (count != null && count == maxFailures) {
-                // Đủ số lần sai: tính lại thời gian khóa từ lúc này
                 redisTemplate.expire(key, Duration.ofSeconds(lockSeconds));
             }
         } catch (Exception e) {

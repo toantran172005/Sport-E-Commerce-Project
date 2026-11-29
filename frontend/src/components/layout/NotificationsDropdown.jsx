@@ -103,7 +103,6 @@ export default function NotificationsDropdown() {
     setSelectedNotification(null);
   };
 
-  // Thông báo cập nhật đơn của khách: mở thẳng chi tiết đơn (vd. để cung cấp tài khoản nhận hoàn tiền COD)
   const handleViewOrder = () => {
     const orderId = selectedNotification?.referenceId;
     handleCloseDetail();

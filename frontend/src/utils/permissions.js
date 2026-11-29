@@ -36,7 +36,6 @@ export const ROLE_PERMISSIONS = Object.freeze({
   [ROLES.STAFF]: Object.freeze([
     ADMIN_PERMISSIONS.PRODUCTS,
     ADMIN_PERMISSIONS.ORDERS,
-    ADMIN_PERMISSIONS.COUPONS,
     ADMIN_PERMISSIONS.REVIEWS,
     ADMIN_PERMISSIONS.SETTINGS,
   ]),
@@ -56,7 +55,7 @@ export function isBackOfficeRole(role) {
 
 export function getDefaultAdminPath(role) {
   if (role === ROLES.ADMIN) return '/admin';
-  if (role === ROLES.STAFF) return '/admin/products';
+  if (role === ROLES.STAFF) return '/admin/orders';
   return '/';
 }
 

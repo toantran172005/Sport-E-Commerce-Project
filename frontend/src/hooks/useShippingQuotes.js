@@ -40,7 +40,6 @@ export function useShippingQuotes({ city, subTotal } = {}) {
       };
     }
     return quotesMap;
-    // freeShipThreshold: đổi ngưỡng miễn phí ship trong Cài đặt thì báo giá phải tính lại
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [providers, city, subTotal, freeShipThreshold]);
 

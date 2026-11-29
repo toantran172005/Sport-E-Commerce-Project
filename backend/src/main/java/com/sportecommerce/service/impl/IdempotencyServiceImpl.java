@@ -32,7 +32,6 @@ public class IdempotencyServiceImpl implements IdempotencyService {
             }
             String current = redisTemplate.opsForValue().get(redisKey);
             if (current == null) {
-                // Khóa vừa hết hạn / vừa được nhả giữa 2 lệnh: thử giành lại một lần
                 if (Boolean.TRUE.equals(redisTemplate.opsForValue().setIfAbsent(redisKey, PROCESSING, TTL))) {
                     return new Result(State.ACQUIRED, null);
                 }
@@ -43,7 +42,6 @@ public class IdempotencyServiceImpl implements IdempotencyService {
             }
             return new Result(State.COMPLETED, current);
         } catch (Exception ex) {
-            // Fail-open: Redis lỗi thì vẫn cho đặt hàng (mất khả năng chống trùng chứ không chặn bán hàng)
             log.warn("Không dùng được Redis cho idempotency: {}", ex.getMessage());
             return new Result(State.UNAVAILABLE, null);
         }

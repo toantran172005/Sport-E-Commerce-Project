@@ -170,7 +170,6 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void logout(String rawRefreshToken) {
         String tokenHash = HashUtil.sha256(rawRefreshToken);
-        // Thu hồi qua SessionService để access token của phiên này cũng mất hiệu lực ngay (ADMIN/STAFF)
         refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(sessionService::revoke);
     }
 
@@ -245,7 +244,6 @@ public class AuthServiceImpl implements AuthService {
                 .build();
         refreshTokenRepository.save(refreshToken);
 
-        // sid = id phiên (refresh token) -> cho phép đá phiên ngay lập tức
         String accessToken = jwtTokenProvider.generateAccessToken(
                 user.getId(), user.getEmail(), user.getRole().name(), user.getFullName(), refreshToken.getId());
 

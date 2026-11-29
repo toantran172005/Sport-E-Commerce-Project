@@ -46,7 +46,6 @@ public class InventoryServiceImpl implements InventoryService {
     public List<StockMovementResponse> importStock(Long actorId, ImportStockRequest request) {
         User actor = getActor(actorId);
 
-        // Gộp các dòng trùng phân loại và sắp xếp theo id để khóa dòng luôn theo cùng một thứ tự (tránh khóa chéo)
         Map<Long, Integer> quantities = new TreeMap<>();
         for (ImportStockRequest.Item item : request.getItems()) {
             quantities.merge(item.getVariantId(), item.getQuantity(), Integer::sum);
@@ -92,7 +91,7 @@ public class InventoryServiceImpl implements InventoryService {
             int current = variant.getStock() == null ? 0 : variant.getStock();
             int delta = e.getValue() - current;
             if (delta == 0) {
-                continue; // số thực tế trùng số trên hệ thống: không cần ghi
+                continue;
             }
             variant.setStock(e.getValue());
             saved.add(movementRepository.save(StockMovement.builder()
@@ -124,7 +123,6 @@ public class InventoryServiceImpl implements InventoryService {
                 .build();
     }
 
-    // REQUIRES_NEW: chạy sau khi đơn đã commit; lỗi ghi sổ không được làm hỏng đơn hàng
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void logOrderPlaced(Long orderId) {
