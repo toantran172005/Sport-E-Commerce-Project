@@ -24,6 +24,7 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 export default function AdminReviewsPage() {
   const {
     reviews: contextReviews = [],
+    setReviews: setContextReviews,
     updateReviewStatus: contextUpdateReviewStatus,
     replyToReview: contextReplyToReview,
     removeReviewReply: contextRemoveReviewReply,
@@ -45,6 +46,7 @@ export default function AdminReviewsPage() {
       const res = await reviewService.getAllReviews();
       const list = Array.isArray(res) ? res : res?.content || res?.items || [];
       setReviews(list);
+      setContextReviews?.(list);
     } catch {
       if (USE_MOCK && contextReviews.length > 0) {
         setReviews(contextReviews);
@@ -158,6 +160,7 @@ export default function AdminReviewsPage() {
     try {
       await reviewService.deleteReview(id);
       setReviews((prev) => prev.filter((r) => r.id !== id));
+      setContextReviews?.((prev) => prev.filter((r) => r.id !== id));
       showToast?.('Đã xóa đánh giá thành công');
     } catch (err) {
       showToast?.(err.message || 'Lỗi khi xóa đánh giá');

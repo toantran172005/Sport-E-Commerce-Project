@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useMemo, useCallback } from 'react';
+import { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
 import { useUI } from './UIContext.jsx';
+import { reviewService } from '../services/reviewService.js';
 import {
   products as mockProducts,
   categories as mockCategories,
@@ -9,6 +10,7 @@ import {
   coupons as mockCoupons,
 } from '../mocks/index.js';
 
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const CatalogContext = createContext(null);
 
 export function CatalogProvider({ children }) {
@@ -17,8 +19,24 @@ export function CatalogProvider({ children }) {
   const [products, setProducts] = useState(mockProducts);
   const [categoriesList, setCategoriesList] = useState(mockCategories);
   const [brandsList, setBrandsList] = useState(mockBrands);
-  const [reviews, setReviews] = useState(mockReviews);
+  const [reviews, setReviews] = useState(USE_MOCK ? mockReviews : []);
   const [coupons, setCoupons] = useState(mockCoupons);
+
+  useEffect(() => {
+    if (USE_MOCK) return;
+    let active = true;
+    reviewService
+      .getAllReviews()
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res) ? res : res?.content || res?.items || [];
+        setReviews(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const addCategory = useCallback((catData) => {
     const newCat = {
