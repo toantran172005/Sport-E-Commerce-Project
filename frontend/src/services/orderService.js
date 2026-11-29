@@ -45,7 +45,6 @@ export const orderService = {
       };
     }
 
-    // Idempotency-Key: gửi lại cùng khóa (bấm 2 lần / mạng chậm) chỉ tạo 1 đơn
     const response = await axiosClient.post("/orders/place-order", payload, {
       headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
     });

@@ -108,10 +108,8 @@ public class AdminUserServiceImpl implements AdminUserService {
 
         staff.setStatus(UserStatus.LOCKED);
         User saved = userRepository.save(staff);
-        // Bỏ cache thông tin người dùng để lệnh khóa có hiệu lực ngay (bộ lọc JWT đang cache user vài giây)
         userDetailsService.evictUser(saved.getId());
 
-        // Dang xuat nhan vien khoi moi thiet bi: khong cho lam moi token sau khi bi khoa
         List<RefreshToken> activeTokens = refreshTokenRepository.findAllByUserAndRevokedAtIsNull(saved);
         OffsetDateTime now = OffsetDateTime.now();
         activeTokens.forEach(token -> token.setRevokedAt(now));
@@ -135,7 +133,6 @@ public class AdminUserServiceImpl implements AdminUserService {
         return mapperUtil.mapToUserResponse(saved);
     }
 
-    // Chi cho phep thao tac tren tai khoan STAFF chua bi xoa
     private User findStaffOrThrow(Long staffId) {
         User user = userRepository.findUserById(staffId)
                 .orElseThrow(() -> new AppException("Không tìm thấy tài khoản", HttpStatus.NOT_FOUND));

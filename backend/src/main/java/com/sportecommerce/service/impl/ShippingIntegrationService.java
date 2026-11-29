@@ -101,7 +101,6 @@ public class ShippingIntegrationService {
                 default -> { }
             }
         } catch (Exception ignored) {
-            // Không làm hỏng việc hủy đơn nội bộ nếu hãng vận chuyển lỗi
         }
     }
 
@@ -136,7 +135,6 @@ public class ShippingIntegrationService {
         body.put("to_address", address.fullAddress());
 
         if (address.getAddressScheme() == AddressScheme.NEW) {
-            // Địa chỉ mới (2 cấp): gửi tên chuẩn của GHN, không có Quận/Huyện
             body.put("is_new_to_address", true);
             body.put("to_province_name", address.getCity());
             body.put("to_ward_name", address.getWard());
@@ -373,7 +371,6 @@ public class ShippingIntegrationService {
             throw new AppException("Địa chỉ nhận hàng không tồn tại!");
         }
 
-        // Địa chỉ đã chọn từ danh mục GHN: dùng thẳng ID đã lưu, không phải đoán theo tên
         if (address.getGhnDistrictId() != null && address.getGhnWardCode() != null
                 && !address.getGhnWardCode().isBlank()) {
             return new GhnLocation(address.getGhnDistrictId(), address.getGhnWardCode());

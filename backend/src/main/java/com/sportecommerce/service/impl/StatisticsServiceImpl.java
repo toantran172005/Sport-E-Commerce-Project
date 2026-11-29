@@ -42,7 +42,6 @@ public class StatisticsServiceImpl implements StatisticsService {
     private final NamedParameterJdbcTemplate jdbc;
     private final com.sportecommerce.service.SiteSettingService siteSettingService;
 
-    // ---------------------------------------------------------------- tổng quan
 
     @Override
     public StatisticsDtos.Overview getOverview() {
@@ -71,7 +70,6 @@ public class StatisticsServiceImpl implements StatisticsService {
                 + " >= :prevStart AND " + placedAt + " < :thisStart", p);
         long totalOrders = queryLong("SELECT COUNT(*) FROM orders", p);
 
-        // Đơn PENDING nhân viên có thể tiếp nhận: loại đơn thanh toán online chưa trả tiền
         long pending = queryLong("SELECT COUNT(*) FROM orders o LEFT JOIN payments pay ON pay.order_id = o.id "
                 + "WHERE o.status = 'PENDING' AND NOT (pay.method IS NOT NULL AND pay.method <> 'COD' "
                 + "AND COALESCE(pay.status, '') <> 'PAID')", p);
@@ -107,7 +105,6 @@ public class StatisticsServiceImpl implements StatisticsService {
         long products = queryLong("SELECT COUNT(*) FROM products WHERE deleted_at IS NULL", p);
         long variants = queryLong("SELECT COUNT(*) FROM product_variants v JOIN products pr ON pr.id = v.product_id "
                 + "WHERE pr.deleted_at IS NULL", p);
-        // Sản phẩm có ÍT NHẤT MỘT phân loại dưới ngưỡng (cùng cách tính với bộ lọc "Tồn kho thấp" ở trang Sản phẩm)
         long lowProducts = queryLong("SELECT COUNT(DISTINCT pr.id) FROM products pr "
                 + "JOIN product_variants v ON v.product_id = pr.id "
                 + "WHERE pr.deleted_at IS NULL AND v.stock < :low", p);
@@ -118,7 +115,6 @@ public class StatisticsServiceImpl implements StatisticsService {
         return new StatisticsDtos.CatalogStats(products, variants, lowProducts, lowVariants, outVariants);
     }
 
-    // ---------------------------------------------------------------- doanh thu theo thời gian
 
     @Override
     public StatisticsDtos.RevenueSeries getRevenue(String granularityRaw, LocalDate from, LocalDate to) {
@@ -162,7 +158,6 @@ public class StatisticsServiceImpl implements StatisticsService {
             default -> throw new BadRequestException("Kiểu thống kê chỉ nhận: theo ngày, theo tháng hoặc theo năm");
         }
 
-        // Dựng đủ các mốc (kể cả mốc không có đơn → 0)
         List<LocalDate> buckets = new ArrayList<>();
         for (LocalDate d = start; !d.isAfter(to); d = next(d, granularity)) {
             buckets.add(d);
@@ -198,7 +193,6 @@ public class StatisticsServiceImpl implements StatisticsService {
                 totalRevenue, totalOrders, points);
     }
 
-    // ---------------------------------------------------------------- phân bố, top, cơ cấu
 
     @Override
     public List<StatisticsDtos.StatusCount> getOrderStatusBreakdown(LocalDate from, LocalDate to) {
@@ -249,7 +243,6 @@ public class StatisticsServiceImpl implements StatisticsService {
         return result;
     }
 
-    // ---------------------------------------------------------------- tiện ích
 
     private static void appendRange(StringBuilder sql, MapSqlParameterSource p, String expr, LocalDate from, LocalDate to) {
         if (from != null) {

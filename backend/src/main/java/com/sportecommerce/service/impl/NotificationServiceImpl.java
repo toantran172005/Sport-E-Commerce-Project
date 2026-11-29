@@ -40,7 +40,6 @@ public class    NotificationServiceImpl implements NotificationService {
     private final PaymentRepository paymentRepository;
     private final NotificationStreamService notificationStreamService;
 
-    // REQUIRES_NEW: được PaymentServiceImpl gọi SAU khi transaction thanh toán đã commit (xem ghi chú ở notifyStaffNewOrder)
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyPaymentSuccess(Order order) {
@@ -65,7 +64,6 @@ public class    NotificationServiceImpl implements NotificationService {
         log.info("Đã tạo thông báo thanh toán thành công cho đơn hàng: {}", order.getOrderCode());
     }
 
-    // REQUIRES_NEW: được PaymentServiceImpl gọi SAU khi transaction thanh toán đã commit (xem ghi chú ở notifyStaffNewOrder)
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyPaymentFailed(Order order) {
@@ -90,7 +88,6 @@ public class    NotificationServiceImpl implements NotificationService {
         log.warn("Đã tạo thông báo thanh toán thất bại cho đơn hàng: {}", order.getOrderCode());
     }
 
-    // REQUIRES_NEW: được PaymentServiceImpl gọi SAU khi transaction thanh toán đã commit (xem ghi chú ở notifyStaffNewOrder)
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyOrderPlaced(Order order) {
@@ -148,10 +145,7 @@ public class    NotificationServiceImpl implements NotificationService {
         log.info("Đã gửi thông báo PROMOTION ({}) tới {} khách hàng", coupon.getCode(), notifications.size());
     }
 
-    // ===== Nhom 2: thong bao theo kien truc Spring Event (OrderEventListener goi) =====
 
-    // REQUIRES_NEW: ham nay duoc OrderEventListener goi o pha AFTER_COMMIT, luc do transaction cu da commit xong;
-    // neu chi dung @Transactional (REQUIRED) thi ban ghi se tham gia transaction cu va KHONG bao gio duoc commit.
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyStaffNewOrder(Long orderId, String orderCode) {
@@ -179,7 +173,6 @@ public class    NotificationServiceImpl implements NotificationService {
         pushAfterCommit(staffUsers.stream().map(User::getId).toList());
     }
 
-    // REQUIRES_NEW: xem ghi chu o notifyStaffNewOrder
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyStaffReturnRequested(Long orderId, String orderCode) {
@@ -189,7 +182,6 @@ public class    NotificationServiceImpl implements NotificationService {
             return;
         }
         for (User staff : staffUsers) {
-            // Dung loai NEW_ORDER (nhom thong bao don hang cho nhan vien) de giao dien khach khong hien nut "Xem don hang" cho staff
             notificationRepository.save(Notification.builder()
                     .user(staff)
                     .type(NotificationType.NEW_ORDER)
@@ -277,13 +269,11 @@ public class    NotificationServiceImpl implements NotificationService {
                             ? CodRefundState.NEED_ACCOUNT : CodRefundState.HAS_ACCOUNT)
                     .orElse(null);
         } catch (Exception e) {
-            // Không để việc tra cứu thanh toán làm mất thông báo trạng thái đơn
             log.warn("Không xác định được trạng thái hoàn tiền COD cho đơn id={}: {}", orderId, e.getMessage());
             return null;
         }
     }
 
-    // REQUIRES_NEW: xem ghi chu o notifyStaffNewOrder
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyCustomerOrderStatusChanged(Long orderId, String orderCode, Long customerId,
@@ -334,7 +324,6 @@ public class    NotificationServiceImpl implements NotificationService {
         pushAfterCommit(customer.getId());
     }
 
-    // REQUIRES_NEW: loi khi tao thong bao khong duoc lam transaction luu phan hoi danh gia bi danh dau rollback-only
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyReviewReply(Review review, boolean updated) {
@@ -365,7 +354,6 @@ public class    NotificationServiceImpl implements NotificationService {
         log.info("Đã tạo thông báo phản hồi đánh giá cho reviewId={}", review.getId());
     }
 
-    // ===== SSE: chi day tin hieu SAU KHI transaction commit (khong day thong bao cua giao dich bi rollback) =====
 
     private void pushAfterCommit(Long userId) {
         pushAfterCommit(List.of(userId));

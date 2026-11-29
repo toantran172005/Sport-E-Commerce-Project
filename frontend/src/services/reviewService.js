@@ -6,7 +6,6 @@ export const reviewService = {
     return res.data || res;
   },
 
-  // Danh sách đầy đủ mọi trạng thái chỉ dành cho ADMIN/STAFF (endpoint công khai /reviews chỉ trả đánh giá đã duyệt, có phân trang)
   async getAllReviews(params = {}) {
     const res = await axiosClient.get('/admin/reviews', { params });
     return res.data || res;

@@ -4,7 +4,6 @@ import { useAuth } from "../../context/AuthContext.jsx";
 
 export default function ErrorModal() {
   const { activeModal, modalPayload, closeModal } = useUI();
-  // Mã lỗi kỹ thuật (HTTP, tên trường) chỉ hiện cho nhân viên/quản trị để tra cứu; khách chỉ thấy câu giải thích
   const { isBackOffice } = useAuth();
 
   if (activeModal !== "error_modal") return null;

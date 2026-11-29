@@ -65,14 +65,27 @@ export function WishlistProvider({ children }) {
 
   const isInWishlist = useCallback((productId) => wishlistIds.includes(Number(productId)), [wishlistIds]);
 
+  const refreshWishlist = useCallback(async () => {
+    if (!user) return;
+    try {
+      const ids = await wishlistService.getWishlistIds();
+      if (Array.isArray(ids)) {
+        setWishlistIds(ids);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [user, setWishlistIds]);
+
   const value = useMemo(
     () => ({
       wishlistIds,
       setWishlistIds,
       toggleWishlist,
       isInWishlist,
+      refreshWishlist,
     }),
-    [wishlistIds, setWishlistIds, toggleWishlist, isInWishlist]
+    [wishlistIds, setWishlistIds, toggleWishlist, isInWishlist, refreshWishlist]
   );
 
   return <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>;

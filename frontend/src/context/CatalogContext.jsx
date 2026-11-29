@@ -10,8 +10,6 @@ import { useLiveRefresh } from '../hooks/useLiveRefresh.js';
 import { useAuth } from './AuthContext.jsx';
 const CatalogContext = createContext(null);
 
-// Danh sách sản phẩm công khai (không phụ thuộc người dùng) được lưu tạm trong sessionStorage:
-// mở lại trang/F5 hiển thị ngay, rồi làm mới ngầm từ server (stale-while-revalidate).
 const PRODUCTS_CACHE_KEY = 'sport_catalog_products_v1';
 const PRODUCTS_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 
@@ -41,7 +39,6 @@ export function CatalogProvider({ children }) {
   const [products, setProducts] = useState(() => readProductsCache() || []);
   const [categoriesList, setCategoriesList] = useState([]);
   const [brandsList, setBrandsList] = useState([]);
-  // Bắt đầu ở trạng thái đang tải để lần render đầu hiện skeleton thay vì trang trống
   const [catalogLoading, setCatalogLoading] = useState(() => readProductsCache() === null);
   const [catalogError, setCatalogError] = useState('');
   const [reviews, setReviews] = useState([]);
@@ -63,8 +60,6 @@ export function CatalogProvider({ children }) {
     }
   }, []);
 
-  // Danh sách đánh giá cho trang quản trị (đồng bộ số liệu dashboard / badge menu).
-  // Chỉ tải cho ADMIN/STAFF: khách không cần và API này rất nặng (nhiều truy vấn tới DB).
   useEffect(() => {
     if (!isBackOffice) {
       setReviews([]);
@@ -90,9 +85,7 @@ export function CatalogProvider({ children }) {
 
   const refreshCatalogData = useCallback(async () => {
     try {
-      // Đã có dữ liệu (từ bộ nhớ tạm hoặc lần tải trước) thì làm mới ngầm, không bật lại skeleton
       if (!hasProductsRef.current) setCatalogLoading(true);
-      // Lỗi từng phần KHÔNG được biến thành danh sách rỗng (người dùng tưởng shop hết hàng): giữ dữ liệu cũ + báo lỗi
       const FAILED = Symbol('failed');
       const [cats, brs, prodsRes] = await Promise.all([
         categoryService.getAllFlatCategories().catch(() => FAILED),
@@ -122,7 +115,6 @@ export function CatalogProvider({ children }) {
     refreshCatalogData();
   }, [refreshCatalogData]);
 
-  // Tồn kho đổi khi có đơn đặt/hủy: tải lại danh sách sản phẩm im lặng, tối đa 1 lần / 30 giây để không gây tải dồn
   const lastProductsRefreshRef = useRef(0);
   const refreshProductsQuiet = useCallback(async () => {
     if (Date.now() - lastProductsRefreshRef.current < 30000) return;
@@ -140,7 +132,6 @@ export function CatalogProvider({ children }) {
   }, []);
   useLiveRefresh('orders', refreshProductsQuiet, 1500);
 
-  // Lưới an toàn: quay lại tab sau hơn 2 phút thì làm mới sản phẩm (tồn kho có thể đã đổi do người khác mua)
   useEffect(() => {
     let hiddenAt = 0;
     const onVis = () => {

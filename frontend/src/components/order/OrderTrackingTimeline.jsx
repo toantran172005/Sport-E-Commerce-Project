@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { formatDateTime, formatDate } from '../../utils/formatters.js';
 
-// Thứ tự các chặng của một đơn giao thành công
 const STAGES = [
   { key: 'PLACED', title: 'Đặt hàng thành công', desc: 'Đơn hàng đã được ghi nhận.', icon: ClipboardCheck },
   { key: 'CONFIRMED', title: 'Đơn hàng đã được xác nhận', desc: 'Cửa hàng đã tiếp nhận và đang chuẩn bị hàng cho bạn.', icon: CheckCircle2 },
@@ -44,7 +43,6 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
   const history = Array.isArray(order.statusHistory) ? order.statusHistory : [];
   const shipment = order.shipment || {};
 
-  // Lấy thời điểm đầu tiên đơn đạt trạng thái đó (ưu tiên lịch sử, dự phòng các cột thời gian trên đơn)
   const timeOf = (statusKey) => {
     const hit = history.find((h) => h.status === statusKey);
     if (hit?.createdAt) return hit.createdAt;
@@ -62,12 +60,10 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
   const isReturn = status === 'RETURN_REQUESTED' || status === 'RETURNED';
   const currentRank = isReturn ? 4 : RANK[status] ?? 0;
 
-  // Các mốc đã xảy ra
   const events = [];
   STAGES.forEach((stage, index) => {
     const statusKey = stage.key === 'PLACED' ? 'PENDING' : stage.key;
     const time = timeOf(statusKey);
-    // Đơn đã hủy: chỉ hiện các chặng thật sự đã đi qua (có thời điểm ghi nhận)
     const reached = isCanceled ? Boolean(time) || index === 0 : index <= currentRank;
     if (reached) events.push({ ...stage, time, kind: 'stage' });
   });
@@ -117,7 +113,6 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
     }
   }
 
-  // Mới nhất ở trên: sắp theo thời gian giảm dần; mốc không có thời gian giữ thứ tự chặng
   const ordered = events
     .map((e, i) => ({ ...e, _i: i }))
     .sort((a, b) => {

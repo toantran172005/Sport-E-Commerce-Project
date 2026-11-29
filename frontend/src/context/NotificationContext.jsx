@@ -7,7 +7,6 @@ import { emitLiveRefresh } from '../utils/liveRefresh.js';
 
 const NotificationContext = createContext(null);
 
-// Thông báo được đẩy tức thì qua SSE; polling chỉ còn là lưới an toàn khi kênh SSE bị đứt (proxy/mạng)
 const POLL_INTERVAL_MS = 120000;
 const RECONNECT_BASE_MS = 2000;
 const RECONNECT_MAX_MS = 30000;
@@ -35,17 +34,14 @@ export function NotificationProvider({ children }) {
       return undefined;
     }
     refreshNotifications();
-    // Polling thưa, bỏ qua khi tab đang ẩn
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') refreshNotifications();
     }, POLL_INTERVAL_MS);
-    // Quay lại tab thì tải ngay
     const onVisible = () => {
       if (document.visibilityState === 'visible') refreshNotifications();
     };
     document.addEventListener('visibilitychange', onVisible);
 
-    // Kênh SSE: tự nối lại với backoff; token hết hạn (401) thì gọi 1 API thường để axios tự refresh rồi nối lại
     const controller = new AbortController();
     let cancelled = false;
     (async () => {
@@ -57,7 +53,6 @@ export function NotificationProvider({ children }) {
             onEvent: (name, data) => {
               attempt = 0;
               if (name === 'notification') refreshNotifications();
-              // Dữ liệu nghiệp vụ vừa đổi (vd đơn hàng): báo cho các nơi liên quan tự tải lại
               else if (name === 'refresh') emitLiveRefresh(data);
             },
           });
@@ -67,7 +62,7 @@ export function NotificationProvider({ children }) {
             try {
               await notificationService.getUnreadCount();
             } catch {
-              return; // phiên đã hết hạn hẳn: axiosClient đã đưa về trang đăng nhập
+              return;
             }
           }
         }

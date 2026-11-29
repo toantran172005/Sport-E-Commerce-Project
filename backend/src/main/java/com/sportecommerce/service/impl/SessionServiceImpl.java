@@ -81,7 +81,6 @@ public class SessionServiceImpl implements SessionService {
         active.sort(Comparator.comparing(RefreshToken::getCreatedAt));
 
         List<RefreshToken> displaced = new ArrayList<>();
-        // Cần chừa chỗ cho phiên sắp tạo: số phiên hiện có phải < max
         while (active.size() >= max) {
             RefreshToken oldest = active.remove(0);
             revoke(oldest);
@@ -120,7 +119,6 @@ public class SessionServiceImpl implements SessionService {
             return;
         }
         try {
-            // TTL = thời gian sống tối đa của access token (+ dư 1 phút): hết hạn là tự dọn
             Duration ttl = Duration.ofMillis(jwtTokenProvider.getAccessTokenExpirationMs()).plusMinutes(1);
             redisTemplate.opsForValue().set(REVOKED_KEY_PREFIX + sessionId, "1", ttl);
         } catch (Exception ex) {
@@ -136,7 +134,6 @@ public class SessionServiceImpl implements SessionService {
         try {
             return Boolean.TRUE.equals(redisTemplate.hasKey(REVOKED_KEY_PREFIX + sessionId));
         } catch (Exception ex) {
-            // Fail-open: Redis lỗi thì không chặn người dùng (refresh token vẫn đã bị thu hồi ở DB)
             log.warn("Không kiểm tra được session bị thu hồi trong Redis (sid={}): {}", sessionId, ex.getMessage());
             return false;
         }

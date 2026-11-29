@@ -40,7 +40,6 @@ public class OrderController {
         Long userId = userPrincipal.getId();
         String key = normalizeIdempotencyKey(idempotencyKey);
 
-        // Chống đặt trùng: cùng Idempotency-Key chỉ tạo 1 đơn (bấm 2 lần / client gửi lại do mạng chậm)
         if (key != null) {
             IdempotencyService.Result begin = idempotencyService.begin(userId, key);
             if (begin.state() == IdempotencyService.State.IN_PROGRESS) {
@@ -58,7 +57,6 @@ public class OrderController {
         }
 
         try {
-            // Luôn lấy user từ JWT; request.userId (nếu FE còn gửi) bị bỏ qua để không đặt hộ người khác.
             ApiResponse<PlaceOrderResponse> response = orderService.placeOrder(userId, request);
             if (key != null && response.getData() != null) {
                 idempotencyService.complete(userId, key, response.getData().getOrderId());

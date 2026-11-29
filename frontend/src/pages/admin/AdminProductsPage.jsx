@@ -39,7 +39,7 @@ export default function AdminProductsPage() {
   } = useUI();
 
   const [activeTab, setActiveTab] = useState("products");
-  const [stockProduct, setStockProduct] = useState(null); // sản phẩm đang nhập hàng / kiểm kê
+  const [stockProduct, setStockProduct] = useState(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [brandFilter, setBrandFilter] = useState("ALL");
@@ -69,7 +69,6 @@ export default function AdminProductsPage() {
   const fetchAdminProducts = useCallback(async () => {
     setIsLoadingProducts(true);
     try {
-      // "Tồn kho thấp": lọc ở máy chủ, lấy sản phẩm có ít nhất một phân loại dưới ngưỡng (giống số liệu ở trang Tổng quan)
       const isLowStock = statusFilter === "LOW_STOCK";
       const res = await productService.getProducts({
         page: currentPage,
@@ -468,8 +467,6 @@ export default function AdminProductsPage() {
                           );
                     const isKnownStock = rawStock !== undefined;
                     const stock = isKnownStock ? rawStock : 0;
-                    // Sắp hết hàng tính theo từng phân loại (cùng cách đếm với trang Tổng quan):
-                    // chỉ cần một phân loại dưới ngưỡng (Cài đặt) là cảnh báo, dù tổng tồn kho của sản phẩm còn nhiều
                     const lowVariants = (product.variants || []).filter((v) => Number(v.stock) < lowStockThreshold);
                     const isLowStock =
                       lowVariants.length > 0 ||

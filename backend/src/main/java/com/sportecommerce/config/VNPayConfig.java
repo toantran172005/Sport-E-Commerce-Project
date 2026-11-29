@@ -50,7 +50,6 @@ public class VNPayConfig {
         if (!mockEnabled) {
             return;
         }
-        // Chặn bật nhầm ở production: mock chỉ được phép khi đang trỏ cổng sandbox của VNPay
         if (payUrl == null || !payUrl.contains("sandbox")) {
             throw new IllegalStateException(
                     "app.payment.mock-enabled=true chỉ được dùng với cổng VNPay sandbox (vnpay.pay-url phải chứa 'sandbox').");

@@ -86,14 +86,6 @@ export default function LoginPage() {
           <Link to="/" className="flex items-center" aria-label="Delta Sport - Trang chủ">
             <BrandLogo className="h-9 w-auto" />
           </Link>
-
-          <Link
-            to="/"
-            className="text-[12.5px] font-bold text-accent hover:underline flex items-center gap-1"
-          >
-            <span>Duyệt cửa hàng</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
         </div>
       </header>
 
@@ -142,9 +134,6 @@ export default function LoginPage() {
                       <div className="min-w-0">
                         <p className="text-[12.5px] font-bold text-ink truncate">
                           Duyệt web với tư cách Khách (Guest)
-                        </p>
-                        <p className="text-[11px] text-ink-muted truncate">
-                          Chưa đăng nhập • Xem hàng, khi đặt đơn sẽ yêu cầu đăng nhập
                         </p>
                       </div>
                     </div>

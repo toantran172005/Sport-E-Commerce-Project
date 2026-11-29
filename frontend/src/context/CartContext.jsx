@@ -151,7 +151,6 @@ export function CartProvider({ children }) {
     showToast('Đã làm trống giỏ hàng');
   }, [setCart, setSelectedCartItemKeys, showToast, user]);
 
-  // "Mua lại": server thêm món của đơn cũ vào giỏ; ở đây chỉ đồng bộ giỏ + chọn sẵn các món vừa thêm
   const reorderOrder = useCallback(
     async (orderId) => {
       const res = await orderService.reorder(orderId);
@@ -397,6 +396,21 @@ export function CartProvider({ children }) {
     [selectedCartItems]
   );
 
+  const refreshCart = useCallback(async () => {
+    if (!user) return;
+    try {
+      const res = await cartService.getCart();
+      if (res && Array.isArray(res.items)) {
+        const nextCart = mapServerCartItems(res.items);
+        setCart(nextCart);
+        const validKeys = new Set(nextCart.map(getCartItemKey));
+        setSelectedCartItemKeys((prev) => prev.filter((k) => validKeys.has(k)));
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [user, setCart, getCartItemKey, setSelectedCartItemKeys]);
+
   const value = useMemo(
     () => ({
       cart,
@@ -422,6 +436,8 @@ export function CartProvider({ children }) {
       clearCart,
       appliedCoupon,
       setAppliedCoupon,
+      refreshCart,
+      loadCart: refreshCart,
     }),
     [
       cart,
@@ -447,6 +463,7 @@ export function CartProvider({ children }) {
       clearCart,
       appliedCoupon,
       setAppliedCoupon,
+      refreshCart,
     ]
   );
 

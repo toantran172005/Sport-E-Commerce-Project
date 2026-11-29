@@ -143,7 +143,6 @@ public class CouponServiceImpl implements CouponService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đơn hàng!"));
 
-        // Tăng lượt dùng nguyên tử: chỉ thành công khi chưa chạm giới hạn (chống vượt lượt khi nhiều người dùng cùng lúc)
         if (couponRepository.increaseUsedCountIfAvailable(coupon.getId()) == 0) {
             throw new AppException("Mã đã hết lượt sử dụng");
         }
@@ -165,7 +164,6 @@ public class CouponServiceImpl implements CouponService {
             try {
                 couponUsageRepository.save(couponUsage);
             } catch (DataIntegrityViolationException ex) {
-                // Chỉ mục duy nhất (coupon_id, user_id): cùng một khách dùng 1 mã ở 2 đơn đồng thời
                 throw new AppException("Bạn đã sử dụng mã giảm giá này rồi!");
             }
         }
@@ -185,8 +183,6 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional(readOnly = true)
-    // Gọi nội bộ getAvailableCoupons() không đi qua proxy nên cache của nó không có tác dụng -> cache ngay tại đây (cả activeOnly=true/false;
-    // frontend gọi activeOnly=false). Mọi thao tác ghi coupon đều @CacheEvict(allEntries) nên dữ liệu không bị cũ quá TTL.
     @Cacheable(cacheNames = "coupons", key = "'all|' + #p0", sync = true)
     public List<CouponResponse> getAllCoupons(boolean activeOnly) {
         if (activeOnly) {

@@ -123,7 +123,6 @@ public class UserServiceImpl implements UserService {
         user.setMustChangePassword(false);
         userRepository.save(user);
 
-        // Đổi mật khẩu: đăng xuất mọi thiết bị khác (giữ phiên hiện tại) để kẻ đang giữ mật khẩu cũ bị đá ra
         sessionService.revokeAll(user, sessionService.currentSessionId());
         userDetailsService.evictUser(userId);
     }

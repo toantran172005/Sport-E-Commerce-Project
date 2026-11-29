@@ -27,7 +27,6 @@ const STATUS_TABS = [
   { key: 'CANCELED', label: 'Đã hủy' },
 ];
 
-// Mỗi đơn thuộc đúng một tab: tổng số ở các tab cộng lại luôn bằng "Tất cả"
 function matchesTab(order, tabKey) {
   const status = String(order?.status || '').toUpperCase();
   switch (tabKey) {
@@ -52,7 +51,7 @@ export default function OrderListPage() {
   const { openModal, showToast, showErrorModal } = useUI();
   const [activeTab, setActiveTab] = useState('ALL');
   const [payingOrderId, setPayingOrderId] = useState(null);
-  const payingLockRef = useRef(false); // khoá đồng bộ: chặn nhiều cú bấm trước khi React kịp render lại
+  const payingLockRef = useRef(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -127,9 +126,8 @@ export default function OrderListPage() {
     }
   };
 
-  // Đơn chờ thanh toán: lấy link VNPay mới và chuyển sang cổng thanh toán
   const handleContinuePayment = async (order) => {
-    if (payingLockRef.current) return; // đang xử lý một đơn -> bỏ qua bấm lặp
+    if (payingLockRef.current) return;
     payingLockRef.current = true;
     setPayingOrderId(order.id);
     try {
@@ -142,7 +140,6 @@ export default function OrderListPage() {
     }
   };
 
-  // Chỉ cho mua lại khi đơn đã giao hoặc đã hủy
   const canReorder = (order) =>
     ['DELIVERED', 'COMPLETED', 'CANCELED', 'CANCELLED'].includes(String(order?.status || '').toUpperCase());
 

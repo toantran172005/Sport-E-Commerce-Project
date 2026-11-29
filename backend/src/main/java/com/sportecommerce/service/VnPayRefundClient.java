@@ -37,7 +37,7 @@ public class VnPayRefundClient {
     private final ObjectMapper objectMapper;
 
     private final HttpClient http = HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1) // cổng VNPay hay lỗi khi thương lượng HTTP/2
+            .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(5)).build();
 
     /**
@@ -66,14 +66,12 @@ public class VnPayRefundClient {
             String orderInfo = "Hoan tien don hang " + txnRef;
             String ip = "127.0.0.1";
             String tranNo = transactionNo == null || transactionNo.isBlank() ? "0" : transactionNo;
-            // Giao dịch của cổng giả lập (mã 99 + 10 số) không tồn tại bên VNPay: giả lập hoàn tiền thành công
             if (config.isMockEnabled() && tranNo.length() == 12 && tranNo.startsWith("99")) {
                 log.warn("[MOCK] Hoàn tiền giả lập cho đơn {}", txnRef);
                 return new Result(true, "RF" + tranNo, "Hoàn tiền giả lập (mock)", false);
             }
             String by = createdBy == null || createdBy.isBlank() ? "system" : createdBy;
 
-            // Chuỗi ký theo tài liệu VNPay: các trường nối bằng '|' đúng thứ tự
             String data = String.join("|", requestId, config.getVersion(), "refund", config.getTmnCode(), "02",
                     txnRef, amount, tranNo, transactionDate, by, createDate, ip, orderInfo);
             String secureHash = VNPayUtil.hmacSHA512(config.getHashSecret(), data);
@@ -103,9 +101,7 @@ public class VnPayRefundClient {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
 
             if (response.statusCode() / 100 != 2) {
-                // 5xx: VNPay có thể đã xử lý dở dang -> chưa rõ; 4xx: yêu cầu bị từ chối hẳn
                 String raw = response.body() == null ? "" : response.body();
-                // Trang lỗi HTML: bỏ style/script/thẻ để còn lại phần chữ có ích (tiêu đề, thông báo lỗi)
                 raw = raw.replaceAll("(?is)<(style|script)[^>]*>.*?</\\1>", " ").replaceAll("(?is)<[^>]+>", " ")
                         .replaceAll("\\s+", " ").trim();
                 String snippet = raw.length() > 200 ? raw.substring(0, 200) + "..." : raw;
@@ -121,7 +117,6 @@ public class VnPayRefundClient {
                 return new Result(true, json.path("vnp_TransactionNo").asText(null), message, false);
             }
             log.warn("VNPay từ chối hoàn tiền đơn {}: {} - {}", txnRef, code, message);
-            // Mã 94: giao dịch đã được gửi yêu cầu hoàn trước đó -> có thể đã hoàn, phải kiểm tra trên cổng VNPay
             boolean maybeAlreadyRefunded = "94".equals(code);
             return new Result(false, null, ("VNPay từ chối (mã " + code + ")" + (message.isEmpty() ? "" : ": " + message)
                     + (maybeAlreadyRefunded ? ". Hãy kiểm tra trên cổng VNPay xem đã hoàn chưa" : "")), maybeAlreadyRefunded);
@@ -130,7 +125,6 @@ public class VnPayRefundClient {
             return new Result(false, null, "Bị gián đoạn khi gọi VNPay, chưa rõ đã hoàn hay chưa", true);
         } catch (Exception e) {
             log.warn("Không gọi được API hoàn tiền VNPay cho đơn {}: {}", txnRef, e.toString());
-            // Lỗi sau khi gửi (timeout, mất kết nối, phản hồi hỏng) -> không chắc VNPay chưa hoàn
             return new Result(false, null, "Không rõ kết quả từ VNPay (" + e.getClass().getSimpleName()
                     + "). Hãy kiểm tra trên cổng VNPay trước khi hoàn lại", true);
         }

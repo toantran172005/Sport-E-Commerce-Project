@@ -22,7 +22,6 @@ const ALLOWED_TRANSITIONS = {
   PROCESSING: ['SHIPPED', 'CANCELED'],
   SHIPPED: ['DELIVERED'],
   DELIVERED: ['RETURNED'],
-  // Khách đã yêu cầu trả hàng: chấp nhận (đã trả hàng) hoặc từ chối (đơn quay về đã giao hàng, bắt buộc ghi lý do)
   RETURN_REQUESTED: ['RETURNED', 'DELIVERED'],
   CANCELED: [],
   CANCELLED: [],
@@ -57,9 +56,7 @@ export default function AdminOrderModal() {
   const order = currentOrdersList.find((o) => String(o.id) === String(orderId) || String(o.code) === String(orderId) || String(o.orderCode) === String(orderId)) || modalPayload?.order;
 
   const currentStatus = (order?.status || 'PENDING').toUpperCase();
-  // Đơn VNPay chưa thanh toán: nhân viên/admin chỉ được hủy, KHÔNG được tiếp nhận / đi đơn cho tới khi khách trả tiền
   const awaitingPayment = isAwaitingPayment(order);
-  // Khách đã bấm "Đã nhận hàng" thì đơn không thể trả hàng nữa (server cũng chặn)
   const receivedConfirmed = currentStatus === 'DELIVERED' && Boolean(order?.receivedConfirmedAt);
   const allowedNextStatuses = (ALLOWED_TRANSITIONS[currentStatus] || []).filter(
     (st) => !(awaitingPayment && st === 'CONFIRMED') && !(receivedConfirmed && st === 'RETURNED')
@@ -98,7 +95,6 @@ export default function AdminOrderModal() {
       return;
     }
 
-    // Từ chối trả hàng: khách sẽ đọc lý do này nên không được để trống / tự điền
     if (currentStatus === 'RETURN_REQUESTED' && selectedStatus.toUpperCase() === 'DELIVERED' && !adminNote.trim()) {
       showToast('Vui lòng nhập lý do từ chối trả hàng vào ô ghi chú (khách hàng sẽ thấy lý do này)', 'error');
       return;

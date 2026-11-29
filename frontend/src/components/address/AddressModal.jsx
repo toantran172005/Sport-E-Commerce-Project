@@ -25,7 +25,6 @@ export default function AddressModal() {
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [recipientName, setRecipientName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
-  // Mô hình địa chỉ: NEW = Tỉnh > Phường/Xã (từ 01/07/2025), OLD = Tỉnh > Quận/Huyện > Phường/Xã
   const [scheme, setScheme] = useState('NEW');
   const [provinces, setProvinces] = useState([]);
   const [districts, setDistricts] = useState([]);
@@ -171,7 +170,6 @@ export default function AddressModal() {
     }
   }, [activeModal, modalPayload, prefillLocation, resetLocation]);
 
-  // Mở form thêm mới: tải sẵn danh sách Tỉnh/Thành của mô hình đang chọn
   useEffect(() => {
     if (activeModal === 'address_modal' && isAddingNew && !modalPayload?.address && provinces.length === 0) {
       loadProvinces(scheme);

@@ -4,7 +4,6 @@ import { useCart, useCatalog, useUI } from '@/context';
 import { couponService } from '../../services/couponService';
 import { formatCurrency } from '../../utils/formatters';
 
-// Voucher đã quá ngày kết thúc (so với thời điểm `nowMs`)
 const isCouponExpired = (coupon, nowMs) => {
   if (!coupon?.endDate) return false;
   const end = new Date(coupon.endDate);
@@ -17,20 +16,15 @@ export default function VoucherDropdown({
   className = '',
 }) {
   const { coupons = [], refreshCoupons } = useCatalog();
-  // appliedCoupon nằm trong CartContext (không phải Catalog)
   const { appliedCoupon, setAppliedCoupon } = useCart();
   const { showToast } = useUI();
   const [isOpen, setIsOpen] = useState(false);
   const [inputCode, setInputCode] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [isApplying, setIsApplying] = useState(false);
-  // Mốc thời gian dùng để xét hạn voucher; cập nhật mỗi lần mở panel
   const [nowMs, setNowMs] = useState(() => Date.now());
   const panelRef = useRef(null);
 
-  // Danh sách hiển thị: mã đang bật và đã đến ngày bắt đầu.
-  // - Mã còn hạn + còn lượt: dùng được.
-  // - Mã đã hết hạn: vẫn hiện nhưng gắn nhãn "Hết hạn" và không chọn được (xếp cuối danh sách).
   const { availableCoupons, voucherList } = useMemo(() => {
     const usable = [];
     const expiredList = [];
@@ -94,7 +88,6 @@ export default function VoucherDropdown({
 
   const handleTogglePanel = () => {
     if (!isOpen) {
-      // Mỗi lần mở: cập nhật mốc thời gian + tải lại danh sách để không dùng dữ liệu cũ
       setNowMs(Date.now());
       if (typeof refreshCoupons === 'function') refreshCoupons();
     }

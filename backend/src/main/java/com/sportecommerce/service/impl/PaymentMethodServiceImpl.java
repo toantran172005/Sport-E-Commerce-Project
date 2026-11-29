@@ -123,7 +123,6 @@ public class PaymentMethodServiceImpl implements PaymentMethodService {
         repository.delete(method);
         repository.flush();
         if (wasDefault) {
-            // Đưa tài khoản mới nhất còn lại lên làm mặc định
             repository.findAllByUser(userId).stream().findFirst().ifPresent(m -> {
                 m.setIsDefault(true);
                 repository.save(m);
