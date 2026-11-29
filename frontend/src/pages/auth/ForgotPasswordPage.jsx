@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, ArrowRight, ArrowLeft } from 'lucide-react';
 import BrandLogo from '../../components/common/BrandLogo.jsx';
-import { useStore } from '../../context/StoreContext.jsx';
+import { useUI } from '@/context';
 import { authService } from '../../services/authService.js';
 import AuthBanner from '../../components/auth/AuthBanner.jsx';
 
 export default function ForgotPasswordPage() {
-  const { showToast } = useStore();
+  const { showToast } = useUI();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -23,7 +23,7 @@ export default function ForgotPasswordPage() {
     try {
       await authService.forgotPassword(email.trim());
       showToast('Mã OTP xác thực đã được gửi về email của bạn!', 'success');
-      navigate(`/verify-otp?email=${encodeURIComponent(email)}&purpose=RESET_PASSWORD`);
+      navigate(`/verify-otp?email=${encodeURIComponent(email.trim())}&purpose=RESET_PASSWORD`);
     } catch (err) {
       setError(err.message || 'Lỗi khi gửi yêu cầu');
     } finally {

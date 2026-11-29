@@ -6,8 +6,9 @@ import {
   Package,
   Heart,
   ChevronRight,
+  MonitorSmartphone,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuth } from '@/context';
 import Avatar from '../components/common/Avatar.jsx';
 
 const NAV_ITEMS = [
@@ -15,11 +16,12 @@ const NAV_ITEMS = [
   { to: '/account/orders', label: 'Đơn mua / Lịch sử', icon: Package },
   { to: '/account/addresses', label: 'Sổ địa chỉ', icon: MapPin },
   { to: '/account/password', label: 'Đổi mật khẩu', icon: Lock },
+  { to: '/account/devices', label: 'Thiết bị đăng nhập', icon: MonitorSmartphone },
   { to: '/wishlist', label: 'Sản phẩm yêu thích', icon: Heart },
 ];
 
 export default function AccountLayout() {
-  const { user } = useStore();
+  const { user } = useAuth();
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 md:px-6 py-6 md:py-8">

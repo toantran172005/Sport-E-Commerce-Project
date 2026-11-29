@@ -9,7 +9,11 @@ import {
   ChevronDown,
   X,
 } from 'lucide-react';
-import { useStore } from '../../context/StoreContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useCart } from '../../context/CartContext.jsx';
+import { useNotification } from '../../context/NotificationContext.jsx';
+import { useCatalog } from '../../context/CatalogContext.jsx';
+import { useUI } from '../../context/UIContext.jsx';
 import { formatCurrency } from '../../utils/formatters.js';
 import CategoriesDropdown from './CategoriesDropdown.jsx';
 import NotificationsDropdown from './NotificationsDropdown.jsx';
@@ -18,18 +22,18 @@ import BrandLogo from '../common/BrandLogo.jsx';
 import Avatar from '../common/Avatar.jsx';
 
 export default function Header() {
+  const { user } = useAuth();
+  const { cart } = useCart();
+  const { notifications } = useNotification();
+  const { products } = useCatalog();
   const {
-    user,
-    cartTotalUnits,
-    notifications,
-    products,
     isCategoriesOpen,
     setIsCategoriesOpen,
     isNotificationsOpen,
     setIsNotificationsOpen,
     isUserMenuOpen,
     setIsUserMenuOpen,
-  } = useStore();
+  } = useUI();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -225,9 +229,9 @@ export default function Header() {
               className="w-9 h-9 rounded-md bg-surface border border-line hover:bg-surface-2 text-ink-muted hover:text-ink flex items-center justify-center relative transition shadow-xs"
             >
               <ShoppingCart className="w-4 h-4" />
-              {cartTotalUnits > 0 && (
+              {cart?.length > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-accent text-white text-[10px] font-bold flex items-center justify-center leading-none">
-                  {cartTotalUnits > 99 ? '99+' : cartTotalUnits}
+                  {cart.length > 99 ? '99+' : cart.length}
                 </span>
               )}
             </Link>

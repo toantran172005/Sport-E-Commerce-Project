@@ -17,7 +17,10 @@ import com.sportecommerce.repository.RefreshTokenRepository;
 import com.sportecommerce.repository.UserRepository;
 import com.sportecommerce.security.JwtTokenProvider;
 import com.sportecommerce.service.AuthService;
+import com.sportecommerce.security.ClientInfo;
+import com.sportecommerce.security.CustomUserDetailsService;
 import com.sportecommerce.service.OtpService;
+import com.sportecommerce.service.SessionService;
 import com.sportecommerce.util.HashUtil;
 import com.sportecommerce.util.MapperUtil;
 import com.sportecommerce.util.OtpGenerator;
@@ -42,6 +45,8 @@ public class AuthServiceImpl implements AuthService {
     private final OtpService otpService;
     private final JwtTokenProvider jwtTokenProvider;
     private final MapperUtil mapperUtil;
+    private final SessionService sessionService;
+    private final CustomUserDetailsService userDetailsService;
 
     @Value("${app.jwt.refresh-token-expiration-ms}")
     private long refreshTokenExpirationMs;
@@ -49,7 +54,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmailIgnoreCase(request.getEmail())) {
             throw new AppException("Email này đã được đăng ký", HttpStatus.CONFLICT);
         }
         if (request.getPhoneNumber() != null && !request.getPhoneNumber().isBlank()
@@ -86,21 +91,26 @@ public class AuthServiceImpl implements AuthService {
         user.setEmailVerifiedAt(OffsetDateTime.now());
         userRepository.save(user);
 
-        return buildAuthResponse(user);
+        return buildAuthResponse(user, true);
     }
 
     @Override
     public void resendOtp(ResendOtpRequest request) {
         if (request.getPurpose() == OtpPurpose.REGISTER) {
-            findActivatableUserByEmail(request.getEmail());
+            User user = findActivatableUserByEmail(request.getEmail());
+            otpService.generateAndSend(user.getEmail(), OtpPurpose.REGISTER);
+        } else if (request.getPurpose() == OtpPurpose.RESET_PASSWORD) {
+            userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(request.getEmail())
+                    .ifPresent(user -> otpService.generateAndSend(user.getEmail(), OtpPurpose.RESET_PASSWORD));
+        } else {
+            throw new AppException("Mục đích OTP không hợp lệ cho thao tác này", HttpStatus.BAD_REQUEST);
         }
-        otpService.generateAndSend(request.getEmail(), request.getPurpose());
     }
 
     @Override
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByEmailAndDeletedAtIsNull(request.getEmail())
+        User user = userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(request.getEmail())
                 .orElseThrow(() -> new AppException("Email hoặc mật khẩu không đúng", HttpStatus.UNAUTHORIZED));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
@@ -120,7 +130,7 @@ public class AuthServiceImpl implements AuthService {
         user.setLastLoginAt(OffsetDateTime.now());
         userRepository.save(user);
 
-        return buildAuthResponse(user);
+        return buildAuthResponse(user, true);
     }
 
     @Override
@@ -142,27 +152,23 @@ public class AuthServiceImpl implements AuthService {
         if (user.getDeletedAt() != null
                 || user.getStatus() == UserStatus.LOCKED
                 || user.getStatus() == UserStatus.DELETED) {
-            // Tài khoản bị khóa/xóa: thu hồi luôn token để không dùng lại được.
             storedToken.setRevokedAt(OffsetDateTime.now());
             refreshTokenRepository.save(storedToken);
             throw new AppException("Tài khoản đã bị khóa hoặc không còn tồn tại", HttpStatus.UNAUTHORIZED);
         }
 
-        // Xoay vong: thu hoi token cu, phat token moi (phat hien duoc neu token bi danh cap va tai su dung).
         storedToken.setRevokedAt(OffsetDateTime.now());
         refreshTokenRepository.save(storedToken);
 
-        return buildAuthResponse(user);
+        return buildAuthResponse(user, false);
     }
 
     @Override
     @Transactional
     public void logout(String rawRefreshToken) {
         String tokenHash = HashUtil.sha256(rawRefreshToken);
-        refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -> {
-            token.setRevokedAt(OffsetDateTime.now());
-            refreshTokenRepository.save(token);
-        });
+        // Thu hồi qua SessionService để access token của phiên này cũng mất hiệu lực ngay (ADMIN/STAFF)
+        refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(sessionService::revoke);
     }
 
     @Override
@@ -171,23 +177,27 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException("Không tìm thấy người dùng", HttpStatus.NOT_FOUND));
 
-        List<RefreshToken> activeTokens = refreshTokenRepository.findAllByUserAndRevokedAtIsNull(user);
-        OffsetDateTime now = OffsetDateTime.now();
-        activeTokens.forEach(token -> token.setRevokedAt(now));
-        refreshTokenRepository.saveAll(activeTokens);
+        sessionService.revokeAll(user, null);
     }
 
     @Override
     public void forgotPassword(ForgotPasswordRequest request) {
-        // Khong tiet lo email co ton tai hay khong de tranh do tham do (user enumeration).
-        userRepository.findByEmailAndDeletedAtIsNull(request.getEmail())
-                .ifPresent(user -> otpService.generateAndSend(user.getEmail(), OtpPurpose.RESET_PASSWORD));
+        userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(request.getEmail())
+                .ifPresent(user -> {
+                    try {
+                        otpService.generateAndSend(user.getEmail(), OtpPurpose.RESET_PASSWORD);
+                    } catch (AppException ex) {
+                        if (ex.getStatus() != HttpStatus.TOO_MANY_REQUESTS) {
+                            throw ex;
+                        }
+                    }
+                });
     }
 
     @Override
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
-        User user = userRepository.findByEmailAndDeletedAtIsNull(request.getEmail())
+        User user = userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(request.getEmail())
                 .orElseThrow(() -> new AppException("Yêu cầu không hợp lệ", HttpStatus.BAD_REQUEST));
 
         otpService.verify(request.getEmail(), OtpPurpose.RESET_PASSWORD, request.getOtp());
@@ -197,10 +207,11 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
 
         logoutAll(user.getId());
+        userDetailsService.evictUser(user.getId());
     }
 
     private User findActivatableUserByEmail(String email) {
-        User user = userRepository.findByEmailAndDeletedAtIsNull(email)
+        User user = userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(email)
                 .orElseThrow(() -> new AppException("Không tìm thấy tài khoản với email này", HttpStatus.NOT_FOUND));
 
         if (user.getStatus() != UserStatus.PENDING) {
@@ -209,16 +220,35 @@ public class AuthServiceImpl implements AuthService {
         return user;
     }
 
-    private AuthResponse buildAuthResponse(User user) {
-        String accessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getEmail(), user.getRole().name(), user.getFullName());
+    /**
+     * Phát cặp token mới cho 1 phiên. Trước khi tạo, áp chính sách số phiên theo vai trò
+     * (CUSTOMER 5 / STAFF 2 / ADMIN 1): phiên cũ nhất bị đá nếu đã đầy.
+     *
+     * @param newLogin true khi đăng nhập/xác thực mới; false khi chỉ xoay vòng refresh token
+     */
+    private AuthResponse buildAuthResponse(User user, boolean newLogin) {
+        ClientInfo client = ClientInfo.current();
+        List<RefreshToken> displaced = sessionService.enforceSessionLimit(user);
+
         String rawRefreshToken = OtpGenerator.generateOpaqueToken();
 
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
                 .tokenHash(HashUtil.sha256(rawRefreshToken))
                 .expiresAt(OffsetDateTime.now().plus(Duration.ofMillis(refreshTokenExpirationMs)))
+                .ipAddress(client.ipAddress())
+                .userAgent(client.userAgent())
+                .lastUsedAt(OffsetDateTime.now())
                 .build();
         refreshTokenRepository.save(refreshToken);
+
+        // sid = id phiên (refresh token) -> cho phép đá phiên ngay lập tức
+        String accessToken = jwtTokenProvider.generateAccessToken(
+                user.getId(), user.getEmail(), user.getRole().name(), user.getFullName(), refreshToken.getId());
+
+        if (newLogin && user.getRole() == UserRole.ADMIN) {
+            sessionService.alertAdminLogin(user, client, !displaced.isEmpty());
+        }
 
         return AuthResponse.builder()
                 .accessToken(accessToken)

@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
   Heart,
   ShoppingCart,
@@ -16,21 +16,37 @@ import { ReviewList } from '../../components/review';
 import { Skeleton } from '../../components/common';
 import { productService } from '../../services/productService.js';
 import { reviewService } from '../../services/reviewService.js';
-import { useStore } from '../../context/StoreContext.jsx';
+import { useCatalog, useCart, useWishlist, useUI } from '@/context';
 import { formatCurrency } from '../../utils/formatters.js';
 import { useRequireLogin } from '../../hooks/useRequireLogin.js';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
-  const { showToast, addToCart, isInWishlist, toggleWishlist, openModal } = useStore();
+  const location = useLocation();
+  const { products } = useCatalog();
+  const { addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
+  const { showToast, openModal } = useUI();
   const requireLogin = useRequireLogin();
   const navigate = useNavigate();
 
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const initialProduct = useMemo(() => {
+    const cachedDetail = productService.peekProductById?.(id);
+    if (cachedDetail) return cachedDetail;
+
+    if (location.state?.product && String(location.state.product.id) === String(id)) {
+      return location.state.product;
+    }
+    return products?.find((p) => String(p.id) === String(id)) || null;
+  }, [location.state, products, id]);
+
+  const [product, setProduct] = useState(initialProduct);
+  const [loading, setLoading] = useState(!initialProduct);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
 
-  const [selectedVariantId, setSelectedVariantId] = useState(null);
+  const [selectedVariantId, setSelectedVariantId] = useState(
+    initialProduct?.variants?.[0]?.id || null
+  );
   const [quantity, setQuantity] = useState(1);
 
   const [reviews, setReviews] = useState([]);
@@ -40,30 +56,63 @@ export default function ProductDetailPage() {
   const [relatedProducts, setRelatedProducts] = useState([]);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [id]);
+
+  useEffect(() => {
+    if (initialProduct) {
+      setProduct(initialProduct);
+      setLoading(false);
+      if (initialProduct.variants && initialProduct.variants.length > 0) {
+        setSelectedVariantId(initialProduct.variants[0].id);
+      }
+    } else {
+      setLoading(true);
+    }
+  }, [id, initialProduct]);
+
+  useEffect(() => {
     let isMounted = true;
-    setLoading(true);
+
+    const targetCatId = initialProduct?.categoryId || initialProduct?.category?.id;
+    if (products && products.length > 0 && targetCatId) {
+      const rel = products
+        .filter(
+          (p) =>
+            (p.categoryId === targetCatId || p.category?.id === targetCatId) &&
+            String(p.id) !== String(id)
+        )
+        .slice(0, 4);
+      if (rel.length > 0) {
+        setRelatedProducts(rel);
+      }
+    }
 
     productService
       .getProductById(id)
       .then((data) => {
         if (!isMounted) return;
-        setProduct(data);
+        setProduct((prev) => ({ ...(prev || {}), ...data }));
         if (data.variants && data.variants.length > 0) {
-          setSelectedVariantId(data.variants[0].id);
+          setSelectedVariantId((prevId) =>
+            data.variants.some((v) => v.id === prevId) ? prevId : data.variants[0].id
+          );
         }
         setLoading(false);
 
-        productService
-          .getProducts({
-            categoryId: data.categoryId,
-            limit: 4,
-          })
-          .then((res) => {
-            if (isMounted) {
-              setRelatedProducts(res.items.filter((p) => p.id !== data.id));
-            }
-          })
-          .catch(() => {});
+        if (data.categoryId && (!products || products.length === 0)) {
+          productService
+            .getProducts({
+              categoryId: data.categoryId,
+              limit: 4,
+            })
+            .then((res) => {
+              if (isMounted) {
+                setRelatedProducts(res.items.filter((p) => p.id !== data.id));
+              }
+            })
+            .catch(() => {});
+        }
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -87,7 +136,7 @@ export default function ProductDetailPage() {
     return () => {
       isMounted = false;
     };
-  }, [id, showToast]);
+  }, [id, initialProduct, products, showToast]);
 
   const currentVariant = useMemo(() => {
     if (!product || !product.variants) return null;
@@ -120,12 +169,64 @@ export default function ProductDetailPage() {
 
   const isWishlisted = product ? isInWishlist(product.id) : false;
 
+  const syncSourceRef = useRef(null);
+
   const images = useMemo(() => {
-    if (!product?.images || product.images.length === 0) {
+    const list = [];
+    const seen = new Set();
+    const addImg = (url) => {
+      if (!url) return;
+      const clean = String(url).trim();
+      const key = clean.split('?')[0];
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(clean);
+      }
+    };
+
+    if (product?.primaryImageUrl) {
+      addImg(product.primaryImageUrl);
+    }
+    if (product?.images && product.images.length > 0) {
+      product.images.forEach((img) => addImg(img.imageUrl || img));
+    }
+    if (product?.variants && product.variants.length > 0) {
+      product.variants.forEach((v) => addImg(v.imageUrl));
+    }
+
+    if (list.length === 0) {
       return ['https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600'];
     }
-    return product.images.map((img) => img.imageUrl || img);
+    return list;
   }, [product]);
+
+  useEffect(() => {
+    if (!product || !selectedVariantId) return;
+    if (syncSourceRef.current === 'image') {
+      syncSourceRef.current = null;
+      return;
+    }
+    const variant = product.variants?.find((v) => v.id === selectedVariantId);
+    if (!variant?.imageUrl) return;
+
+    const vKey = variant.imageUrl.split('?')[0];
+    const matchIdx = images.findIndex((img) => (typeof img === 'string' ? img : img.imageUrl || '').split('?')[0] === vKey);
+    if (matchIdx !== -1 && matchIdx !== activeImageIdx) {
+      syncSourceRef.current = 'variant';
+      setActiveImageIdx(matchIdx);
+    }
+  }, [selectedVariantId, product, images, activeImageIdx]);
+
+  const handleImageSelect = (idx, url) => {
+    setActiveImageIdx(idx);
+    if (!url || !product?.variants) return;
+    const cleanUrl = url.split('?')[0];
+    const matched = product.variants.find((v) => v.imageUrl && v.imageUrl.split('?')[0] === cleanUrl);
+    if (matched && matched.id !== selectedVariantId) {
+      syncSourceRef.current = 'image';
+      setSelectedVariantId(matched.id);
+    }
+  };
 
   const handleAddToCart = () => {
     if (!product) return;
@@ -144,17 +245,21 @@ export default function ProductDetailPage() {
   const handleBuyNow = () => {
     if (!product) return;
     if (!requireLogin('Vui lòng đăng nhập để tiến hành đặt hàng')) return;
-    addToCart(
-      {
-        ...product,
-        selectedVariant: currentVariant,
-        variantId: currentVariant?.id,
-        price: currentPrice,
-        originalPrice,
+    navigate('/checkout', {
+      state: {
+        buyNowItem: {
+          product,
+          productId: product.id,
+          variantId: currentVariant?.id,
+          name: product.name,
+          variant: `${currentVariant?.size || 'Tiêu chuẩn'} - ${currentVariant?.color || 'Mặc định'}`,
+          price: currentPrice,
+          originalPrice,
+          quantity,
+          imageUrl: currentVariant?.imageUrl || product.imageUrl || (product.images && product.images[0]?.imageUrl) || '',
+        },
       },
-      quantity
-    );
-    navigate('/checkout');
+    });
   };
 
   if (loading) {
@@ -214,6 +319,7 @@ export default function ProductDetailPage() {
             images={images}
             activeImageIdx={activeImageIdx}
             setActiveImageIdx={setActiveImageIdx}
+            onImageSelect={handleImageSelect}
             productName={product.name}
             originalPrice={originalPrice}
             savedAmount={savedAmount}
@@ -343,7 +449,7 @@ export default function ProductDetailPage() {
               onClick={() => {
                 if (requireLogin('Vui lòng đăng nhập để lưu sản phẩm yêu thích')) toggleWishlist(product.id);
               }}
-              className={`w-11 h-11 rounded-md border flex items-center justify-center transition shrink-0 ${
+              className={`group/heart w-11 h-11 rounded-md border flex items-center justify-center transition-all duration-200 shrink-0 hover:scale-105 active:scale-95 cursor-pointer ${
                 isWishlisted
                   ? 'border-danger/30 bg-danger-soft text-danger'
                   : 'border-line bg-surface text-ink-muted hover:border-danger hover:text-danger'
@@ -351,7 +457,7 @@ export default function ProductDetailPage() {
               title={isWishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
             >
               <Heart
-                className={`w-4 h-4 ${isWishlisted ? 'fill-danger text-danger' : ''}`}
+                className={`w-4 h-4 transition-all duration-200 group-hover/heart:scale-125 ${isWishlisted ? 'fill-danger text-danger scale-105' : ''}`}
               />
             </button>
           </div>

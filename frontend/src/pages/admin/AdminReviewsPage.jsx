@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Star,
@@ -15,11 +15,9 @@ import {
   Check,
   Trash2,
 } from 'lucide-react';
-import { useStore } from '../../context/StoreContext';
+import { useCatalog, useUI } from '@/context';
 import AdminLayout from '../../layouts/AdminLayout';
 import { reviewService } from '../../services/reviewService.js';
-
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 
 export default function AdminReviewsPage() {
   const {
@@ -28,11 +26,10 @@ export default function AdminReviewsPage() {
     updateReviewStatus: contextUpdateReviewStatus,
     replyToReview: contextReplyToReview,
     removeReviewReply: contextRemoveReviewReply,
-    openModal,
-    showToast,
-  } = useStore();
+  } = useCatalog();
+  const { openModal, showToast } = useUI();
 
-  const [reviews, setReviews] = useState(USE_MOCK ? contextReviews : []);
+  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -40,7 +37,7 @@ export default function AdminReviewsPage() {
   const [replyDrafts, setReplyDrafts] = useState({});
   const [editingReplyId, setEditingReplyId] = useState(null);
 
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
     setLoading(true);
     try {
       const res = await reviewService.getAllReviews();
@@ -48,17 +45,15 @@ export default function AdminReviewsPage() {
       setReviews(list);
       setContextReviews?.(list);
     } catch {
-      if (USE_MOCK && contextReviews.length > 0) {
-        setReviews(contextReviews);
-      }
+      setReviews([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchReviews();
-  }, []);
+  }, [fetchReviews]);
 
   const counts = {
     ALL: reviews.length,
@@ -180,10 +175,6 @@ export default function AdminReviewsPage() {
               <Star className="w-6 h-6 text-amber-500 fill-amber-500" />
               <span>Quản Lý Đánh Giá &amp; Phản Hồi Khách Hàng</span>
             </h1>
-            <p className="text-[13px] text-ink-muted mt-0.5">
-              Kiểm duyệt đánh giá, gửi tin nhắn phản hồi của Quản trị viên và tự động duyệt sang trạng thái{' '}
-              <strong className="text-emerald-600 dark:text-emerald-400">APPROVED</strong>
-            </p>
           </div>
 
           <button
@@ -252,8 +243,11 @@ export default function AdminReviewsPage() {
         {/* Reviews List */}
         <div className="space-y-4">
           {loading ? (
-            <div className="bg-surface rounded-lg border border-line p-10 text-center text-ink-muted shadow-xs">
-              Đang tải danh sách đánh giá...
+            <div className="bg-surface rounded-lg border border-line p-12 text-center text-ink-muted shadow-xs">
+              <div className="inline-flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+                <span>Đang tải danh sách đánh giá...</span>
+              </div>
             </div>
           ) : filtered.length === 0 ? (
             <div className="bg-surface rounded-lg border border-line p-10 text-center text-ink-muted shadow-xs">

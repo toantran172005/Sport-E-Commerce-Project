@@ -1,5 +1,6 @@
 package com.sportecommerce.service.impl;
 
+import com.sportecommerce.cache.ProductCacheEvictor;
 import com.sportecommerce.common.ApiResponse;
 import com.sportecommerce.dto.request.OrderItemRequest;
 import com.sportecommerce.dto.request.PlaceOrderRequest;
@@ -18,7 +19,9 @@ import com.sportecommerce.service.OrderService;
 import com.sportecommerce.service.ShipmentService;
 import com.sportecommerce.util.MapperUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
@@ -45,6 +49,8 @@ public class OrderServiceImpl implements OrderService {
     private final ShippingIntegrationService shippingIntegrationService;
     private final CouponService couponService;
     private final ProductRepository productRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final ProductCacheEvictor productCacheEvictor;
 
     @Override
     @Transactional
@@ -69,19 +75,22 @@ public class OrderServiceImpl implements OrderService {
         String snapshot = address
                 .getRecipientName() + " - "
                 + address.getPhoneNumber() + " - "
-                + address.getAddressLine() + ", "
-                + address.getWard() + ", "
-                + address.getDistrict() + ", "
-                + address.getCity();
+                + address.fullAddress();
         order.setShippingAddressSnapshot(snapshot);
 
         List<OrderItem> orderItems = new ArrayList<>();
         double subTotal = 0.0;
 
-        // Đặt hàng thông qua giỏ hàng
         if (request.getCartItemIds() != null && !request.getCartItemIds().isEmpty()) {
             List<CartItem> cartItems = cartItemRepository
                     .findAllById(request.getCartItemIds());
+
+            if (cartItems.isEmpty()) {
+                throw new BadRequestException("Không tìm thấy sản phẩm hợp lệ trong giỏ hàng!");
+            }
+            if (cartItems.size() != request.getCartItemIds().size()) {
+                throw new BadRequestException("Một số sản phẩm trong giỏ hàng không còn tồn tại!");
+            }
 
             for (CartItem cartItem : cartItems) {
 
@@ -89,7 +98,9 @@ public class OrderServiceImpl implements OrderService {
                     throw new BadRequestException("Sản phẩm trong giỏ không hợp lệ!");
                 }
 
-                ProductVariant variant = cartItem.getVariant();
+                ProductVariant variant = variantRepository
+                        .findByIdWithLock(cartItem.getVariant().getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Variant không tồn tại!"));
 
                 String prodName = variant.getProduct() != null ? variant.getProduct().getName() : variant.getSku();
                 if (variant.getStock() < cartItem.getQuantity()) {
@@ -110,8 +121,10 @@ public class OrderServiceImpl implements OrderService {
                     actualPrice = variant.getSalePrice();
                 }
 
-                variant.setStock(variant.getStock() - cartItem.getQuantity());
-                variantRepository.save(variant);
+                // Trừ kho nguyên tử (UPDATE ... WHERE stock >= qty): tránh bán lố khi nhiều người mua cùng lúc
+                if (variantRepository.decreaseStockIfEnough(variant.getId(), cartItem.getQuantity()) == 0) {
+                    throw new BadRequestException("Sản phẩm '" + prodName + "' vừa hết hàng hoặc không đủ số lượng, vui lòng thử lại!");
+                }
 
                 OrderItem orderItem = new OrderItem();
                 orderItem.setOrder(order);
@@ -128,12 +141,11 @@ public class OrderServiceImpl implements OrderService {
             }
 
             cartItemRepository.deleteAll(cartItems);
-            // Đặt hàng bằng nút "Mua ngay"
         } else if (request.getItems() != null) {
             OrderItemRequest itemRequest = request.getItems();
 
             ProductVariant variant = variantRepository
-                    .findById(itemRequest.getVariantId())
+                    .findByIdWithLock(itemRequest.getVariantId())
                     .orElseThrow(() -> new ResourceNotFoundException("Variant không tồn tại!"));
 
             String prodName = variant.getProduct() != null ? variant.getProduct().getName() : variant.getSku();
@@ -155,8 +167,10 @@ public class OrderServiceImpl implements OrderService {
                 actualPrice = variant.getSalePrice();
             }
 
-            variant.setStock(variant.getStock() - itemRequest.getQuantity());
-            variantRepository.save(variant);
+            // Trừ kho nguyên tử (UPDATE ... WHERE stock >= qty): tránh bán lố khi nhiều người mua cùng lúc
+            if (variantRepository.decreaseStockIfEnough(variant.getId(), itemRequest.getQuantity()) == 0) {
+                throw new BadRequestException("Sản phẩm '" + prodName + "' vừa hết hàng hoặc không đủ số lượng, vui lòng thử lại!");
+            }
 
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(order);
@@ -174,14 +188,12 @@ public class OrderServiceImpl implements OrderService {
             throw new BadRequestException("Đơn hàng không có sản phẩm nào để thanh toán!");
         }
 
-        // PAYMENT
         Payment payment = new Payment();
         payment.setMethod(request.getPaymentMethod());
         payment.setOrder(order);
 
         order.setPayment(payment);
 
-        // ORDER STATUS HISTORY
         OrderStatusHistory orderStatusHistory = new OrderStatusHistory();
         orderStatusHistory.setNote(request.getNote());
         orderStatusHistory.setStatus(OrderStatus.PENDING);
@@ -190,13 +202,11 @@ public class OrderServiceImpl implements OrderService {
 
         order.getOrderStatusHistories().add(orderStatusHistory);
 
-        // SHIPMENT
         Shipment shipment = shipmentService
                 .createShipmentForOrder(order, address, subTotal, request.getShippingProviderCode());
 
         order.setShipment(shipment);
 
-        // COUPON
         double discountAmount = 0.0;
         Coupon coupon = null;
 
@@ -233,6 +243,9 @@ public class OrderServiceImpl implements OrderService {
 
         eventPublisher.publishEvent(new OrderPlacedEvent(completedOrder.getId(), completedOrder.getOrderCode(), userId));
 
+        // Tồn kho vừa đổi: xóa cache sản phẩm để trang sản phẩm/admin thấy số mới ngay
+        productCacheEvictor.evictAfterCommit();
+
         return ApiResponse.success("Đặt hàng thành công", mapperUtil.mapOrderToPlaceOrderResponse(completedOrder));
     }
 
@@ -240,6 +253,10 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public void confirmOrder(Long orderId) {
         Order order = getOrderById(orderId);
+        // Chỉ xác nhận đơn đang chờ. Tránh "hồi sinh" đơn đã hủy khi webhook thanh toán về muộn.
+        if (order.getStatus() != OrderStatus.PENDING) {
+            return;
+        }
         order.setStatus(OrderStatus.CONFIRMED);
         order.setConfirmedAt(Instant.now());
 
@@ -257,9 +274,14 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public Order getOrderById(Long orderId) {
-        return orderRepository.findById(orderId)
+        Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với ID: " + orderId));
+        if (order.getOrderItems() != null && !order.getOrderItems().isEmpty()) {
+            orderItemRepository.findByOrderInWithVariant(java.util.Collections.singletonList(order));
+        }
+        return order;
     }
+    @Transactional
     public ApiResponse<?> updateOrderStatus(Long userId, UpdateOrderStatusRequest request) {
 
         Long orderId = request.getOrderId();
@@ -270,10 +292,17 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findUserById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã nhân viên: " + userId));
 
-        Order order = orderRepository.findById(orderId)
+        // Khóa ghi dòng đơn hàng: hai thao tác đồng thời (khách hủy + nhân viên xử lý) phải xếp hàng,
+        // thao tác sau sẽ thấy trạng thái mới nên không hoàn kho / hoàn mã 2 lần.
+        Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng mã: " + orderId));
 
         OrderStatus currentStatus = order.getStatus();
+
+        if (currentStatus.equals(newStatus)) {
+            return ApiResponse.success("Đơn hàng hiện đã ở trạng thái " + newStatus,
+                    mapperUtil.mapOrderToOrderDetailResponse(order));
+        }
 
         if (user.getRole().equals(UserRole.CUSTOMER)) {
             if (!(newStatus.equals(OrderStatus.CANCELED)
@@ -284,9 +313,15 @@ public class OrderServiceImpl implements OrderService {
         }
 
         if (currentStatus.equals(OrderStatus.PENDING) && newStatus.equals(OrderStatus.CONFIRMED)) {
+            // Đơn thanh toán online chỉ được tiếp nhận SAU KHI khách đã thanh toán (VNPay ghi nhận PAID) trong hạn chờ.
+            // Đơn COD thì nhân viên tiếp nhận ngay.
             Payment payment = order.getPayment();
+            if (payment == null) {
+                throw new BadRequestException("Đơn hàng chưa có thông tin thanh toán, chưa thể tiếp nhận!");
+            }
             if (!payment.getMethod().equals(PaymentMethod.COD) && !payment.getStatus().equals(PaymentStatus.PAID)) {
-                throw new BadRequestException("Vui lòng thanh toán đơn hàng trước khi cập nhật!");
+                throw new BadRequestException(
+                        "Đơn hàng đang chờ khách thanh toán qua VNPay, chưa thể tiếp nhận hay đi đơn cho tới khi khách thanh toán!");
             }
 
             order.setStatus(OrderStatus.CONFIRMED);
@@ -303,10 +338,22 @@ public class OrderServiceImpl implements OrderService {
             orderRepository.save(order);
 
         } else if (currentStatus.equals(OrderStatus.CONFIRMED) && newStatus.equals(OrderStatus.PROCESSING)) {
-            String trackingNumber = shippingIntegrationService.createShippingOrder(order);
+            String trackingNumber = null;
+            try {
+                trackingNumber = shippingIntegrationService.createShippingOrder(order);
+            } catch (Exception e) {
+                log.warn("Không thể tạo đơn hàng tự động qua hãng vận chuyển ({}) cho đơn {}: {}. Tiếp tục chuyển trạng thái đóng gói đơn hàng.",
+                        order.getShipment() != null && order.getShipment().getProvider() != null ? order.getShipment().getProvider().getCode() : "UNKNOWN",
+                        order.getOrderCode(), e.getMessage());
+                String provCode = order.getShipment() != null && order.getShipment().getProvider() != null 
+                        ? order.getShipment().getProvider().getCode().toUpperCase() : "SHIP";
+                trackingNumber = "PENDING_" + provCode + "_" + order.getOrderCode();
+            }
 
             Shipment shipment = order.getShipment();
-            shipment.setTrackingNumber(trackingNumber);
+            if (shipment != null) {
+                shipment.setTrackingNumber(trackingNumber);
+            }
 
             order.setStatus(OrderStatus.PROCESSING);
 
@@ -353,10 +400,7 @@ public class OrderServiceImpl implements OrderService {
             if (order.getOrderItems() != null) {
                 for (OrderItem item : order.getOrderItems()) {
                     if (item.getVariant() != null && item.getVariant().getProduct() != null) {
-                        Product product = item.getVariant().getProduct();
-                        int currentSold = product.getSoldCount() != null ? product.getSoldCount() : 0;
-                        product.setSoldCount(currentSold + item.getQuantity());
-                        productRepository.save(product);
+                        productRepository.increaseSoldCount(item.getVariant().getProduct().getId(), item.getQuantity());
                     }
                 }
             }
@@ -377,52 +421,7 @@ public class OrderServiceImpl implements OrderService {
                 currentStatus.equals(OrderStatus.CONFIRMED) ||
                 currentStatus.equals(OrderStatus.PROCESSING)) &&
                 newStatus.equals(OrderStatus.CANCELED)) {
-            List<OrderItem> orderItems = order.getOrderItems();
-
-            if (orderItems != null) {
-                for (OrderItem orderItem : orderItems) {
-                    ProductVariant variant = orderItem.getVariant();
-                    if (variant != null) {
-                        variant.setStock(variant.getStock() + orderItem.getQuantity());
-                        variantRepository.save(variant);
-                    }
-                }
-            }
-
-            Coupon coupon = order.getCoupon();
-            if (coupon != null) {
-                coupon.setUsedCount(Math.max(0, coupon.getUsedCount() - 1));
-                couponRepository.save(coupon);
-                couponUsageRepository.deleteByOrder_Id(order.getId());
-            }
-
-            Payment payment = order.getPayment();
-            if (payment != null) {
-                if (PaymentStatus.PAID.equals(payment.getStatus())) {
-                    payment.setStatus(PaymentStatus.REFUND);
-                } else {
-                    payment.setStatus(PaymentStatus.CANCELLED);
-                }
-            }
-
-            Shipment shipment = order.getShipment();
-            if (shipment != null) {
-                shipment.setStatus(ShipmentStatus.CANCELLED);
-            }
-
-            order.setStatus(OrderStatus.CANCELED);
-            order.setCanceledAt(Instant.now());
-            order.setCancelReason(cancelledReason != null && !cancelledReason.isBlank() ? cancelledReason : note);
-
-            OrderStatusHistory orderStatusHistory = OrderStatusHistory.builder()
-                    .status(OrderStatus.CANCELED)
-                    .changedBy(user)
-                    .order(order)
-                    .note(cancelledReason)
-                    .build();
-
-            order.getOrderStatusHistories().add(orderStatusHistory);
-            orderRepository.save(order);
+            applyCancellation(order, user, cancelledReason, note);
 
         } else if (currentStatus.equals(OrderStatus.DELIVERED)
                 && newStatus.equals(OrderStatus.RETURNED)) {
@@ -440,13 +439,10 @@ public class OrderServiceImpl implements OrderService {
 
             for (OrderItem orderItem : orderItems) {
                 ProductVariant variant = orderItem.getVariant();
-                variant.setStock(variant.getStock() + orderItem.getQuantity());
-                
+                variantRepository.increaseStock(variant.getId(), orderItem.getQuantity());
+
                 if (variant.getProduct() != null) {
-                    Product product = variant.getProduct();
-                    int currentSold = product.getSoldCount() != null ? product.getSoldCount() : 0;
-                    product.setSoldCount(Math.max(0, currentSold - orderItem.getQuantity()));
-                    productRepository.save(product);
+                    productRepository.decreaseSoldCount(variant.getProduct().getId(), orderItem.getQuantity());
                 }
             }
 
@@ -471,13 +467,112 @@ public class OrderServiceImpl implements OrderService {
             throw new BadRequestException("Không thể chuyển trạng thái đơn hàng từ " + currentStatus + " sang " + newStatus);
         }
 
+        // Hủy / hoàn trả / giao thành công làm đổi tồn kho hoặc số đã bán
+        productCacheEvictor.evictAfterCommit();
+
         eventPublisher.publishEvent(new OrderStatusChangedEvent(
                 order.getId(), order.getOrderCode(), order.getUser().getId(), currentStatus, newStatus));
 
         return ApiResponse.success("Cập nhật trạng thái thành công!",
-                mapperUtil.mapOrderToPlaceOrderResponse(order));
+                mapperUtil.mapOrderToOrderDetailResponse(order));
     }
 
+
+    /**
+     * Hủy đơn: trả kho, trả lượt mã giảm giá, cập nhật thanh toán/vận chuyển, ghi lịch sử.
+     * Dùng chung cho hủy thủ công và job tự hủy đơn quá hạn thanh toán.
+     * Phải gọi trong transaction, khi đã khóa dòng đơn (findByIdForUpdate).
+     */
+    private void applyCancellation(Order order, User actor, String cancelledReason, String note) {
+        List<OrderItem> orderItems = order.getOrderItems();
+        if (orderItems != null) {
+            for (OrderItem orderItem : orderItems) {
+                ProductVariant variant = orderItem.getVariant();
+                if (variant != null) {
+                    variantRepository.increaseStock(variant.getId(), orderItem.getQuantity());
+                }
+            }
+        }
+
+        Coupon coupon = order.getCoupon();
+        if (coupon != null) {
+            couponRepository.decreaseUsedCount(coupon.getId());
+            couponUsageRepository.deleteByOrder_Id(order.getId());
+        }
+
+        Payment payment = order.getPayment();
+        if (payment != null) {
+            if (PaymentStatus.PAID.equals(payment.getStatus())) {
+                // Đã thu tiền -> cần hoàn tiền (hiện trong danh sách "chờ hoàn tiền" của nhân viên)
+                payment.setStatus(PaymentStatus.REFUND);
+            } else {
+                payment.setStatus(PaymentStatus.CANCELLED);
+            }
+        }
+
+        Shipment shipment = order.getShipment();
+        if (shipment != null) {
+            // Đơn đã tạo vận đơn bên hãng (PROCESSING) thì phải hủy cả bên hãng (best-effort, không làm hỏng giao dịch)
+            if (order.getStatus() == OrderStatus.PROCESSING) {
+                shippingIntegrationService.cancelShippingOrder(shipment);
+            }
+            shipment.setStatus(ShipmentStatus.CANCELLED);
+        }
+
+        order.setStatus(OrderStatus.CANCELED);
+        order.setCanceledAt(Instant.now());
+        order.setCancelReason(cancelledReason != null && !cancelledReason.isBlank() ? cancelledReason : note);
+
+        OrderStatusHistory orderStatusHistory = OrderStatusHistory.builder()
+                .status(OrderStatus.CANCELED)
+                .changedBy(actor)
+                .order(order)
+                .note(cancelledReason)
+                .build();
+
+        order.getOrderStatusHistories().add(orderStatusHistory);
+        orderRepository.save(order);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findExpiredUnpaidOrderIds(Instant cutoff, int limit) {
+        return orderRepository.findExpiredUnpaidOrders(
+                        OrderStatus.PENDING,
+                        PaymentMethod.COD,
+                        List.of(PaymentStatus.PENDING, PaymentStatus.FAILED),
+                        cutoff,
+                        PageRequest.of(0, Math.max(1, limit)))
+                .stream()
+                .map(Order::getId)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public boolean expireOrderIfUnpaid(Long orderId, Instant cutoff) {
+        Order order = orderRepository.findByIdForUpdate(orderId).orElse(null);
+        if (order == null || order.getStatus() != OrderStatus.PENDING) {
+            return false;
+        }
+        Payment payment = order.getPayment();
+        // Đơn chưa có bản ghi thanh toán (khách bỏ giữa chừng) cũng bị hủy khi quá hạn để trả lại kho
+        if (payment != null && (payment.getMethod() == PaymentMethod.COD
+                || (payment.getStatus() != PaymentStatus.PENDING && payment.getStatus() != PaymentStatus.FAILED))) {
+            return false;
+        }
+        if (order.getCreatedAt() != null && !order.getCreatedAt().isBefore(cutoff)) {
+            return false;
+        }
+
+        String reason = "Tự động hủy do quá hạn thanh toán";
+        applyCancellation(order, order.getUser(), reason, reason);
+        productCacheEvictor.evictAfterCommit();
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(
+                order.getId(), order.getOrderCode(), order.getUser().getId(),
+                OrderStatus.PENDING, OrderStatus.CANCELED));
+        return true;
+    }
 
     @Override
     @Transactional
@@ -489,5 +584,44 @@ public class OrderServiceImpl implements OrderService {
                 .note(reason)
                 .build();
         return updateOrderStatus(userId, request);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ApiResponse<List<com.sportecommerce.dto.response.OrderDetailResponse>> getAllOrders() {
+        List<Order> orders = orderRepository.findAllWithDetails();
+        java.util.Map<Long, List<OrderItem>> itemsByOrderId = new java.util.HashMap<>();
+        if (!orders.isEmpty()) {
+            List<OrderItem> allItems = orderItemRepository.findByOrderInWithVariant(orders);
+            itemsByOrderId = allItems.stream()
+                    .filter(oi -> oi.getOrder() != null && oi.getOrder().getId() != null)
+                    .collect(java.util.stream.Collectors.groupingBy(oi -> oi.getOrder().getId()));
+        }
+        final java.util.Map<Long, List<OrderItem>> finalItemsMap = itemsByOrderId;
+        List<com.sportecommerce.dto.response.OrderDetailResponse> payload = orders.stream()
+                .map(o -> mapperUtil.mapOrderToOrderDetailResponse(o, finalItemsMap.getOrDefault(o.getId(), java.util.Collections.emptyList())))
+                .collect(java.util.stream.Collectors.toList());
+        return ApiResponse.success("Lấy danh sách đơn hàng thành công", payload);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ApiResponse<List<com.sportecommerce.dto.response.OrderDetailResponse>> getMyOrders(Long userId) {
+        if (userId == null) {
+            throw new BadRequestException("User ID không được để trống!");
+        }
+        List<Order> orders = orderRepository.findMyOrdersWithDetails(userId);
+        java.util.Map<Long, List<OrderItem>> itemsByOrderId = new java.util.HashMap<>();
+        if (!orders.isEmpty()) {
+            List<OrderItem> allItems = orderItemRepository.findByOrderInWithVariant(orders);
+            itemsByOrderId = allItems.stream()
+                    .filter(oi -> oi.getOrder() != null && oi.getOrder().getId() != null)
+                    .collect(java.util.stream.Collectors.groupingBy(oi -> oi.getOrder().getId()));
+        }
+        final java.util.Map<Long, List<OrderItem>> finalItemsMap = itemsByOrderId;
+        List<com.sportecommerce.dto.response.OrderDetailResponse> payload = orders.stream()
+                .map(o -> mapperUtil.mapOrderToOrderDetailResponse(o, finalItemsMap.getOrDefault(o.getId(), java.util.Collections.emptyList())))
+                .collect(java.util.stream.Collectors.toList());
+        return ApiResponse.success("Lấy danh sách đơn hàng thành công", payload);
     }
 }

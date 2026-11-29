@@ -111,7 +111,7 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public CartResponse getCart(Long userId) {
         Cart cart = getOrCreateCartEntity(userId);
         return buildCartResponse(cart);

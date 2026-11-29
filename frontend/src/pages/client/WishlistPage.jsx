@@ -2,63 +2,59 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { ProductCard } from "../../components/product";
-import { EmptyState, Skeleton } from "../../components/common";
-import { useStore } from "../../context/StoreContext.jsx";
+import { EmptyState } from "../../components/common";
+import { useCatalog } from "../../context/CatalogContext.jsx";
+import { useWishlist } from "../../context/WishlistContext.jsx";
 import { wishlistService } from "../../services/wishlistService.js";
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
-
 export default function WishlistPage() {
-  const { products, wishlistIds } = useStore();
+  const { products } = useCatalog();
+  const { wishlistIds } = useWishlist();
   const [apiWishlistProducts, setApiWishlistProducts] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!USE_MOCK) {
-      setLoading(true);
-      wishlistService
-        .getWishlist()
-        .then((res) => {
-          if (Array.isArray(res)) {
-            // Map WishlistResponse to Product structure compatible with ProductCard
-            const mapped = res.map((item) => ({
-              id: item.productId || item.id,
-              name: item.productName || item.name,
-              slug: item.productSlug || item.slug,
-              basePrice: item.basePrice || item.price,
-              salePrice: item.salePrice,
-              images: item.imageUrl ? [{ imageUrl: item.imageUrl, isPrimary: true }] : [],
-              avgRating: item.avgRating || 5.0,
-              reviewCount: item.reviewCount || 0,
-              variants: item.defaultVariantId
-                ? [
-                    {
-                      id: item.defaultVariantId,
-                      size: item.defaultVariantSize,
-                      color: item.defaultVariantColor,
-                      price: item.defaultVariantPrice,
-                      salePrice: item.defaultVariantSalePrice,
-                      stock: item.defaultVariantStock,
-                      imageUrl: item.imageUrl,
-                    },
-                  ]
-                : [],
-            }));
-            setApiWishlistProducts(mapped);
-          }
-        })
-        .catch(() => {})
-        .finally(() => {
-          setLoading(false);
-        });
-    }
+    setLoading(true);
+    wishlistService
+      .getWishlist()
+      .then((res) => {
+        if (Array.isArray(res)) {
+          const mapped = res.map((item) => ({
+            id: item.productId || item.id,
+            name: item.productName || item.name,
+            slug: item.productSlug || item.slug,
+            basePrice: item.basePrice || item.price,
+            salePrice: item.salePrice,
+            images: item.imageUrl ? [{ imageUrl: item.imageUrl, isPrimary: true }] : [],
+            avgRating: item.avgRating || 5.0,
+            reviewCount: item.reviewCount || 0,
+            variants: item.defaultVariantId
+              ? [
+                  {
+                    id: item.defaultVariantId,
+                    size: item.defaultVariantSize,
+                    color: item.defaultVariantColor,
+                    price: item.defaultVariantPrice,
+                    salePrice: item.defaultVariantSalePrice,
+                    stock: item.defaultVariantStock,
+                    imageUrl: item.imageUrl,
+                  },
+                ]
+              : [],
+          }));
+          setApiWishlistProducts(mapped);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        setLoading(false);
+      });
   }, [wishlistIds]);
 
   const localWishlistProducts = products.filter((p) => wishlistIds.includes(p.id));
   const displayProducts = !USE_MOCK
     ? apiWishlistProducts
     : localWishlistProducts;
-
   return (
     <div className="max-w-340 w-full mx-auto px-4 md:px-6 py-6 space-y-6 text-ink">
       {/* Breadcrumb */}
@@ -85,10 +81,11 @@ export default function WishlistPage() {
 
       {/* Product Grid */}
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-72 rounded-xl" />
-          ))}
+        <div className="bg-surface rounded-xl border border-line p-12 text-center text-ink-muted shadow-xs">
+          <div className="inline-flex items-center gap-2">
+            <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+            <span>Đang tải danh sách sản phẩm yêu thích...</span>
+          </div>
         </div>
       ) : displayProducts.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">

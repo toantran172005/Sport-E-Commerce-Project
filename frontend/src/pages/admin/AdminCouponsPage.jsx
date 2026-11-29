@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Ticket,
   Plus,
@@ -10,21 +10,19 @@ import {
   Edit2,
   Trash2,
 } from 'lucide-react';
-import { useStore } from '../../context/StoreContext';
+import { useCatalog, useUI } from '@/context';
 import AdminLayout from '../../layouts/AdminLayout';
-import { formatCurrency } from '../../utils/formatters';
+import { Pagination } from '../../components/common';
+import { formatCurrency, formatDate } from '../../utils/formatters';
+
+const PAGE_SIZE = 10;
 
 export default function AdminCouponsPage() {
-  const {
-    coupons = [],
-    toggleCouponActive,
-    deleteCoupon,
-    openModal,
-    showConfirmModal,
-    showToast,
-  } = useStore();
+  const { coupons = [], toggleCouponActive, deleteCoupon, catalogLoading } = useCatalog();
+  const { openModal, showConfirmModal, showToast } = useUI();
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('ALL');
+  const [currentPage, setCurrentPage] = useState(0);
 
   const handleDeleteCoupon = (c) => {
     showConfirmModal({
@@ -32,11 +30,28 @@ export default function AdminCouponsPage() {
       message: `Bạn có chắc chắn muốn xóa mã khuyến mãi "${c.code}"? Thao tác này không thể hoàn tác.`,
       confirmText: 'Xóa vĩnh viễn',
       confirmVariant: 'danger',
-      onConfirm: () => {
-        deleteCoupon(c.id || c.code);
-        showToast(`Đã xóa mã khuyến mãi "${c.code}" thành công`);
+      onConfirm: async () => {
+        try {
+          await deleteCoupon(c.id || c.code);
+        } catch (err) {
+          showToast(err.message || 'Không thể xóa mã khuyến mãi', 'error');
+        }
       },
     });
+  };
+
+  const handleToggleCoupon = async (c) => {
+    // Voucher đã hết hạn thì không được đổi trạng thái (tạm dừng / kích hoạt)
+    const end = c.endDate ? new Date(c.endDate) : null;
+    if (end && !isNaN(end.getTime()) && new Date() > end) {
+      showToast('Mã khuyến mãi đã hết hạn, không thể thay đổi trạng thái', 'error');
+      return;
+    }
+    try {
+      await toggleCouponActive(c.id || c.code);
+    } catch (err) {
+      showToast(err.message || 'Không thể cập nhật trạng thái mã khuyến mãi', 'error');
+    }
   };
 
   const filtered = useMemo(() => {
@@ -44,7 +59,7 @@ export default function AdminCouponsPage() {
       if (filterType !== 'ALL' && c.discountType !== filterType) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
-        const codeMatch = c.code.toLowerCase().includes(q);
+        const codeMatch = (c.code || '').toLowerCase().includes(q);
         const descMatch = (c.description || c.desc || '').toLowerCase().includes(q);
         return codeMatch || descMatch;
       }
@@ -52,11 +67,21 @@ export default function AdminCouponsPage() {
     });
   }, [coupons, filterType, search]);
 
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [search, filterType]);
+
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
+  const safePage = Math.min(currentPage, totalPages - 1);
+  const paginatedCoupons = useMemo(() => {
+    const start = safePage * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, safePage]);
+
   const totalUsed = useMemo(() => {
     return coupons.reduce((sum, c) => sum + (c.usedCount || 0), 0);
   }, [coupons]);
 
-  // Strip thống kê: Đang diễn ra, Sắp diễn ra, Đã hết hạn
   const { activeCampaignsCount, upcomingCampaignsCount, expiredCampaignsCount } = useMemo(() => {
     const now = new Date();
     let active = 0;
@@ -97,10 +122,6 @@ export default function AdminCouponsPage() {
               <Ticket className="w-6 h-6 text-accent" />
               <span>Quản Lý Mã Khuyến Mãi &amp; Voucher</span>
             </h1>
-            <p className="text-[13px] text-ink-muted mt-0.5">
-              Quản trị bảng <code className="font-bold text-accent">coupons</code> &amp;{' '}
-              <code className="font-bold text-accent">coupon_usages</code>
-            </p>
           </div>
 
           <button
@@ -229,8 +250,27 @@ export default function AdminCouponsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {filtered.map((coupon) => {
+                {catalogLoading && coupons.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center text-ink-muted">
+                      <div className="inline-flex items-center gap-2">
+                        <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+                        <span>Đang tải danh sách mã khuyến mãi...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : paginatedCoupons.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center text-ink-muted">
+                      Không tìm thấy mã khuyến mãi nào phù hợp.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedCoupons.map((coupon) => {
                   const isActive = coupon.isActive !== false;
+                  const couponEnd = coupon.endDate ? new Date(coupon.endDate) : null;
+                  const isExpired =
+                    !!couponEnd && !isNaN(couponEnd.getTime()) && new Date() > couponEnd;
                   const discountDisplay =
                     coupon.discountType === 'PERCENTAGE'
                       ? `${coupon.discountValue || coupon.discount || 0}%`
@@ -274,30 +314,40 @@ export default function AdminCouponsPage() {
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
                             <Calendar className="w-3 h-3 shrink-0" />
-                            <span>Từ: {coupon.startDate || '01/01/2026'}</span>
+                            <span>Từ: {formatDate(coupon.startDate) || '01/01/2026'}</span>
                           </div>
                           <div className="flex items-center gap-1 text-[11px] text-rose-600 dark:text-rose-400">
                             <Calendar className="w-3 h-3 shrink-0" />
-                            <span>Đến: {coupon.endDate || '31/12/2026'}</span>
+                            <span>Đến: {formatDate(coupon.endDate) || '31/12/2026'}</span>
                           </div>
                         </div>
                       </td>
 
                       <td className="py-3.5 px-3 font-bold text-ink">
-                        {coupon.usedCount || 0} lượt
+                        {coupon.usedCount || 0}
+                        {coupon.usageLimit ? ` / ${coupon.usageLimit}` : ''} lượt
                       </td>
 
                       <td className="py-3.5 px-3">
                         <button
                           type="button"
-                          onClick={() => toggleCouponActive(coupon.id || coupon.code)}
-                          className={`px-2.5 py-1 rounded text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
-                            isActive
-                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                              : 'bg-surface-2 text-ink-muted border border-line'
+                          onClick={() => handleToggleCoupon(coupon)}
+                          disabled={isExpired}
+                          title={isExpired ? 'Mã đã hết hạn, không thể thay đổi trạng thái' : undefined}
+                          className={`px-2.5 py-1 rounded text-[11px] font-bold flex items-center gap-1 transition ${
+                            isExpired
+                              ? 'bg-danger-soft text-danger border border-danger/20 cursor-not-allowed'
+                              : isActive
+                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 cursor-pointer'
+                                : 'bg-surface-2 text-ink-muted border border-line cursor-pointer'
                           }`}
                         >
-                          {isActive ? (
+                          {isExpired ? (
+                            <>
+                              <XCircle className="w-3.5 h-3.5" />
+                              <span>Hết hạn</span>
+                            </>
+                          ) : isActive ? (
                             <>
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Hoạt động</span>
@@ -335,9 +385,29 @@ export default function AdminCouponsPage() {
                       </td>
                     </tr>
                   );
-                })}
+                }))}
               </tbody>
             </table>
+          </div>
+
+          {/* Thanh phân trang & Tóm tắt số lượng */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line text-[12.5px] text-ink-muted">
+            <div>
+              Hiển thị{' '}
+              <strong>
+                {filtered.length === 0 ? 0 : safePage * PAGE_SIZE + 1}
+              </strong>{' '}
+              -{' '}
+              <strong>
+                {Math.min((safePage + 1) * PAGE_SIZE, filtered.length)}
+              </strong>{' '}
+              trên tổng số <strong>{filtered.length}</strong> mã khuyến mãi
+            </div>
+            <Pagination
+              page={safePage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
           </div>
         </div>
       </div>

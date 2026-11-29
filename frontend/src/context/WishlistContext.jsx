@@ -6,7 +6,6 @@ import { useUI } from './UIContext.jsx';
 import { useAuth } from './AuthContext.jsx';
 import { wishlistService } from '../services/wishlistService.js';
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const WishlistContext = createContext(null);
 
 export function WishlistProvider({ children }) {
@@ -15,18 +14,16 @@ export function WishlistProvider({ children }) {
   const wishlistKey = useScopedKey('sport_wishlist');
   const [wishlistIds, setWishlistIds] = usePersistentState(wishlistKey, []);
 
-  // Xóa sạch key cũ nếu từng lưu [1, 3] trong localStorage
   useEffect(() => {
     try {
       localStorage.removeItem('sport_wishlist');
     } catch {
-      // ignore
+      /* ignore */
     }
   }, []);
 
-  // Khi đã đăng nhập và chạy chế độ thật: tải danh sách ID yêu thích từ server
   useEffect(() => {
-    if (USE_MOCK || !user) return;
+    if (!user) return;
     let active = true;
     wishlistService
       .getWishlistIds()
@@ -45,24 +42,23 @@ export function WishlistProvider({ children }) {
     async (productId) => {
       const numId = Number(productId);
       const exists = wishlistIds.includes(numId);
+      const nextAdded = !exists;
 
-      if (!USE_MOCK && user) {
+      setWishlistIds((prev) =>
+        nextAdded ? (prev.includes(numId) ? prev : [...prev, numId]) : prev.filter((id) => id !== numId)
+      );
+      showToast(nextAdded ? 'Đã thêm vào danh sách yêu thích' : 'Đã xóa khỏi danh sách yêu thích');
+
+      if (user) {
         try {
-          const res = await wishlistService.toggleWishlist(numId);
-          const added = res?.added !== undefined ? res.added : !exists;
-          setWishlistIds((prev) =>
-            added ? (prev.includes(numId) ? prev : [...prev, numId]) : prev.filter((id) => id !== numId)
-          );
-          showToast(added ? 'Đã thêm vào danh sách yêu thích' : 'Đã xóa khỏi danh sách yêu thích');
-          return;
+          await wishlistService.toggleWishlist(numId);
         } catch (err) {
+          setWishlistIds((prev) =>
+            exists ? (prev.includes(numId) ? prev : [...prev, numId]) : prev.filter((id) => id !== numId)
+          );
           showToast(err.message || 'Không thể cập nhật danh sách yêu thích', 'error');
-          return;
         }
       }
-
-      setWishlistIds((prev) => (exists ? prev.filter((id) => id !== numId) : [...prev, numId]));
-      showToast(exists ? 'Đã xóa khỏi danh sách yêu thích' : 'Đã thêm vào danh sách yêu thích');
     },
     [wishlistIds, setWishlistIds, showToast, user]
   );

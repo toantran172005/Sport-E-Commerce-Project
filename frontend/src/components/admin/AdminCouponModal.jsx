@@ -1,9 +1,23 @@
 import { useState, useEffect } from 'react';
 import { X, Ticket } from 'lucide-react';
-import { useStore } from '../../context/StoreContext';
+import { useUI, useCatalog } from '@/context';
+
+function toInputDate(dateVal, fallback = '2026-01-01') {
+  if (!dateVal) return fallback;
+  if (typeof dateVal === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+    return dateVal;
+  }
+  const d = new Date(dateVal);
+  if (isNaN(d.getTime())) return fallback;
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 export default function AdminCouponModal() {
-  const { activeModal, modalPayload, closeModal, addCoupon, updateCoupon, showToast } = useStore();
+  const { activeModal, modalPayload, closeModal, showToast } = useUI();
+  const { addCoupon, updateCoupon } = useCatalog();
 
   const editCoupon = modalPayload?.coupon;
 
@@ -18,18 +32,19 @@ export default function AdminCouponModal() {
   const [description, setDescription] = useState(
     'Giảm 100.000₫ cho đơn hàng thể thao từ 800.000₫'
   );
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (activeModal === 'admin_coupon_modal') {
       if (editCoupon) {
         setCode(editCoupon.code || '');
         setDiscountType(editCoupon.discountType || 'FIXED_AMOUNT');
-        setDiscountValue(editCoupon.discountValue || editCoupon.discount || 100000);
-        setMinOrderAmount(editCoupon.minOrderAmount || editCoupon.minOrder || 0);
-        setMaxDiscountAmount(editCoupon.maxDiscountAmount || 100000);
-        setStartDate(editCoupon.startDate || '2026-01-01');
-        setEndDate(editCoupon.endDate || '2026-12-31');
-        setUsageLimit(editCoupon.usageLimit || 500);
+        setDiscountValue(editCoupon.discountValue ?? editCoupon.discount ?? 100000);
+        setMinOrderAmount(editCoupon.minOrderAmount ?? editCoupon.minOrder ?? 0);
+        setMaxDiscountAmount(editCoupon.maxDiscountAmount ?? 100000);
+        setStartDate(toInputDate(editCoupon.startDate, '2026-01-01'));
+        setEndDate(toInputDate(editCoupon.endDate, '2026-12-31'));
+        setUsageLimit(editCoupon.usageLimit ?? 500);
         setDescription(editCoupon.description || editCoupon.desc || '');
       } else {
         setCode('SPORT50K');
@@ -47,42 +62,81 @@ export default function AdminCouponModal() {
 
   if (activeModal !== 'admin_coupon_modal') return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const cleanCode = code.trim().toUpperCase();
-    if (!cleanCode) return;
-
-    const couponData = {
-      id: editCoupon ? editCoupon.id : Date.now(),
-      code: cleanCode,
-      discountType,
-      discountValue: Number(discountValue),
-      discount: Number(discountValue),
-      minOrderAmount: Number(minOrderAmount),
-      minOrder: Number(minOrderAmount),
-      maxDiscountAmount: Number(maxDiscountAmount),
-      startDate,
-      endDate,
-      usageLimit: Number(usageLimit),
-      usedCount: editCoupon ? editCoupon.usedCount || 0 : 0,
-      isActive: editCoupon ? editCoupon.isActive : true,
-      description: description.trim(),
-      desc: description.trim(),
-    };
-
-    if (editCoupon) {
-      updateCoupon(editCoupon.id || editCoupon.code, couponData);
-    } else {
-      addCoupon(couponData);
+    if (!cleanCode) {
+      showToast('Mã giảm giá không được để trống!', 'error');
+      return;
     }
 
-    closeModal();
-    showToast(
-      editCoupon
-        ? `Đã cập nhật mã ${cleanCode} thành công!`
-        : `Đã tạo mã ${cleanCode} mới thành công!`,
-      'success',
-    );
+    const numDiscount = Number(discountValue);
+    const numMinOrder = Number(minOrderAmount);
+    const numMaxDiscount = Number(maxDiscountAmount);
+    const numUsageLimit = Number(usageLimit);
+
+    if (Number.isNaN(numDiscount) || numDiscount < 0) {
+      showToast('Giá trị giảm không hợp lệ (không được âm)!', 'error');
+      return;
+    }
+    if (discountType === 'PERCENTAGE' && (numDiscount <= 0 || numDiscount > 100)) {
+      showToast('Giá trị giảm theo phần trăm phải lớn hơn 0 và nhỏ hơn hoặc bằng 100%!', 'error');
+      return;
+    }
+    if (discountType === 'FIXED_AMOUNT' && numDiscount <= 0) {
+      showToast('Giá trị giảm cố định phải lớn hơn 0!', 'error');
+      return;
+    }
+    if (Number.isNaN(numMinOrder) || numMinOrder < 0) {
+      showToast('Đơn hàng tối thiểu không được âm!', 'error');
+      return;
+    }
+    if (Number.isNaN(numMaxDiscount) || numMaxDiscount < 0) {
+      showToast('Mức giảm tối đa không được âm!', 'error');
+      return;
+    }
+    if (Number.isNaN(numUsageLimit) || numUsageLimit <= 0) {
+      showToast('Giới hạn lượt dùng phải lớn hơn 0!', 'error');
+      return;
+    }
+    if (editCoupon && numUsageLimit < (editCoupon.usedCount || 0)) {
+      showToast(
+        `Giới hạn lượt dùng không được nhỏ hơn số lượt đã sử dụng (${editCoupon.usedCount})!`,
+        'error'
+      );
+      return;
+    }
+    if (startDate && endDate && endDate < startDate) {
+      showToast('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu!', 'error');
+      return;
+    }
+
+    const couponData = {
+      code: cleanCode,
+      discountType,
+      discountValue: numDiscount,
+      minOrderAmount: numMinOrder,
+      maxDiscountAmount: numMaxDiscount,
+      startDate,
+      endDate,
+      usageLimit: numUsageLimit,
+      isActive: editCoupon ? editCoupon.isActive : true,
+      description: description.trim(),
+    };
+
+    setIsSubmitting(true);
+    try {
+      if (editCoupon) {
+        await updateCoupon(editCoupon.id || editCoupon.code, couponData);
+      } else {
+        await addCoupon(couponData);
+      }
+      closeModal();
+    } catch (err) {
+      showToast(err.message || 'Không thể lưu mã khuyến mãi!', 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -149,6 +203,8 @@ export default function AdminCouponModal() {
               </label>
               <input
                 type="number"
+                min="0"
+                max={discountType === 'PERCENTAGE' ? '100' : undefined}
                 value={discountValue}
                 onChange={(e) => setDiscountValue(e.target.value)}
                 className="w-full h-10 px-3 rounded-md border border-line bg-page text-[13px] text-ink focus:border-accent focus:outline-none"
@@ -160,6 +216,7 @@ export default function AdminCouponModal() {
               </label>
               <input
                 type="number"
+                min="0"
                 value={minOrderAmount}
                 onChange={(e) => setMinOrderAmount(e.target.value)}
                 className="w-full h-10 px-3 rounded-md border border-line bg-page text-[13px] text-ink focus:border-accent focus:outline-none"
@@ -171,6 +228,7 @@ export default function AdminCouponModal() {
               </label>
               <input
                 type="number"
+                min="0"
                 value={maxDiscountAmount}
                 onChange={(e) => setMaxDiscountAmount(e.target.value)}
                 className="w-full h-10 px-3 rounded-md border border-line bg-page text-[13px] text-ink focus:border-accent focus:outline-none"
@@ -207,6 +265,7 @@ export default function AdminCouponModal() {
               </label>
               <input
                 type="number"
+                min={editCoupon ? Math.max(1, editCoupon.usedCount || 1) : 1}
                 value={usageLimit}
                 onChange={(e) => setUsageLimit(e.target.value)}
                 className="w-full h-10 px-3 rounded-md border border-line bg-page text-[13px] text-ink focus:border-accent focus:outline-none"
@@ -232,15 +291,21 @@ export default function AdminCouponModal() {
             <button
               type="button"
               onClick={closeModal}
+              disabled={isSubmitting}
               className="px-4 py-2 rounded-md bg-surface border border-line hover:bg-surface-2 text-[12.5px] font-bold text-ink-muted transition"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs transition"
+              disabled={isSubmitting}
+              className="px-5 py-2 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs transition disabled:opacity-50"
             >
-              {editCoupon ? 'Cập Nhật Voucher' : 'Tạo Voucher'}
+              {isSubmitting
+                ? 'Đang lưu...'
+                : editCoupon
+                  ? 'Cập Nhật Voucher'
+                  : 'Tạo Voucher'}
             </button>
           </div>
         </form>

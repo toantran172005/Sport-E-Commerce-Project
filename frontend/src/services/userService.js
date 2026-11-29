@@ -1,7 +1,6 @@
 import axiosClient from '../api/axiosClient.js';
 
 export const userService = {
-  // ---- Quản trị người dùng & Nhân viên (gọi API thật qua JWT) ----
   async getCustomers({ keyword = '', page = 0, size = 10 } = {}) {
     return axiosClient.get('/admin/users', { params: { role: 'CUSTOMER', keyword, page, size } });
   },
@@ -26,6 +25,16 @@ export const userService = {
     return axiosClient.put(`/admin/users/staff/${id}`, data);
   },
 
+  /** PATCH /api/admin/users/{id}/lock - khóa tài khoản nhân viên (thu hồi mọi phiên đăng nhập) */
+  async lockStaff(id) {
+    return axiosClient.patch(`/admin/users/${id}/lock`);
+  },
+
+  /** PATCH /api/admin/users/{id}/unlock - mở khóa tài khoản nhân viên */
+  async unlockStaff(id) {
+    return axiosClient.patch(`/admin/users/${id}/unlock`);
+  },
+
   async setStaffStatus(id, status) {
     return axiosClient.patch(`/admin/users/staff/${id}/status`, { status });
   },
@@ -34,7 +43,6 @@ export const userService = {
     return axiosClient.delete(`/admin/users/staff/${id}`);
   },
 
-  // Alias tương thích
   async createAdminStaff(data) {
     return this.createStaff(data);
   },
@@ -43,8 +51,6 @@ export const userService = {
     return this.getStaffMembers(params);
   },
 
-  // ===== ADDRESS MANAGEMENT =====
-  // ---- Sổ địa chỉ của chính người dùng đang đăng nhập (user lấy từ JWT, không truyền userId) ----
   /** GET /api/users/me/addresses → mặc định lên đầu */
   async getMyAddresses() {
     return axiosClient.get('/users/me/addresses');
@@ -55,7 +61,7 @@ export const userService = {
   },
 
   /** POST /api/users/me/addresses (địa chỉ đầu tiên tự động là mặc định) */
-  async addAddress({ recipientName, phoneNumber, addressLine, ward, district, city, isDefault }) {
+  async addAddress({ recipientName, phoneNumber, addressLine, ward, district, city, addressScheme, ghnProvinceId, ghnDistrictId, ghnWardCode, isDefault }) {
     return axiosClient.post('/users/me/addresses', {
       recipientName,
       phoneNumber: (phoneNumber || '').replace(/\s+/g, ''),
@@ -63,12 +69,16 @@ export const userService = {
       ward,
       district,
       city,
+      addressScheme: addressScheme || 'OLD',
+      ghnProvinceId: ghnProvinceId ?? null,
+      ghnDistrictId: ghnDistrictId ?? null,
+      ghnWardCode: ghnWardCode ?? null,
       isDefault: Boolean(isDefault),
     });
   },
 
   /** PUT /api/users/me/addresses/{id} (isDefault=true để chuyển mặc định; không thể bỏ mặc định trực tiếp) */
-  async updateAddress(id, { recipientName, phoneNumber, addressLine, ward, district, city, isDefault }) {
+  async updateAddress(id, { recipientName, phoneNumber, addressLine, ward, district, city, addressScheme, ghnProvinceId, ghnDistrictId, ghnWardCode, isDefault }) {
     return axiosClient.put(`/users/me/addresses/${id}`, {
       recipientName,
       phoneNumber: (phoneNumber || '').replace(/\s+/g, ''),
@@ -76,6 +86,10 @@ export const userService = {
       ward,
       district,
       city,
+      addressScheme: addressScheme || 'OLD',
+      ghnProvinceId: ghnProvinceId ?? null,
+      ghnDistrictId: ghnDistrictId ?? null,
+      ghnWardCode: ghnWardCode ?? null,
       isDefault: isDefault ? true : null,
     });
   },
@@ -91,7 +105,6 @@ export const userService = {
     return { success: true };
   },
 
-  // ---- Hồ sơ cá nhân ----
   /** GET /api/users/me */
   async getProfile() {
     return axiosClient.get('/users/me');
@@ -100,7 +113,6 @@ export const userService = {
   /** PUT /api/users/me - chỉ sửa họ tên, giới tính, ngày sinh (đổi email/SĐT phải qua OTP, đổi ảnh dùng uploadAvatar) */
   async updateProfile({ fullName, gender, dateOfBirth }) {
     const updated = await axiosClient.put('/users/me', { fullName, gender, dateOfBirth });
-    // Giữ bản lưu cục bộ khớp với server để F5 không hiện dữ liệu cũ
     localStorage.setItem('sport_user', JSON.stringify(updated));
     return updated;
   },
@@ -126,6 +138,21 @@ export const userService = {
   /** POST /api/users/me/change-password (backend xác minh mật khẩu cũ, không dùng OTP) */
   async changePassword({ oldPassword, newPassword }) {
     return axiosClient.post('/users/me/change-password', { oldPassword, newPassword });
+  },
+
+  /** GET /api/users/me/sessions → danh sách thiết bị đang đăng nhập [{id, deviceName, ipAddress, lastUsedAt, current}] */
+  async getSessions() {
+    return axiosClient.get('/users/me/sessions');
+  },
+
+  /** DELETE /api/users/me/sessions/{id} → đăng xuất 1 thiết bị */
+  async revokeSession(id) {
+    return axiosClient.delete(`/users/me/sessions/${id}`);
+  },
+
+  /** POST /api/users/me/sessions/revoke-others → đăng xuất mọi thiết bị khác, giữ thiết bị này */
+  async revokeOtherSessions() {
+    return axiosClient.post('/users/me/sessions/revoke-others');
   },
 };
 

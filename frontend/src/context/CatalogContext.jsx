@@ -15,7 +15,14 @@ const CatalogContext = createContext(null);
 
 export function CatalogProvider({ children }) {
   const { showToast } = useUI();
-
+  const [products, setProducts] = useState([]);
+  const [categoriesList, setCategoriesList] = useState([]);
+  const [brandsList, setBrandsList] = useState([]);
+  // Bắt đầu ở trạng thái đang tải để lần render đầu hiện skeleton thay vì trang trống
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
+  const [reviews, setReviews] = useState([]);
+  const [coupons, setCoupons] = useState([]);
   const [products, setProducts] = useState(mockProducts);
   const [categoriesList, setCategoriesList] = useState(mockCategories);
   const [brandsList, setBrandsList] = useState(mockBrands);
@@ -50,165 +57,259 @@ export function CatalogProvider({ children }) {
     return newCat;
   }, [showToast]);
 
-  const updateCategory = useCallback((id, catData) => {
-    setCategoriesList((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, ...catData, updatedAt: new Date().toISOString() } : c))
-    );
-    showToast('Đã cập nhật thông tin danh mục', 'success');
-  }, [showToast]);
+  useEffect(() => {
+    refreshCoupons();
+  }, [refreshCoupons]);
 
-  const deleteCategory = useCallback((id) => {
-    setCategoriesList((prev) => prev.filter((c) => c.id !== id));
-    showToast('Đã xóa danh mục thành công', 'success');
-  }, [showToast]);
+  const refreshCatalogData = useCallback(async () => {
+    try {
+      setCatalogLoading(true);
+      // Lỗi từng phần KHÔNG được biến thành danh sách rỗng (người dùng tưởng shop hết hàng): giữ dữ liệu cũ + báo lỗi
+      const FAILED = Symbol('failed');
+      const [cats, brs, prodsRes] = await Promise.all([
+        categoryService.getAllFlatCategories().catch(() => FAILED),
+        brandService.getBrands().catch(() => FAILED),
+        productService.getProducts({ size: 1000 }).catch(() => FAILED),
+      ]);
 
-  const addBrand = useCallback((brandData) => {
-    const newBrand = {
-      ...brandData,
-      id: Date.now(),
-      productCount: 0,
-      createdAt: new Date().toISOString(),
+      if (cats !== FAILED) setCategoriesList(cats || []);
+      if (brs !== FAILED) setBrandsList(brs || []);
+      if (prodsRes !== FAILED) setProducts(prodsRes.items || prodsRes.content || []);
+
+      const failed = [cats, brs, prodsRes].some((r) => r === FAILED);
+      setCatalogError(failed ? 'Không thể tải đầy đủ dữ liệu cửa hàng. Vui lòng thử lại.' : '');
+    } catch (err) {
+      console.error('Không thể tải dữ liệu Catalog từ backend:', err);
+      setCatalogError('Không thể tải dữ liệu cửa hàng. Vui lòng thử lại.');
+    } finally {
+      setCatalogLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshCatalogData();
+  }, [refreshCatalogData]);
+
+  // Tồn kho đổi khi có đơn đặt/hủy: tải lại danh sách sản phẩm im lặng, tối đa 1 lần / 30 giây để không gây tải dồn
+  const lastProductsRefreshRef = useRef(0);
+  const refreshProductsQuiet = useCallback(async () => {
+    if (Date.now() - lastProductsRefreshRef.current < 30000) return;
+    lastProductsRefreshRef.current = Date.now();
+    try {
+      const res = await productService.getProducts({ size: 1000 });
+      const list = res?.items || res?.content;
+      if (Array.isArray(list)) setProducts(list);
+    } catch {
+      /* giữ dữ liệu cũ */
+    }
+  }, []);
+  useLiveRefresh('orders', refreshProductsQuiet, 1500);
+
+  // Lưới an toàn: quay lại tab sau hơn 2 phút thì làm mới sản phẩm (tồn kho có thể đã đổi do người khác mua)
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+      } else if (hiddenAt && Date.now() - hiddenAt > 120000) {
+        hiddenAt = 0;
+        refreshProductsQuiet();
+      }
     };
-    setBrandsList((prev) => [...prev, newBrand]);
-    showToast(`Đã thêm thương hiệu "${newBrand.name}" thành công`, 'success');
-    return newBrand;
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [refreshProductsQuiet]);
+
+  const addCategory = useCallback(async (catData) => {
+    try {
+      const created = await categoryService.createCategory(catData);
+      showToast(`Đã thêm danh mục "${created.name || catData.name}" thành công`, 'success');
+      await refreshCatalogData();
+      return created;
+    } catch (err) {
+      showToast(err.message || 'Không thể tạo danh mục', 'error');
+      throw err;
+    }
+  }, [showToast, refreshCatalogData]);
+
+  const updateCategory = useCallback(async (id, catData) => {
+    try {
+      const updated = await categoryService.updateCategory(id, catData);
+      showToast('Đã cập nhật thông tin danh mục', 'success');
+      await refreshCatalogData();
+      return updated;
+    } catch (err) {
+      showToast(err.message || 'Không thể cập nhật danh mục', 'error');
+      throw err;
+    }
+  }, [showToast, refreshCatalogData]);
+
+  const deleteCategory = useCallback(async (id) => {
+    try {
+      await categoryService.deleteCategory(id);
+      setCategoriesList((prev) => prev.filter((c) => c.id !== id));
+      showToast('Đã xóa danh mục thành công', 'success');
+    } catch (err) {
+      showToast(err.message || 'Không thể xóa danh mục', 'error');
+      throw err;
+    }
   }, [showToast]);
 
-  const updateBrand = useCallback((id, brandData) => {
-    setBrandsList((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, ...brandData, updatedAt: new Date().toISOString() } : b))
-    );
-    showToast('Đã cập nhật thông tin thương hiệu', 'success');
+  const addBrand = useCallback(async (brandData) => {
+    try {
+      const created = await brandService.createBrand(brandData);
+      showToast(`Đã thêm thương hiệu "${created.name || brandData.name}" thành công`, 'success');
+      await refreshCatalogData();
+      return created;
+    } catch (err) {
+      showToast(err.message || 'Không thể thêm thương hiệu', 'error');
+      throw err;
+    }
+  }, [showToast, refreshCatalogData]);
+
+  const updateBrand = useCallback(async (id, brandData) => {
+    try {
+      const updated = await brandService.updateBrand(id, brandData);
+      showToast('Đã cập nhật thông tin thương hiệu', 'success');
+      await refreshCatalogData();
+      return updated;
+    } catch (err) {
+      showToast(err.message || 'Không thể cập nhật thương hiệu', 'error');
+      throw err;
+    }
+  }, [showToast, refreshCatalogData]);
+
+  const deleteBrand = useCallback(async (id) => {
+    try {
+      await brandService.deleteBrand(id);
+      setBrandsList((prev) => prev.filter((b) => b.id !== id));
+      showToast('Đã xóa thương hiệu thành công', 'success');
+    } catch (err) {
+      showToast(err.message || 'Không thể xóa thương hiệu', 'error');
+      throw err;
+    }
   }, [showToast]);
 
-  const deleteBrand = useCallback((id) => {
-    setBrandsList((prev) => prev.filter((b) => b.id !== id));
-    showToast('Đã xóa thương hiệu thành công', 'success');
+  const addProduct = useCallback(async (productData) => {
+    try {
+      const created = await productService.createProduct(productData);
+      showToast(`Đã tạo sản phẩm "${created.name || productData.name}" thành công`, 'success');
+      await refreshCatalogData();
+      return created;
+    } catch (err) {
+      showToast(err.message || 'Không thể tạo sản phẩm', 'error');
+      throw err;
+    }
+  }, [showToast, refreshCatalogData]);
+
+  const updateProduct = useCallback(async (id, productData) => {
+    try {
+      const updated = await productService.updateProduct(id, productData);
+      showToast('Đã cập nhật thông tin sản phẩm', 'success');
+      await refreshCatalogData();
+      return updated;
+    } catch (err) {
+      showToast(err.message || 'Không thể cập nhật sản phẩm', 'error');
+      throw err;
+    }
+  }, [showToast, refreshCatalogData]);
+
+  const updateProductQuick = useCallback(async (productId, newPrice, newStock) => {
+    try {
+      const prod = products.find((p) => p.id === productId);
+      if (!prod) return;
+      const updatedBase = Number(newPrice) || prod.basePrice;
+      const updatedVariants = (prod.variants || []).map((v) => ({
+        ...v,
+        price: updatedBase,
+        stock: Number.isNaN(Number(newStock)) ? v.stock : Number(newStock),
+      }));
+
+      await productService.updateProduct(productId, {
+        ...prod,
+        basePrice: updatedBase,
+        variants: updatedVariants,
+      });
+
+      showToast('Đã cập nhật giá và tồn kho sản phẩm', 'success');
+      await refreshCatalogData();
+    } catch (err) {
+      showToast(err.message || 'Không thể cập nhật nhanh sản phẩm', 'error');
+    }
+  }, [products, showToast, refreshCatalogData]);
+
+  const setProductStatus = useCallback(async (productId, nextStatus) => {
+    try {
+      await productService.updateProductStatus(productId, nextStatus);
+      const label =
+        nextStatus === 'ACTIVE'
+          ? 'Đang bán'
+          : nextStatus === 'DRAFT'
+          ? 'Bản nháp'
+          : nextStatus === 'OUT_OF_STOCK'
+          ? 'Hết hàng'
+          : 'Ngừng kinh doanh';
+      showToast(`Đã chuyển trạng thái sang "${label}"`, 'success');
+      await refreshCatalogData();
+    } catch (err) {
+      showToast(err.message || 'Không thể cập nhật trạng thái', 'error');
+    }
+  }, [showToast, refreshCatalogData]);
+
+  const toggleProductStatus = useCallback(async (productId) => {
+    const currentProd = products.find((p) => p.id === productId);
+    if (!currentProd) return;
+    const current = currentProd.status || (currentProd.isActive ? 'ACTIVE' : 'DRAFT');
+    const nextStatus = current === 'ACTIVE' ? 'DRAFT' : 'ACTIVE';
+    await setProductStatus(productId, nextStatus);
+  }, [products, setProductStatus]);
+
+  const deleteProductById = useCallback(async (productId) => {
+    try {
+      await productService.deleteProduct(productId);
+      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      showToast('Đã xóa sản phẩm thành công', 'success');
+    } catch (err) {
+      showToast(err.message || 'Không thể xóa sản phẩm', 'error');
+    }
   }, [showToast]);
 
-  const addProduct = useCallback((productData) => {
-    const newProd = {
-      ...productData,
-      id: Date.now(),
-      status: productData.status || 'DRAFT',
-      isActive: productData.status === 'ACTIVE',
-      soldCount: 0,
-      avgRating: 5.0,
-      reviewCount: 0,
-      createdAt: new Date().toISOString(),
-    };
-    setProducts((prev) => [newProd, ...prev]);
-    showToast(`Đã tạo sản phẩm "${newProd.name}" (Trạng thái: Bản nháp)`, 'success');
-    return newProd;
+  const addCoupon = useCallback(async (couponData) => {
+    const created = await couponService.createCoupon(couponData);
+    setCoupons((prev) => [created, ...prev.filter((c) => c.id !== created.id && c.code !== created.code)]);
+    showToast(`Đã tạo mã giảm giá "${created.code}" thành công`, 'success');
+    return created;
   }, [showToast]);
 
-  const updateProduct = useCallback((id, productData) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...productData, updatedAt: new Date().toISOString() } : p))
-    );
-    showToast('Đã cập nhật thông tin sản phẩm', 'success');
-  }, [showToast]);
-
-  const updateProductQuick = useCallback((productId, newPrice, newStock) => {
-    setProducts((prev) =>
-      prev.map((p) => {
-        if (p.id !== productId) return p;
-        const updatedBase = Number(newPrice) || p.basePrice;
-        return {
-          ...p,
-          basePrice: updatedBase,
-          variants: p.variants.map((v) => ({
-            ...v,
-            price: updatedBase,
-            stock: Number.isNaN(Number(newStock)) ? v.stock : Number(newStock),
-          })),
-        };
-      })
-    );
-    showToast('Đã cập nhật thông tin sản phẩm', 'success');
-  }, [showToast]);
-
-  const setProductStatus = useCallback((productId, nextStatus) => {
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.id === productId
-          ? {
-              ...p,
-              status: nextStatus,
-              isActive: nextStatus === 'ACTIVE',
-            }
-          : p
-      )
-    );
-    const label =
-      nextStatus === 'ACTIVE'
-        ? 'Đang bán'
-        : nextStatus === 'DRAFT'
-        ? 'Bản nháp'
-        : nextStatus === 'OUT_OF_STOCK'
-        ? 'Hết hàng'
-        : 'Ngừng kinh doanh';
-    showToast(`Đã chuyển trạng thái sang "${label}"`, 'success');
-  }, [showToast]);
-
-  const toggleProductStatus = useCallback((productId) => {
-    setProducts((prev) =>
-      prev.map((p) => {
-        if (p.id !== productId) return p;
-        const current = p.status || (p.isActive ? 'ACTIVE' : 'DRAFT');
-        const nextStatus = current === 'ACTIVE' ? 'DRAFT' : 'ACTIVE';
-        return {
-          ...p,
-          status: nextStatus,
-          isActive: nextStatus === 'ACTIVE',
-        };
-      })
-    );
-    showToast('Đã thay đổi trạng thái sản phẩm', 'success');
-  }, [showToast]);
-
-  const deleteProductById = useCallback((productId) => {
-    setProducts((prev) => prev.filter((p) => p.id !== productId));
-    showToast('Đã xóa sản phẩm thành công', 'success');
-  }, [showToast]);
-
-  const addCoupon = useCallback((couponData) => {
-    const cleanCode = (couponData.code || '').trim().toUpperCase();
-    const newCoupon = {
-      ...couponData,
-      id: Date.now(),
-      code: cleanCode,
-      usedCount: 0,
-      isActive: couponData.isActive !== false,
-      createdAt: new Date().toISOString(),
-    };
-    setCoupons((prev) => [newCoupon, ...prev.filter((c) => c.code !== cleanCode)]);
-    showToast(`Đã tạo mã giảm giá "${cleanCode}" thành công`, 'success');
-    return newCoupon;
-  }, [showToast]);
-
-  const updateCoupon = useCallback((idOrCode, couponData) => {
+  const updateCoupon = useCallback(async (idOrCode, couponData) => {
+    const target = coupons.find((c) => c.id === idOrCode || c.code === idOrCode);
+    const id = target?.id ?? idOrCode;
+    const updated = await couponService.updateCoupon(id, couponData);
     setCoupons((prev) =>
-      prev.map((c) =>
-        c.id === idOrCode || c.code === idOrCode
-          ? { ...c, ...couponData, updatedAt: new Date().toISOString() }
-          : c
-      )
+      prev.map((c) => (c.id === id || c.code === idOrCode ? updated : c))
     );
-    showToast('Đã cập nhật mã giảm giá', 'success');
-  }, [showToast]);
+    showToast(`Đã cập nhật mã giảm giá "${updated.code}"`, 'success');
+    return updated;
+  }, [coupons, showToast]);
 
-  const deleteCoupon = useCallback((idOrCode) => {
-    setCoupons((prev) => prev.filter((c) => c.id !== idOrCode && c.code !== idOrCode));
+  const deleteCoupon = useCallback(async (idOrCode) => {
+    const target = coupons.find((c) => c.id === idOrCode || c.code === idOrCode);
+    const id = target?.id ?? idOrCode;
+    await couponService.deleteCoupon(id);
+    setCoupons((prev) => prev.filter((c) => c.id !== id && c.code !== idOrCode));
     showToast('Đã xóa mã giảm giá thành công', 'success');
-  }, [showToast]);
+  }, [coupons, showToast]);
 
-  const toggleCouponActive = useCallback((codeOrId) => {
+  const toggleCouponActive = useCallback(async (codeOrId) => {
+    const target = coupons.find((c) => c.id === codeOrId || c.code === codeOrId);
+    const id = target?.id ?? codeOrId;
+    const updated = await couponService.toggleCouponStatus(id);
     setCoupons((prev) =>
-      prev.map((c) => (c.code === codeOrId || c.id === codeOrId ? { ...c, isActive: !c.isActive } : c))
+      prev.map((c) => (c.id === id || c.code === codeOrId ? updated : c))
     );
     showToast('Đã cập nhật trạng thái mã giảm giá', 'success');
-  }, [showToast]);
+    return updated;
+  }, [coupons, showToast]);
 
   const updateReviewStatus = useCallback((reviewId, newStatus) => {
     setReviews((prev) => prev.map((r) => (r.id === reviewId ? { ...r, status: newStatus } : r)));
@@ -266,10 +367,14 @@ export function CatalogProvider({ children }) {
       setCategoriesList,
       brandsList,
       setBrandsList,
+      catalogLoading,
+      catalogError,
+      refreshCatalogData,
       reviews,
       setReviews,
       coupons,
       setCoupons,
+      refreshCoupons,
       addCategory,
       updateCategory,
       deleteCategory,
@@ -294,8 +399,12 @@ export function CatalogProvider({ children }) {
       products,
       categoriesList,
       brandsList,
+      catalogLoading,
+      catalogError,
+      refreshCatalogData,
       reviews,
       coupons,
+      refreshCoupons,
       addCategory,
       updateCategory,
       deleteCategory,

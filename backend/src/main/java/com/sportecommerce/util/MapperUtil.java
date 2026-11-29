@@ -5,6 +5,7 @@ import com.sportecommerce.dto.response.PaymentResponse;
 import com.sportecommerce.dto.response.PlaceOrderResponse;
 import com.sportecommerce.entity.Coupon;
 import com.sportecommerce.entity.Order;
+import com.sportecommerce.entity.OrderItem;
 import com.sportecommerce.entity.Payment;
 import com.sportecommerce.dto.response.CategoryResponse;
 import com.sportecommerce.dto.response.ProductImageResponse;
@@ -15,14 +16,20 @@ import com.sportecommerce.dto.response.UserResponse;
 import com.sportecommerce.entity.Category;
 import com.sportecommerce.entity.Product;
 import com.sportecommerce.entity.ProductImage;
+import com.sportecommerce.entity.ProductVariant;
 import com.sportecommerce.entity.User;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 public class MapperUtil {
+
+    /** Thời gian giữ đơn chờ thanh toán online (phút); phải trùng với job hủy đơn quá hạn. */
+    @Value("${app.order.unpaid-expire-minutes:1440}")
+    private long unpaidExpireMinutes = 1440;
 
     public PlaceOrderResponse mapOrderToPlaceOrderResponse(Order order) {
         return PlaceOrderResponse
@@ -34,6 +41,143 @@ public class MapperUtil {
     }
 
     public com.sportecommerce.dto.response.OrderDetailResponse mapOrderToOrderDetailResponse(Order order) {
+        return mapOrderToOrderDetailResponse(order, null, false);
+    }
+
+    public com.sportecommerce.dto.response.OrderDetailResponse mapOrderToOrderDetailResponse(Order order, List<OrderItem> items) {
+        return mapOrderToOrderDetailResponse(order, items, false);
+    }
+
+    /** Dùng cho API chi tiết 1 đơn: kèm các mốc trạng thái để dựng lộ trình giao hàng. */
+    public com.sportecommerce.dto.response.OrderDetailResponse mapOrderToOrderDetailResponseWithHistory(Order order) {
+        return mapOrderToOrderDetailResponse(order, null, true);
+    }
+
+    private com.sportecommerce.dto.response.OrderDetailResponse mapOrderToOrderDetailResponse(
+            Order order, List<OrderItem> items, boolean includeHistory) {
+        String providerCode = null;
+        String providerName = null;
+        String trackingNum = null;
+        com.sportecommerce.dto.response.OrderDetailResponse.ShipmentSummary shipmentSummary = null;
+
+        if (order.getShipment() != null) {
+            com.sportecommerce.entity.Shipment s = order.getShipment();
+            trackingNum = s.getTrackingNumber();
+            if (s.getProvider() != null) {
+                providerCode = s.getProvider().getCode();
+                providerName = s.getProvider().getName();
+            }
+            shipmentSummary = com.sportecommerce.dto.response.OrderDetailResponse.ShipmentSummary.builder()
+                    .provider(com.sportecommerce.dto.response.OrderDetailResponse.ShipmentSummary.ProviderInfo.builder()
+                            .code(providerCode)
+                            .name(providerName)
+                            .build())
+                    .trackingNumber(trackingNum)
+                    .status(s.getStatus() != null ? s.getStatus().name() : null)
+                    .shippingFee(s.getShippingFee())
+                    .shippedAt(s.getShippedAt())
+                    .deliveredAt(s.getDeliveredAt())
+                    .estimatedDeliveryDate(s.getEstimatedDeliveryDate())
+                    .build();
+        }
+
+        List<com.sportecommerce.dto.response.OrderDetailResponse.StatusHistoryEntry> historyEntries = null;
+        if (includeHistory && order.getOrderStatusHistories() != null) {
+            // Chỉ trả trạng thái + thời điểm; không lộ ghi chú nội bộ hay tên nhân viên cho khách
+            historyEntries = order.getOrderStatusHistories().stream()
+                    .filter(h -> h.getStatus() != null && h.getCreatedAt() != null)
+                    .sorted(java.util.Comparator.comparing(com.sportecommerce.entity.OrderStatusHistory::getCreatedAt))
+                    .map(h -> com.sportecommerce.dto.response.OrderDetailResponse.StatusHistoryEntry.builder()
+                            .status(h.getStatus())
+                            .createdAt(h.getCreatedAt())
+                            .build())
+                    .collect(Collectors.toList());
+        }
+
+        String payMethod = null;
+        String payStatus = null;
+        com.sportecommerce.dto.response.OrderDetailResponse.PaymentSummary paymentSummary = null;
+        if (order.getPayment() != null) {
+            com.sportecommerce.entity.Payment p = order.getPayment();
+            payMethod = p.getMethod() != null ? p.getMethod().name() : null;
+            payStatus = p.getStatus() != null ? p.getStatus().name() : null;
+            paymentSummary = com.sportecommerce.dto.response.OrderDetailResponse.PaymentSummary.builder()
+                    .method(payMethod)
+                    .status(payStatus)
+                    .amount(p.getAmount())
+                    .transactionCode(p.getTransactionCode())
+                    .paidAt(p.getPaidAt())
+                    .build();
+        }
+
+        // Đơn online còn PENDING mà chưa thanh toán thì có hạn thanh toán = lúc tạo đơn + thời gian giữ đơn
+        java.time.Instant paymentExpiresAt = null;
+        if (order.getStatus() == com.sportecommerce.enums.OrderStatus.PENDING
+                && order.getPayment() != null
+                && order.getPayment().getMethod() != com.sportecommerce.enums.PaymentMethod.COD
+                && order.getPayment().getStatus() != com.sportecommerce.enums.PaymentStatus.PAID
+                && order.getCreatedAt() != null) {
+            paymentExpiresAt = order.getCreatedAt().plus(java.time.Duration.ofMinutes(unpaidExpireMinutes));
+        }
+
+        com.sportecommerce.dto.response.OrderDetailResponse.UserSummary userSummary = null;
+        String custName = null;
+        String custPhone = null;
+        String custEmail = null;
+        if (order.getUser() != null) {
+            User u = order.getUser();
+            custName = u.getFullName();
+            custPhone = u.getPhoneNumber();
+            custEmail = u.getEmail();
+            userSummary = com.sportecommerce.dto.response.OrderDetailResponse.UserSummary.builder()
+                    .id(u.getId())
+                    .fullName(custName)
+                    .phoneNumber(custPhone)
+                    .email(custEmail)
+                    .build();
+        }
+
+        String recipientName = null;
+        String recipientPhone = null;
+        String recipientAddress = null;
+        if (order.getShippingAddress() != null) {
+            recipientName = order.getShippingAddress().getRecipientName();
+            recipientPhone = order.getShippingAddress().getPhoneNumber();
+            recipientAddress = order.getShippingAddress().fullAddress();
+        } else if (order.getShippingAddressSnapshot() != null) {
+            String snap = order.getShippingAddressSnapshot();
+            String[] parts = snap.split(" - ");
+            if (parts.length >= 1) recipientName = parts[0].trim();
+            if (parts.length >= 2) recipientPhone = parts[1].trim();
+            if (parts.length >= 3) recipientAddress = parts[2].trim();
+        }
+
+        List<com.sportecommerce.dto.response.OrderDetailResponse.OrderItemSummary> itemSummaries = null;
+        List<OrderItem> orderItemsList = items != null ? items : order.getOrderItems();
+        if (orderItemsList != null) {
+            itemSummaries = orderItemsList.stream().map(oi -> {
+                String img = null;
+                Long vId = null;
+                if (oi.getVariant() != null) {
+                    vId = oi.getVariant().getId();
+                    img = oi.getVariant().getImageUrl();
+                }
+                return com.sportecommerce.dto.response.OrderDetailResponse.OrderItemSummary.builder()
+                        .id(oi.getId())
+                        .variantId(vId)
+                        .productName(oi.getProductNameSnapshot())
+                        .productNameSnapshot(oi.getProductNameSnapshot())
+                        .skuSnapshot(oi.getSkuSnapshot())
+                        .variantSnapshot(oi.getVariantSnapshot())
+                        .unitPrice(oi.getUnitPrice())
+                        .price(oi.getUnitPrice())
+                        .quantity(oi.getQuantity())
+                        .subtotal(oi.getSubtotal())
+                        .imageUrl(img)
+                        .build();
+            }).collect(Collectors.toList());
+        }
+
         return com.sportecommerce.dto.response.OrderDetailResponse.builder()
                 .id(order.getId())
                 .orderCode(order.getOrderCode())
@@ -43,9 +187,31 @@ public class MapperUtil {
                 .shippingFee(order.getShippingFee())
                 .totalAmount(order.getTotalAmount())
                 .recipientSnapshot(order.getShippingAddressSnapshot())
+                .shippingAddressSnapshot(order.getShippingAddressSnapshot())
+                .recipientName(recipientName)
+                .recipientPhone(recipientPhone)
+                .recipientAddress(recipientAddress)
                 .note(order.getNote())
+                .cancelReason(order.getCancelReason())
                 .placedAt(order.getPlacedAt())
                 .confirmedAt(order.getConfirmedAt())
+                .canceledAt(order.getCanceledAt())
+                .createdAt(order.getCreatedAt())
+                .updatedAt(order.getUpdatedAt())
+                .paymentMethod(payMethod)
+                .paymentStatus(payStatus)
+                .paymentExpiresAt(paymentExpiresAt)
+                .shippingProviderCode(providerCode)
+                .shippingProviderName(providerName)
+                .trackingNumber(trackingNum)
+                .customerName(custName)
+                .customerPhone(custPhone)
+                .customerEmail(custEmail)
+                .user(userSummary)
+                .shipment(shipmentSummary)
+                .payment(paymentSummary)
+                .orderItems(itemSummaries)
+                .statusHistory(historyEntries)
                 .build();
     }
 
@@ -102,6 +268,32 @@ public class MapperUtil {
                         ? null
                         : p.getProductImages().get(0).getImageUrl());
 
+        int totalStock = p.getProductVariants() != null
+                ? p.getProductVariants().stream()
+                        .mapToInt(v -> v.getStock() != null ? v.getStock() : 0)
+                        .sum()
+                : 0;
+        int variantCount = p.getProductVariants() != null ? p.getProductVariants().size() : 0;
+        String primarySku = (p.getProductVariants() != null && !p.getProductVariants().isEmpty())
+                ? p.getProductVariants().get(0).getSku()
+                : null;
+
+        List<ProductVariantResponse> variantSummaries = p.getProductVariants() != null
+                ? p.getProductVariants().stream()
+                        .map(v -> ProductVariantResponse.builder()
+                                .id(v.getId())
+                                .sku(v.getSku())
+                                .size(v.getSize())
+                                .color(v.getColor())
+                                .price(v.getPrice())
+                                .salePrice(v.getSalePrice())
+                                .stock(v.getStock())
+                                .isActive(v.getIsActive())
+                                .imageUrl(v.getImageUrl())
+                                .build())
+                        .collect(Collectors.toList())
+                : Collections.emptyList();
+
         return ProductSummaryResponse.builder()
                 .id(p.getId())
                 .name(p.getName())
@@ -109,12 +301,20 @@ public class MapperUtil {
                 .status(p.getStatus())
                 .basePrice(p.getBasePrice())
                 .salePrice(p.getSalePrice())
+                .categoryId(p.getCategory() != null ? p.getCategory().getId() : null)
                 .categoryName(p.getCategory() != null ? p.getCategory().getName() : null)
+                .brandId(p.getBrand() != null ? p.getBrand().getId() : null)
                 .brandName(p.getBrand() != null ? p.getBrand().getName() : null)
                 .primaryImageUrl(primaryImageUrl)
                 .avgRating(p.getAvgRating())
                 .reviewCount(p.getReviewCount())
+                .soldCount(p.getSoldCount() != null ? p.getSoldCount() : 0)
+                .stock(totalStock)
                 .isFeatured(p.getIsFeatured())
+                .totalStock(totalStock)
+                .variantCount(variantCount)
+                .primarySku(primarySku)
+                .variants(variantSummaries)
                 .build();
     }
 

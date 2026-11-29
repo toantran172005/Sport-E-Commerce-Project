@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
-import { useStore } from '../../context/StoreContext.jsx';
-import { orderService } from '../../services/orderService.js';
+import { useUI, useOrder } from '@/context';
 
 const CANCEL_REASONS = [
   'Thay đổi ý định mua hàng',
@@ -13,14 +12,8 @@ const CANCEL_REASONS = [
 ];
 
 export default function CancelOrderModal() {
-  const {
-    activeModal,
-    modalPayload,
-    closeModal,
-    cancelOrderById,
-    showToast,
-    showErrorModal,
-  } = useStore();
+  const { activeModal, modalPayload, closeModal, showToast, showErrorModal } = useUI();
+  const { cancelOrderById } = useOrder();
   const [selectedReason, setSelectedReason] = useState(CANCEL_REASONS[0]);
   const [customReason, setCustomReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -34,8 +27,7 @@ export default function CancelOrderModal() {
     const finalReason = selectedReason === 'Lý do khác (chi tiết)' ? (customReason || 'Khách hàng yêu cầu hủy') : selectedReason;
     setIsSubmitting(true);
     try {
-      await orderService.cancelOrder(orderId, finalReason);
-      cancelOrderById(orderId, finalReason);
+      await cancelOrderById(orderId, finalReason);
       showToast(`Đã hủy đơn hàng ${orderCode}`, 'success');
       closeModal();
     } catch (err) {

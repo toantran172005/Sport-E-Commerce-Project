@@ -11,6 +11,7 @@ import com.sportecommerce.exception.AppException;
 import com.sportecommerce.exception.BadRequestException;
 import com.sportecommerce.exception.ResourceNotFoundException;
 import com.sportecommerce.repository.*;
+import com.sportecommerce.service.NotificationService;
 import com.sportecommerce.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final OrderRepository orderRepository;
     private final ProductVariantRepository productVariantRepository;
     private final UserAddressRepository userAddressRepository;
+    private final NotificationService notificationService;
 
     private ReviewResponse mapToResponse(Review r) {
         Product p = r.getProduct();
@@ -172,7 +174,6 @@ public class ReviewServiceImpl implements ReviewService {
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm với ID: " + request.getProductId()));
 
-        // Tìm OrderItem thích hợp chưa được review
         OrderItem orderItem = null;
         if (request.getOrderItemId() != null) {
             orderItem = orderItemRepository.findById(request.getOrderItemId()).orElse(null);
@@ -251,6 +252,7 @@ public class ReviewServiceImpl implements ReviewService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản quản trị với ID: " + adminId));
 
         ReviewReply reply = reviewReplyRepository.findByReviewId(reviewId).orElse(null);
+        boolean isUpdate = reply != null;
         if (reply == null) {
             reply = ReviewReply.builder()
                     .review(review)
@@ -264,11 +266,16 @@ public class ReviewServiceImpl implements ReviewService {
         reviewReplyRepository.save(reply);
         review.setReviewReply(reply);
 
-        // Tự động duyệt review khi admin đã phản hồi
         review.setStatus(ReviewStatus.APPROVED);
         review = reviewRepository.save(review);
 
         recalculateProductStats(review.getProduct().getId());
+
+        try {
+            notificationService.notifyReviewReply(review, isUpdate);
+        } catch (Exception ex) {
+            log.warn("Không thể gửi thông báo phản hồi đánh giá reviewId={}: {}", reviewId, ex.getMessage());
+        }
 
         return mapToResponse(review);
     }

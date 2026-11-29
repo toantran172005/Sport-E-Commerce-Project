@@ -9,29 +9,23 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
-import { useStore } from "../../context/StoreContext.jsx";
+import { useAuth, useOrder, useWishlist, useUI, useTheme } from '@/context';
 import { authService } from "../../services/authService.js";
 import Avatar from "../common/Avatar.jsx";
+import { getDefaultAdminPath } from "../../utils/permissions.js";
 
 export default function UserDropdown() {
-  const {
-    user,
-    setUser,
-    orders,
-    wishlistIds,
-    isUserMenuOpen,
-    setIsUserMenuOpen,
-    isDarkMode,
-    toggleDarkMode,
-    showToast,
-  } = useStore();
+  const { user, setUser } = useAuth();
+  const { orders } = useOrder();
+  const { wishlistIds } = useWishlist();
+  const { isUserMenuOpen, setIsUserMenuOpen, showToast } = useUI();
+  const { isDarkMode, toggleDarkMode } = useTheme();
   const navigate = useNavigate();
 
   if (!isUserMenuOpen) return null;
 
   const handleLogout = () => {
     setIsUserMenuOpen(false);
-    // Thu hồi refresh token ở backend và xóa phiên phía client (không chờ để UI phản hồi ngay)
     authService.logout();
     setUser(null);
     showToast("Đã đăng xuất thành công", 'success');
@@ -121,7 +115,7 @@ export default function UserDropdown() {
           {/* Quick link to Seller CMS (Only for ADMIN role) */}
           {isAdmin && (
             <Link
-              to="/admin"
+              to={getDefaultAdminPath(user?.role)}
               onClick={() => setIsUserMenuOpen(false)}
               className="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-semibold text-accent bg-accent-soft hover:bg-accent-soft/80 transition"
             >

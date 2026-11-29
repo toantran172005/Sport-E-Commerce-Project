@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Route, Routes, Navigate, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useUI } from '../context';
 import { useRequireLogin } from '../hooks/useRequireLogin.js';
@@ -18,6 +18,7 @@ const WishlistPage = lazy(() => import('../pages/client/WishlistPage'));
 const ProfilePage = lazy(() => import('../pages/client/account/ProfilePage'));
 const AddressesPage = lazy(() => import('../pages/client/account/AddressesPage'));
 const ChangePasswordPage = lazy(() => import('../pages/client/account/ChangePasswordPage'));
+const DevicesPage = lazy(() => import('../pages/client/account/DevicesPage'));
 const OrderListPage = lazy(() => import('../pages/client/OrderListPage'));
 const OrderDetailPage = lazy(() => import('../pages/client/OrderDetailPage'));
 
@@ -31,6 +32,7 @@ const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage'
 const AdminProductsPage = lazy(() => import('../pages/admin/AdminProductsPage'));
 const AdminOrdersPage = lazy(() => import('../pages/admin/AdminOrdersPage'));
 const AdminCouponsPage = lazy(() => import('../pages/admin/AdminCouponsPage'));
+const AdminRefundsPage = lazy(() => import('../pages/admin/AdminRefundsPage'));
 const AdminReviewsPage = lazy(() => import('../pages/admin/AdminReviewsPage'));
 const AdminStaffPage = lazy(() => import('../pages/admin/AdminStaffPage'));
 const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage'));
@@ -53,7 +55,6 @@ function LegacyOrderDetailRedirect() {
   return <Navigate to={`/account/orders/${id}`} replace />;
 }
 
-// Tài khoản do Admin tạo (mật khẩu mặc định) bị khóa ở màn hình đổi mật khẩu cho tới khi đổi xong.
 function PasswordChangeGate({ children }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
@@ -65,12 +66,29 @@ function PasswordChangeGate({ children }) {
 
 function ForbiddenRedirect({ to, message }) {
   const { showToast } = useUI();
+  const hasShownToastRef = useRef(false);
+
   useEffect(() => {
-    if (message) {
+    if (message && !hasShownToastRef.current) {
+      hasShownToastRef.current = true;
       showToast(message, 'error');
     }
   }, [message, showToast]);
   return <Navigate to={to} replace />;
+}
+
+function AdminDashboardEntry() {
+  const { user } = useAuth();
+
+  if (user?.role === ROLES.STAFF) {
+    return <Navigate to="/admin/products" replace />;
+  }
+
+  return (
+    <RoleRoute permission={ADMIN_PERMISSIONS.DASHBOARD}>
+      <AdminDashboardPage />
+    </RoleRoute>
+  );
 }
 
 function RoleRoute({ permission, children }) {
@@ -119,9 +137,7 @@ function LoginGate({ message }) {
         else navigate('/', { replace: true });
       },
     });
-    // chỉ mở lại khi đổi trang đích
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, search]);
+  }, [pathname, search, message, navigate, requireLogin]);
 
   return null;
 }
@@ -145,6 +161,7 @@ export default function AppRoutes() {
         {/* Client Storefront Layout Wrapper */}
         <Route element={<ClientLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/home-advance" element={<Navigate to="/" replace />} />
           <Route path="/products" element={<CatalogPage />} />
           <Route path="/products/:id" element={<ProductDetailPage />} />
           <Route path="/cart" element={<CartPage />} />
@@ -180,6 +197,7 @@ export default function AppRoutes() {
             <Route path="addresses" element={<AddressesPage />} />
             <Route path="vouchers" element={<Navigate to="/account/profile" replace />} />
             <Route path="password" element={<ChangePasswordPage />} />
+            <Route path="devices" element={<DevicesPage />} />
             <Route path="orders" element={<OrderListPage />} />
             <Route path="orders/:id" element={<OrderDetailPage />} />
           </Route>
@@ -200,14 +218,7 @@ export default function AppRoutes() {
         <Route path="/force-change-password" element={<ForceChangePasswordPage />} />
 
         {/* Admin CMS Routes (Strictly Protected with Granular Role Permissions) */}
-        <Route
-          path="/admin"
-          element={
-            <RoleRoute permission={ADMIN_PERMISSIONS.DASHBOARD}>
-              <AdminDashboardPage />
-            </RoleRoute>
-          }
-        />
+        <Route path="/admin" element={<AdminDashboardEntry />} />
         <Route
           path="/admin/products"
           element={
@@ -221,6 +232,14 @@ export default function AppRoutes() {
           element={
             <RoleRoute permission={ADMIN_PERMISSIONS.ORDERS}>
               <AdminOrdersPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/admin/refunds"
+          element={
+            <RoleRoute permission={ADMIN_PERMISSIONS.ORDERS}>
+              <AdminRefundsPage />
             </RoleRoute>
           }
         />

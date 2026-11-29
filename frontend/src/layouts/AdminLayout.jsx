@@ -11,11 +11,14 @@ import {
   Search,
   ExternalLink,
   Menu,
+  Bell,
+  Banknote,
 } from 'lucide-react';
-import { useOrder, useAuth, useCatalog } from '../context';
+import { useOrder, useAuth, useCatalog, useNotification, useUI } from '../context';
+import NotificationsDropdown from '../components/layout/NotificationsDropdown.jsx';
 import BrandLogo from '../components/common/BrandLogo.jsx';
 import Avatar from '../components/common/Avatar.jsx';
-import { ADMIN_PERMISSIONS, ROLE_LABELS_VI } from '../utils/permissions';
+import { ADMIN_PERMISSIONS, ROLE_LABELS_VI, getDefaultAdminPath } from '../utils/permissions';
 
 const ADMIN_NAV_ITEMS = [
   {
@@ -39,14 +42,22 @@ const ADMIN_NAV_ITEMS = [
     end: false,
     icon: ClipboardList,
     label: 'Quản Lý Đơn Hàng',
-    badge: 'orders',
+    badge: null,
+    permission: ADMIN_PERMISSIONS.ORDERS,
+  },
+  {
+    to: '/admin/refunds',
+    end: false,
+    icon: Banknote,
+    label: 'Chờ Hoàn Tiền',
+    badge: null,
     permission: ADMIN_PERMISSIONS.ORDERS,
   },
   {
     to: '/admin/coupons',
     end: false,
     icon: Tag,
-    label: 'Mã Khuyến Mãi (Coupon)',
+    label: 'Mã Khuyến Mãi',
     badge: null,
     permission: ADMIN_PERMISSIONS.COUPONS,
   },
@@ -84,11 +95,14 @@ export default function AdminLayout({
   const { orders } = useOrder();
   const { user, can } = useAuth();
   const { reviews } = useCatalog();
+  const { notifications } = useNotification();
+  const { isNotificationsOpen, setIsNotificationsOpen } = useUI();
   const [localSearch, setLocalSearch] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
 
   const pendingOrdersCount = orders ? orders.filter((o) => o.status === 'PENDING').length : 0;
+  const unreadNotifCount = notifications ? notifications.filter((n) => !n.isRead).length : 0;
   const pendingReviewsCount = reviews ? reviews.filter((r) => r.status === 'PENDING').length : 0;
 
   const handleSearch = (val) => {
@@ -112,7 +126,7 @@ export default function AdminLayout({
         <div className="max-w-[1440px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
           {/* Left: Brand Logo & CMS Tag */}
           <div className="flex items-center gap-6 shrink-0">
-            <Link to="/admin" className="flex items-center gap-2.5">
+            <Link to={getDefaultAdminPath(user?.role)} className="flex items-center gap-2.5">
               <BrandLogo className="h-8 w-auto" />
               <span className="px-2 py-0.5 rounded bg-accent/20 text-accent text-[10px] font-bold uppercase tracking-wider">
                 CMS
@@ -136,16 +150,39 @@ export default function AdminLayout({
           <div className="flex items-center gap-3 shrink-0">
             <Link
               to="/"
-              className="px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-accent-soft border border-line text-[12px] font-bold text-ink-muted hover:text-accent transition hidden sm:flex items-center gap-1.5"
+              className="h-10 px-3.5 rounded-lg bg-surface-2 hover:bg-accent-soft border border-line text-[12px] font-bold text-ink-muted hover:text-accent transition hidden sm:flex items-center gap-1.5"
               title="Quay lại cửa hàng người mua"
             >
               <ExternalLink className="w-3.5 h-3.5 text-accent" />
               <span>Xem Cửa Hàng</span>
             </Link>
 
+            {/* Chuông thông báo (STAFF nhận thông báo đơn hàng mới, ADMIN nhận thông báo hệ thống) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+                title="Thông báo"
+                aria-label="Thông báo"
+                className={`w-10 h-10 rounded-lg flex items-center justify-center relative transition border cursor-pointer ${
+                  isNotificationsOpen
+                    ? 'bg-accent-soft border-accent text-accent'
+                    : 'bg-surface-2 border-line text-ink-muted hover:bg-accent-soft hover:text-accent'
+                }`}
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotifCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-danger text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+                  </span>
+                )}
+              </button>
+              <NotificationsDropdown />
+            </div>
+
             <div
               onClick={() => navigate('/admin/settings')}
-              className="flex items-center gap-2 p-1.5 pr-3 rounded-lg bg-surface-2 hover:bg-surface-2/80 border border-line cursor-pointer transition"
+              className="h-10 flex items-center gap-2 p-1.5 pr-3 rounded-lg bg-surface-2 hover:bg-surface-2/80 border border-line cursor-pointer transition"
               title="Cài đặt quản trị"
             >
               <Avatar user={user} name={user?.fullName || user?.name || 'Admin'} size={28} />

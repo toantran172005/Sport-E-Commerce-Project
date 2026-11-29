@@ -1,90 +1,162 @@
-import { useState, useEffect, useRef } from "react";
-import { Ticket, ChevronRight, X, Check, AlertCircle } from "lucide-react";
-import { useStore } from "../../context/StoreContext";
-import { formatCurrency } from "../../utils/formatters";
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { Ticket, ChevronRight, X, Check, AlertCircle, Clock } from 'lucide-react';
+import { useCart, useCatalog, useUI } from '@/context';
+import { couponService } from '../../services/couponService';
+import { formatCurrency } from '../../utils/formatters';
+
+// Voucher đã quá ngày kết thúc (so với thời điểm `nowMs`)
+const isCouponExpired = (coupon, nowMs) => {
+  if (!coupon?.endDate) return false;
+  const end = new Date(coupon.endDate);
+  return !isNaN(end.getTime()) && nowMs > end.getTime();
+};
 
 export default function VoucherDropdown({
   orderSubtotal = 0,
-  direction = "down",
-  className = "",
+  direction = 'down',
+  className = '',
 }) {
-  const { coupons, appliedCoupon, setAppliedCoupon, showToast } = useStore();
+  const { coupons = [], refreshCoupons } = useCatalog();
+  // appliedCoupon nằm trong CartContext (không phải Catalog)
+  const { appliedCoupon, setAppliedCoupon } = useCart();
+  const { showToast } = useUI();
   const [isOpen, setIsOpen] = useState(false);
-  const [inputCode, setInputCode] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [inputCode, setInputCode] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [isApplying, setIsApplying] = useState(false);
+  // Mốc thời gian dùng để xét hạn voucher; cập nhật mỗi lần mở panel
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const panelRef = useRef(null);
+
+  // Danh sách hiển thị: mã đang bật và đã đến ngày bắt đầu.
+  // - Mã còn hạn + còn lượt: dùng được.
+  // - Mã đã hết hạn: vẫn hiện nhưng gắn nhãn "Hết hạn" và không chọn được (xếp cuối danh sách).
+  const { availableCoupons, voucherList } = useMemo(() => {
+    const usable = [];
+    const expiredList = [];
+    coupons.forEach((c) => {
+      if (c.isActive === false) return;
+      if (c.startDate) {
+        const start = new Date(c.startDate);
+        if (!isNaN(start.getTime()) && nowMs < start.getTime()) return;
+      }
+      if (isCouponExpired(c, nowMs)) {
+        expiredList.push({ coupon: c, expired: true });
+        return;
+      }
+      if (
+        c.usageLimit !== null &&
+        c.usageLimit !== undefined &&
+        (c.usedCount ?? 0) >= c.usageLimit
+      ) {
+        return;
+      }
+      usable.push({ coupon: c, expired: false });
+    });
+    return {
+      availableCoupons: usable,
+      voucherList: [...usable, ...expiredList],
+    };
+  }, [coupons, nowMs]);
 
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
-      if (e.key === "Escape") setIsOpen(false);
+      if (e.key === 'Escape') setIsOpen(false);
     };
     const handleClickOutside = (e) => {
       if (panelRef.current && !panelRef.current.contains(e.target)) {
         setIsOpen(false);
       }
     };
-    document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isOpen]);
 
   useEffect(() => {
     if (appliedCoupon) {
-      const minReq =
-        appliedCoupon.minOrderAmount || appliedCoupon.minOrder || 0;
+      const fresh = coupons.find((c) => c.code === appliedCoupon.code);
+      if (fresh && isCouponExpired(fresh, nowMs)) {
+        setAppliedCoupon(null);
+        showToast?.(`Mã ${appliedCoupon.code} đã hết hạn nên được bỏ chọn`, 'error');
+        return;
+      }
+      const minReq = appliedCoupon.minOrderAmount || appliedCoupon.minOrder || 0;
       if (orderSubtotal < minReq) {
         setAppliedCoupon(null);
       }
     }
-  }, [orderSubtotal, appliedCoupon, setAppliedCoupon]);
+  }, [orderSubtotal, appliedCoupon, setAppliedCoupon, coupons, nowMs, showToast]);
 
-  const handleApplyInputCode = (e) => {
-    e.preventDefault();
-    setErrorMsg("");
-    const clean = inputCode.trim().toUpperCase();
-    if (!clean) return;
-
-    const found = coupons.find((c) => c.code.toUpperCase() === clean);
-    if (!found) {
-      setErrorMsg("Mã giảm giá không hợp lệ hoặc đã hết hạn.");
-      return;
+  const handleTogglePanel = () => {
+    if (!isOpen) {
+      // Mỗi lần mở: cập nhật mốc thời gian + tải lại danh sách để không dùng dữ liệu cũ
+      setNowMs(Date.now());
+      if (typeof refreshCoupons === 'function') refreshCoupons();
     }
-
-    const minReq = found.minOrderAmount || found.minOrder || 0;
-    if (orderSubtotal < minReq) {
-      setErrorMsg(
-        `Đơn hàng cần đạt tối thiểu ${formatCurrency(minReq)} để áp dụng mã này (còn thiếu ${formatCurrency(minReq - orderSubtotal)}).`,
-      );
-      return;
-    }
-
-    setAppliedCoupon(found);
-    setInputCode("");
-    setIsOpen(false);
-    showToast(`Đã áp dụng mã giảm giá ${found.code} thành công!`, 'success');
+    setIsOpen(!isOpen);
   };
 
-  const handleSelectCoupon = (coupon) => {
+  const validateAndApplyCode = async (codeToApply) => {
+    setErrorMsg('');
+    const clean = (codeToApply || '').trim().toUpperCase();
+    if (!clean) return;
+
+    setIsApplying(true);
+    try {
+      const res = await couponService.applyCoupon(clean, orderSubtotal);
+      const validCoupon = res?.coupon || {
+        id: res?.couponId,
+        code: res?.code || clean,
+        discountType: res?.discountType,
+        discountValue: res?.discountValue,
+        minOrderAmount: res?.minOrderAmount ?? 0,
+        maxDiscountAmount: res?.maxDiscountAmount,
+        isActive: true,
+      };
+
+      setAppliedCoupon(validCoupon);
+      setInputCode('');
+      setIsOpen(false);
+      showToast(res?.message || `Đã áp dụng mã giảm giá ${validCoupon.code} thành công!`, 'success');
+    } catch (err) {
+      const msg = err.message || 'Mã giảm giá không hợp lệ hoặc đã hết hạn.';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  const handleApplyInputCode = async (e) => {
+    e.preventDefault();
+    await validateAndApplyCode(inputCode);
+  };
+
+  const handleSelectCoupon = async (coupon) => {
+    if (isCouponExpired(coupon, nowMs)) {
+      showToast('Mã khuyến mãi đã hết hạn', 'error');
+      return;
+    }
     const minReq = coupon.minOrderAmount || coupon.minOrder || 0;
     if (orderSubtotal < minReq) {
       showToast(
         `Cần mua thêm ${formatCurrency(minReq - orderSubtotal)} để áp dụng voucher này`,
-        'error',
+        'error'
       );
       return;
     }
 
     if (appliedCoupon?.code === coupon.code) {
       setAppliedCoupon(null);
-    } else {
-      setAppliedCoupon(coupon);
-      setIsOpen(false);
-      showToast(`Đã áp dụng mã ${coupon.code}`, 'success');
+      return;
     }
+
+    await validateAndApplyCode(coupon.code);
   };
 
   const handleRemoveCoupon = (e) => {
@@ -94,16 +166,20 @@ export default function VoucherDropdown({
 
   let discountAmount = 0;
   if (appliedCoupon && orderSubtotal > 0) {
-    if (appliedCoupon.discountType === "PERCENTAGE") {
+    if (appliedCoupon.discountType === 'PERCENTAGE') {
       const pct = appliedCoupon.discountValue || appliedCoupon.discount || 0;
-      const raw = (orderSubtotal * pct) / 100;
-      const maxDiscount = appliedCoupon.maxDiscountAmount || raw;
-      discountAmount = Math.min(raw, maxDiscount);
-    } else if (appliedCoupon.discountType === "FREE_SHIPPING") {
+      const raw = Math.round((orderSubtotal * pct) / 100);
+      const maxDiscount =
+        appliedCoupon.maxDiscountAmount && appliedCoupon.maxDiscountAmount > 0
+          ? appliedCoupon.maxDiscountAmount
+          : raw;
+      discountAmount = Math.round(Math.min(raw, maxDiscount));
+    } else if (appliedCoupon.discountType === 'FREE_SHIPPING') {
       discountAmount = 30000;
     } else {
-      discountAmount =
-        appliedCoupon.discountValue || appliedCoupon.discount || 0;
+      discountAmount = Math.round(
+        Math.min(orderSubtotal, appliedCoupon.discountValue || appliedCoupon.discount || 0)
+      );
     }
   }
 
@@ -112,7 +188,7 @@ export default function VoucherDropdown({
       {/* Trigger Bar */}
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={handleTogglePanel}
         className="w-full flex items-center justify-between gap-3 p-3 rounded-md bg-surface border border-line hover:border-accent text-left transition"
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -122,7 +198,10 @@ export default function VoucherDropdown({
           </span>
           {appliedCoupon ? (
             <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-accent-soft text-accent truncate border border-accent/30">
-              {appliedCoupon.code} (-{formatCurrency(discountAmount)})
+              {appliedCoupon.code}{' '}
+              {appliedCoupon.discountType === 'FREE_SHIPPING'
+                ? '(FreeShip)'
+                : `(-${formatCurrency(discountAmount)})`}
             </span>
           ) : (
             <span className="text-[12px] text-ink-muted truncate">
@@ -143,7 +222,7 @@ export default function VoucherDropdown({
           )}
           <ChevronRight
             className={`w-4 h-4 text-ink-subtle transition-transform duration-200 ${
-              isOpen ? (direction === "up" ? "-rotate-90" : "rotate-90") : ""
+              isOpen ? (direction === 'up' ? '-rotate-90' : 'rotate-90') : ''
             }`}
           />
         </div>
@@ -153,9 +232,9 @@ export default function VoucherDropdown({
       {isOpen && (
         <div
           className={`absolute left-0 right-0 sm:right-auto sm:w-95 bg-surface rounded-lg shadow-2xl border border-line p-4 z-50 animate-in fade-in duration-150 ${
-            direction === "up"
-              ? "bottom-[calc(100%+8px)]"
-              : "top-[calc(100%+8px)]"
+            direction === 'up'
+              ? 'bottom-[calc(100%+8px)]'
+              : 'top-[calc(100%+8px)]'
           }`}
         >
           {/* Header */}
@@ -183,16 +262,17 @@ export default function VoucherDropdown({
                 value={inputCode}
                 onChange={(e) => {
                   setInputCode(e.target.value.toUpperCase());
-                  setErrorMsg("");
+                  setErrorMsg('');
                 }}
                 placeholder="Nhập mã ưu đãi..."
                 className="flex-1 h-9 px-3 rounded-md bg-page border border-line text-[12.5px] font-mono text-ink placeholder:text-ink-subtle focus:outline-none focus:border-accent"
               />
               <button
                 type="submit"
-                className="px-3.5 h-9 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs transition"
+                disabled={isApplying}
+                className="px-3.5 h-9 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs transition disabled:opacity-50"
               >
-                Áp dụng
+                {isApplying ? 'Đang kiểm tra...' : 'Áp dụng'}
               </button>
             </div>
             {errorMsg && (
@@ -206,72 +286,88 @@ export default function VoucherDropdown({
           {/* Danh sách Voucher từ kho */}
           <div className="space-y-2.5 max-h-70 overflow-y-auto pr-1">
             <p className="text-[11px] font-extrabold text-ink-subtle uppercase tracking-wider">
-              Mã giảm giá khả dụng ({coupons.length})
+              Mã giảm giá khả dụng ({availableCoupons.length})
             </p>
 
-            {coupons.map((c) => {
-              const minReq = c.minOrderAmount || c.minOrder || 0;
-              const isEligible = orderSubtotal >= minReq;
-              const isSelected = appliedCoupon?.code === c.code;
+            {voucherList.length === 0 ? (
+              <p className="text-[12px] text-ink-muted py-4 text-center">
+                Hiện chưa có mã giảm giá nào đang hoạt động.
+              </p>
+            ) : (
+              voucherList.map(({ coupon: c, expired }) => {
+                const minReq = c.minOrderAmount || c.minOrder || 0;
+                const isEligible = !expired && orderSubtotal >= minReq;
+                const isSelected = !expired && appliedCoupon?.code === c.code;
 
-              return (
-                <div
-                  key={c.id || c.code}
-                  onClick={() => isEligible && handleSelectCoupon(c)}
-                  className={`p-3 rounded-md border transition relative flex items-start justify-between gap-3 ${
-                    isSelected
-                      ? "border-accent bg-accent-soft shadow-2xs"
-                      : isEligible
-                        ? "border-line bg-page hover:border-accent/60 cursor-pointer"
-                        : "border-line/60 bg-surface-2/60 opacity-55 cursor-not-allowed"
-                  }`}
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-extrabold text-[13.5px] text-accent">
-                        {c.code}
-                      </span>
-                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-success-soft text-success">
-                        {c.discountType}
-                      </span>
-                    </div>
-
-                    <p className="text-[12px] font-bold text-ink">
-                      {c.discountType === "PERCENTAGE"
-                        ? `Giảm ${c.discountValue || c.discount}%`
-                        : c.discountType === "FREE_SHIPPING"
-                          ? "Miễn phí vận chuyển"
-                          : `Giảm ${formatCurrency(c.discountValue || c.discount)}`}
-                    </p>
-
-                    <p className="text-[11px] text-ink-muted">
-                      Đơn tối thiểu: {formatCurrency(minReq)}
-                    </p>
-
-                    {!isEligible && (
-                      <p className="text-[10.5px] font-medium text-danger flex items-center gap-1">
-                        <span>
-                          Mua thêm {formatCurrency(minReq - orderSubtotal)} để
-                          dùng
-                        </span>
+                return (
+                  <div key={c.id || c.code}>
+                    {expired && (
+                      <p className="mb-1 flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wide text-danger">
+                        <Clock className="w-3 h-3" />
+                        Hết hạn
                       </p>
                     )}
-                  </div>
+                  <div
+                    onClick={() => !isApplying && isEligible && handleSelectCoupon(c)}
+                    className={`p-3 rounded-md border transition relative flex items-start justify-between gap-3 ${
+                      isSelected
+                        ? 'border-accent bg-accent-soft shadow-2xs'
+                        : isEligible
+                          ? 'border-line bg-page hover:border-accent/60 cursor-pointer'
+                          : 'border-line/60 bg-surface-2/60 opacity-55 cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-extrabold text-[13.5px] text-accent">
+                          {c.code}
+                        </span>
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-success-soft text-success">
+                          {c.discountType}
+                        </span>
+                      </div>
 
-                  <div className="shrink-0 pt-0.5">
-                    <div
-                      className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                        isSelected
-                          ? "border-accent bg-accent text-white"
-                          : "border-line bg-surface"
-                      }`}
-                    >
-                      {isSelected && <Check className="w-2.5 h-2.5" />}
+                      <p className="text-[12px] font-bold text-ink">
+                        {c.discountType === 'PERCENTAGE'
+                          ? `Giảm ${c.discountValue || c.discount}%${
+                              c.maxDiscountAmount
+                                ? ` (Tối đa ${formatCurrency(c.maxDiscountAmount)})`
+                                : ''
+                            }`
+                          : c.discountType === 'FREE_SHIPPING'
+                            ? 'Miễn phí vận chuyển'
+                            : `Giảm ${formatCurrency(c.discountValue || c.discount)}`}
+                      </p>
+
+                      <p className="text-[11px] text-ink-muted">
+                        Đơn tối thiểu: {formatCurrency(minReq)}
+                      </p>
+
+                      {!expired && !isEligible && (
+                        <p className="text-[10.5px] font-medium text-danger flex items-center gap-1">
+                          <span>
+                            Mua thêm {formatCurrency(minReq - orderSubtotal)} để dùng
+                          </span>
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="shrink-0 pt-0.5">
+                      <div
+                        className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                          isSelected
+                            ? 'border-accent bg-accent text-white'
+                            : 'border-line bg-surface'
+                        }`}
+                      >
+                        {isSelected && <Check className="w-2.5 h-2.5" />}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       )}

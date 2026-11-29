@@ -7,14 +7,12 @@ import { useUI } from './UIContext.jsx';
 
 const AddressContext = createContext(null);
 
-// Sổ địa chỉ cũ (mock) từng lưu ở localStorage → bỏ đi để không lẫn với dữ liệu thật
 const LEGACY_STORAGE_KEY = 'sport_user_addresses';
 
 export function AddressProvider({ children }) {
   const { user } = useAuth();
   const { showToast } = useUI();
   const userId = user?.id;
-  // Đang bị khóa đổi mật khẩu → backend từ chối mọi API khác
   const locked = Boolean(user?.mustChangePassword);
 
   const [addresses, setAddresses] = useState([]);
@@ -25,7 +23,7 @@ export function AddressProvider({ children }) {
     try {
       localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
-      // bỏ qua
+      /* ignore */
     }
   }, []);
 
@@ -42,14 +40,12 @@ export function AddressProvider({ children }) {
       });
       return list;
     } catch {
-      // lỗi mạng/401 đã được axiosClient xử lý; giữ nguyên danh sách hiện tại
       return null;
     } finally {
       setLoading(false);
     }
   }, []);
 
-  // Tải khi đăng nhập, xóa sạch khi đăng xuất (không để địa chỉ của user trước lộ sang user sau)
   useEffect(() => {
     if (!userId || locked) {
       setAddresses([]);
@@ -63,51 +59,78 @@ export function AddressProvider({ children }) {
   const addAddress = useCallback(
     async (payload) => {
       const created = await userService.addAddress(payload);
-      await loadAddresses(created?.isDefault ? created.id : undefined);
+      if (created) {
+        setAddresses((prev) => {
+          if (created.isDefault) {
+            return [...prev.map((a) => ({ ...a, isDefault: false })), created];
+          }
+          return [...prev, created];
+        });
+        setSelectedAddressId(created.id);
+      }
       invalidateShippingCache();
       showToast('Đã thêm địa chỉ nhận hàng mới', 'success');
       return created;
     },
-    [loadAddresses, showToast]
+    [showToast]
   );
 
   const updateAddress = useCallback(
     async (id, payload) => {
       const updated = await userService.updateAddress(id, payload);
-      await loadAddresses();
+      setAddresses((prev) =>
+        prev.map((a) => {
+          if (a.id === id) return updated;
+          if (payload?.isDefault && a.id !== id) return { ...a, isDefault: false };
+          return a;
+        })
+      );
       invalidateShippingCache();
       showToast('Đã cập nhật địa chỉ nhận hàng', 'success');
       return updated;
     },
-    [loadAddresses, showToast]
+    [showToast]
   );
 
   const deleteAddress = useCallback(
     async (id) => {
+      let rollbackList;
+      setAddresses((prev) => {
+        rollbackList = prev;
+        return prev.filter((a) => a.id !== id);
+      });
+      setSelectedAddressId((prev) => (prev === id ? null : prev));
       try {
         await userService.deleteAddress(id);
-        await loadAddresses();
         invalidateShippingCache();
         showToast('Đã xóa địa chỉ nhận hàng', 'success');
       } catch (err) {
+        if (rollbackList) setAddresses(rollbackList);
         showToast(err.message || 'Không thể xóa địa chỉ', 'error');
+        throw err;
       }
     },
-    [loadAddresses, showToast]
+    [showToast]
   );
 
   const setDefaultAddress = useCallback(
     async (id) => {
+      let rollbackList;
+      setAddresses((prev) => {
+        rollbackList = prev;
+        return prev.map((a) => ({ ...a, isDefault: a.id === id }));
+      });
+      setSelectedAddressId(id);
       try {
         await userService.setDefaultAddress(id);
-        await loadAddresses(id);
         invalidateShippingCache();
         showToast('Đã thiết lập làm địa chỉ mặc định', 'success');
       } catch (err) {
+        if (rollbackList) setAddresses(rollbackList);
         showToast(err.message || 'Không thể đặt địa chỉ mặc định', 'error');
       }
     },
-    [loadAddresses, showToast]
+    [showToast]
   );
 
   const selectedAddress = useMemo(
