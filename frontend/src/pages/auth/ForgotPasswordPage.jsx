@@ -22,7 +22,7 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     try {
       await authService.forgotPassword(email.trim());
-      showToast('Mã OTP xác thực đã được gửi về email của bạn!', 'success');
+      showToast('Mã xác thực đã được gửi về email của bạn!', 'success');
       navigate(`/verify-otp?email=${encodeURIComponent(email.trim())}&purpose=RESET_PASSWORD`);
     } catch (err) {
       setError(err.message || 'Lỗi khi gửi yêu cầu');
@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
               Quên Mật Khẩu?
             </h1>
             <p className="text-[13px] text-ink-muted mt-1">
-              Nhập email đã đăng ký của bạn. Chúng tôi sẽ gửi mã xác thực OTP để thiết lập mật khẩu mới.
+              Nhập email đã đăng ký của bạn. Chúng tôi sẽ gửi mã xác thực (OTP) để thiết lập mật khẩu mới.
             </p>
           </div>
 
@@ -92,7 +92,7 @@ export default function ForgotPasswordPage() {
               disabled={loading || !email.trim()}
               className="w-full h-10 rounded-md bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
             >
-              <span>{loading ? 'Đang gửi mã...' : 'Gửi Mã Xác Thực OTP'}</span>
+              <span>{loading ? 'Đang gửi mã...' : 'Gửi Mã Xác Thực'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

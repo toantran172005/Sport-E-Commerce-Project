@@ -11,6 +11,7 @@ import com.sportecommerce.service.ReviewService;
 import com.sportecommerce.exception.AppException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -58,7 +59,17 @@ public class ReviewController {
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách đánh giá thành công", response));
     }
 
-    @GetMapping({"/reviews", "/admin/reviews"})
+    /** Công khai: chỉ trả đánh giá đã duyệt và luôn phân trang (tối đa 50/trang) để không lộ/ tải cả bảng. */
+    @GetMapping("/reviews")
+    public ResponseEntity<ApiResponse<PageResponse<ReviewResponse>>> getPublicReviews(
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        Pageable safe = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), 50), pageable.getSort());
+        PageResponse<ReviewResponse> response = reviewService.getAllReviews(ReviewStatus.APPROVED, safe);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách đánh giá thành công", response));
+    }
+
+    /** Quản trị (ADMIN/STAFF): mọi trạng thái; không truyền page/size thì trả toàn bộ danh sách như trước. */
+    @GetMapping("/admin/reviews")
     public ResponseEntity<ApiResponse<Object>> getAllReviews(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Integer page,

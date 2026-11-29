@@ -28,9 +28,9 @@ public class VerifyOtpRequest {
     }
 
     @NotBlank
-    @Pattern(regexp = "^[0-9]{4,8}$", message = "Mã OTP không hợp lệ")
+    @Pattern(regexp = "^[0-9]{4,8}$", message = "Mã xác thực (OTP) không hợp lệ")
     private String otp;
 
-    @NotNull(message = "Mục đích xác thực OTP không được để trống")
+    @NotNull(message = "Thiếu thông tin về mục đích xác thực")
     private OtpPurpose purpose;
 }

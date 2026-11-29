@@ -145,7 +145,7 @@ export default function VoucherDropdown({
     const minReq = coupon.minOrderAmount || coupon.minOrder || 0;
     if (orderSubtotal < minReq) {
       showToast(
-        `Cần mua thêm ${formatCurrency(minReq - orderSubtotal)} để áp dụng voucher này`,
+        `Cần mua thêm ${formatCurrency(minReq - orderSubtotal)} để dùng mã này`,
         'error'
       );
       return;
@@ -194,7 +194,7 @@ export default function VoucherDropdown({
         <div className="flex items-center gap-2.5 min-w-0">
           <Ticket className="w-4 h-4 text-accent shrink-0" />
           <span className="text-[13px] font-bold text-ink shrink-0">
-            Delta Voucher
+            Mã giảm giá Delta Sport
           </span>
           {appliedCoupon ? (
             <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-accent-soft text-accent truncate border border-accent/30">
@@ -242,7 +242,7 @@ export default function VoucherDropdown({
             <div className="flex items-center gap-2">
               <Ticket className="w-4 h-4 text-accent" />
               <h3 className="text-[14px] font-extrabold text-ink">
-                Chọn Delta Voucher
+                Chọn mã giảm giá
               </h3>
             </div>
             <button

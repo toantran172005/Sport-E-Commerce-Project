@@ -16,26 +16,26 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class CreateProductRequest {
-    @NotNull(message = "category_id không được để trống")
+    @NotNull(message = "Vui lòng chọn danh mục")
     private Long categoryId;
 
     private Long brandId;
 
-    @NotBlank(message = "name không được để trống")
+    @NotBlank(message = "Tên không được để trống")
     private String name;
 
     private String description;
     private String sportType;
 
-    @NotNull(message = "base_price không được để trống")
-    @Positive(message = "base_price phải lớn hơn 0")
+    @NotNull(message = "Giá gốc không được để trống")
+    @Positive(message = "Giá gốc phải lớn hơn 0")
     private Double basePrice;
 
     private Double salePrice;
 
     private ProductStatus status;
 
-    @NotEmpty(message = "Sản phẩm phải có ít nhất 1 biến thể (variant)")
+    @NotEmpty(message = "Sản phẩm phải có ít nhất 1 phân loại (màu/kích cỡ)")
     @Valid
     private List<ProductVariantRequest> variants;
 

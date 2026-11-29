@@ -80,7 +80,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponse verifyRegisterOtp(VerifyOtpRequest request) {
         if (request.getPurpose() != OtpPurpose.REGISTER) {
-            throw new AppException("Mục đích OTP không hợp lệ cho thao tác này", HttpStatus.BAD_REQUEST);
+            throw new AppException("Mã xác thực này không dùng được cho thao tác hiện tại", HttpStatus.BAD_REQUEST);
         }
 
         User user = findActivatableUserByEmail(request.getEmail());
@@ -103,7 +103,7 @@ public class AuthServiceImpl implements AuthService {
             userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(request.getEmail())
                     .ifPresent(user -> otpService.generateAndSend(user.getEmail(), OtpPurpose.RESET_PASSWORD));
         } else {
-            throw new AppException("Mục đích OTP không hợp lệ cho thao tác này", HttpStatus.BAD_REQUEST);
+            throw new AppException("Mã xác thực này không dùng được cho thao tác hiện tại", HttpStatus.BAD_REQUEST);
         }
     }
 
@@ -118,7 +118,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         if (user.getStatus() == UserStatus.PENDING) {
-            throw new AppException("Tài khoản chưa được xác thực email, vui lòng xác thực OTP trước khi đăng nhập", HttpStatus.FORBIDDEN);
+            throw new AppException("Tài khoản chưa được xác thực email, vui lòng nhập mã xác thực (OTP) đã gửi qua email trước khi đăng nhập", HttpStatus.FORBIDDEN);
         }
         if (user.getStatus() == UserStatus.LOCKED) {
             throw new AppException("Tài khoản đã bị khóa, vui lòng liên hệ hỗ trợ", HttpStatus.FORBIDDEN);
@@ -139,13 +139,13 @@ public class AuthServiceImpl implements AuthService {
         String tokenHash = HashUtil.sha256(rawRefreshToken);
 
         RefreshToken storedToken = refreshTokenRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new AppException("Refresh token không hợp lệ", HttpStatus.UNAUTHORIZED));
+                .orElseThrow(() -> new AppException("Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại", HttpStatus.UNAUTHORIZED));
 
         if (storedToken.getRevokedAt() != null) {
-            throw new AppException("Refresh token đã bị thu hồi, vui lòng đăng nhập lại", HttpStatus.UNAUTHORIZED);
+            throw new AppException("Phiên đăng nhập đã bị kết thúc, vui lòng đăng nhập lại", HttpStatus.UNAUTHORIZED);
         }
         if (storedToken.getExpiresAt().isBefore(OffsetDateTime.now())) {
-            throw new AppException("Refresh token đã hết hạn, vui lòng đăng nhập lại", HttpStatus.UNAUTHORIZED);
+            throw new AppException("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại", HttpStatus.UNAUTHORIZED);
         }
 
         User user = storedToken.getUser();

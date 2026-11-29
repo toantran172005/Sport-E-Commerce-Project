@@ -30,7 +30,16 @@ public interface OrderService {
 
     ApiResponse<?> cancelOrder(Long userId, Long orderId, String reason);
 
+    /** Khách yêu cầu trả hàng cho đơn đã giao (trong 7 ngày); nhân viên duyệt/từ chối qua updateOrderStatus. */
+    ApiResponse<?> requestReturn(Long userId, Long orderId, String reason);
+
     ApiResponse<List<OrderDetailResponse>> getAllOrders();
 
     ApiResponse<List<OrderDetailResponse>> getMyOrders(Long userId);
+
+    /**
+     * "Mua lại": thêm các món của đơn cũ vào giỏ hàng của chính khách, trong 1 transaction.
+     * Món không còn bán / hết hàng bị bỏ qua và trả về kèm lý do (không làm hỏng cả thao tác).
+     */
+    com.sportecommerce.dto.response.ReorderResponse reorder(Long userId, Long orderId);
 }

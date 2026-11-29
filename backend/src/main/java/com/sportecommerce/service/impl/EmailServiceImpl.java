@@ -44,7 +44,7 @@ public class EmailServiceImpl implements EmailService {
             mailSender.send(message);
         } catch (MessagingException | UnsupportedEncodingException e) {
             log.error("Gui email OTP that bai toi {}: {}", toEmail, e.getMessage());
-            throw new IllegalStateException("Không thể gửi email OTP, vui lòng thử lại sau.", e);
+            throw new IllegalStateException("Không thể gửi email chứa mã xác thực (OTP), vui lòng thử lại sau.", e);
         }
     }
 
@@ -98,7 +98,7 @@ public class EmailServiceImpl implements EmailService {
     private String subjectFor(OtpPurpose purpose) {
         return switch (purpose) {
             case REGISTER -> "Xác nhận đăng ký tài khoản - Delta Sport";
-            case RESET_PASSWORD -> "Mã OTP khôi phục mật khẩu - Delta Sport";
+            case RESET_PASSWORD -> "Mã xác thực (OTP) khôi phục mật khẩu - Delta Sport";
             case CHANGE_EMAIL -> "Xác nhận đổi email - Delta Sport";
             case CHANGE_PHONE -> "Xác nhận đổi số điện thoại - Delta Sport";
         };

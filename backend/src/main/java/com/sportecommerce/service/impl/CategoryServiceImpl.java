@@ -52,10 +52,10 @@ public class CategoryServiceImpl implements CategoryService {
     @CacheEvict(cacheNames = "categories", allEntries = true)
     public CategoryResponse update(Long id, CategoryRequest request) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy category_id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục này"));
 
         if (request.getParentId() != null && request.getParentId().equals(id)) {
-            throw new AppException("Category không thể là parent của chính nó");
+            throw new AppException("Danh mục không thể là danh mục cha của chính nó");
         }
         Category parent = resolveParent(request.getParentId(), id);
 
@@ -79,7 +79,7 @@ public class CategoryServiceImpl implements CategoryService {
     @CacheEvict(cacheNames = "categories", allEntries = true)
     public void softDelete(Long id) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy category_id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục này"));
 
         if (productRepository.existsByCategory_IdAndDeletedAtIsNull(id)) {
             throw new AppException(
@@ -96,7 +96,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable("categories")
+    @Cacheable(cacheNames = "categories", sync = true)
     public List<CategoryResponse> getAll() {
         return categoryRepository.findByIsActiveTrue().stream()
                 .map(mapperUtil::mapToCategoryResponse)
@@ -105,10 +105,10 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = "categories", key = "#p0")
+    @Cacheable(cacheNames = "categories", key = "#p0", sync = true)
     public CategoryResponse getById(Long id) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy category_id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục này"));
         return mapperUtil.mapToCategoryResponse(category);
     }
 
@@ -117,10 +117,10 @@ public class CategoryServiceImpl implements CategoryService {
             return null;
         }
         if (parentId.equals(currentId)) {
-            throw new AppException("Category không thể là parent của chính nó");
+            throw new AppException("Danh mục không thể là danh mục cha của chính nó");
         }
         return categoryRepository.findById(parentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy parent_id: " + parentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục cha"));
     }
 
     private String generateUniqueSlug(String baseSlug) {

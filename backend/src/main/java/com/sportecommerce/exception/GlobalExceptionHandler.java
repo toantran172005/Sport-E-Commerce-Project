@@ -74,7 +74,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Dữ liệu gửi lên không hợp lệ", errors));
+                .body(ApiResponse.error("Thông tin bạn nhập chưa hợp lệ, vui lòng kiểm tra lại", errors));
     }
 
     /**
@@ -96,7 +96,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Object>> handleAuthenticationException(AuthenticationException ex) {
         return ResponseEntity
                 .status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error("Xác thực thất bại hoặc phiên đăng nhập đã hết hạn"));
+                .body(ApiResponse.error("Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"));
     }
 
     /**
@@ -130,7 +130,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Object>> handleMalformedRequest(Exception ex) {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Dữ liệu gửi lên không đúng định dạng"));
+                .body(ApiResponse.error("Thông tin gửi lên chưa đúng định dạng, vui lòng kiểm tra lại"));
     }
 
     /**
@@ -140,7 +140,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
         return ResponseEntity
                 .status(HttpStatus.METHOD_NOT_ALLOWED)
-                .body(ApiResponse.error("Phương thức yêu cầu không được hỗ trợ"));
+                .body(ApiResponse.error("Thao tác này không được hỗ trợ"));
     }
 
     /**
@@ -150,7 +150,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Object>> handleNoResource(NoResourceFoundException ex) {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error("Không tìm thấy đường dẫn yêu cầu"));
+                .body(ApiResponse.error("Không tìm thấy nội dung bạn yêu cầu"));
     }
 
     /**

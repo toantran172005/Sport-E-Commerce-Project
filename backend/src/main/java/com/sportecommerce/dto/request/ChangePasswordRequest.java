@@ -20,7 +20,7 @@ public class ChangePasswordRequest {
     private String oldPassword;
 
     @NotBlank
-    @Size(min = 8, max = 100, message = "Mật khẩu phải có ít nhất 8 kí tự")
+    @Size(min = 8, max = 100, message = "Mật khẩu phải có ít nhất 8 ký tự")
     @Pattern(
             regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$",
             message = "Mật khẩu phải chứa cả chữ và số"

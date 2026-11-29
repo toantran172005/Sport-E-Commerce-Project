@@ -14,6 +14,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { formatFullAddress } from '../../utils/address';
 import LineNumberBadge from '../common/LineNumberBadge';
 import { isAwaitingPayment } from '../../utils/orderPayment';
+import { orderStatusLabel, paymentStatusLabel, paymentMethodLabel } from '../../utils/statusLabels';
 
 const ALLOWED_TRANSITIONS = {
   PENDING: ['CONFIRMED', 'CANCELED'],
@@ -21,21 +22,17 @@ const ALLOWED_TRANSITIONS = {
   PROCESSING: ['SHIPPED', 'CANCELED'],
   SHIPPED: ['DELIVERED'],
   DELIVERED: ['RETURNED'],
+  // Khách đã yêu cầu trả hàng: chấp nhận (đã trả hàng) hoặc từ chối (đơn quay về đã giao hàng, bắt buộc ghi lý do)
+  RETURN_REQUESTED: ['RETURNED', 'DELIVERED'],
   CANCELED: [],
   CANCELLED: [],
   RETURNED: [],
 };
 
-const ALL_STATUS_MAP = {
-  PENDING: 'Chờ xử lý (PENDING)',
-  CONFIRMED: 'Đã xác nhận (CONFIRMED)',
-  PROCESSING: 'Đang đóng gói (PROCESSING)',
-  SHIPPED: 'Đang giao hàng (SHIPPED)',
-  DELIVERED: 'Đã giao thành công (DELIVERED)',
-  RETURNED: 'Hoàn trả hàng (RETURNED)',
-  CANCELED: 'Đã hủy đơn (CANCELED)',
-  CANCELLED: 'Đã hủy đơn (CANCELLED)',
-};
+const ALL_STATUS_MAP = Object.fromEntries(
+  ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'RETURN_REQUESTED', 'RETURNED', 'CANCELED', 'CANCELLED']
+    .map((k) => [k, orderStatusLabel(k)])
+);
 
 export default function AdminOrderModal() {
   const {
@@ -99,15 +96,21 @@ export default function AdminOrderModal() {
       return;
     }
 
+    // Từ chối trả hàng: khách sẽ đọc lý do này nên không được để trống / tự điền
+    if (currentStatus === 'RETURN_REQUESTED' && selectedStatus.toUpperCase() === 'DELIVERED' && !adminNote.trim()) {
+      showToast('Vui lòng nhập lý do từ chối trả hàng vào ô ghi chú (khách hàng sẽ thấy lý do này)', 'error');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       await updateOrderStatus(
         order.id,
         selectedStatus,
-        adminNote || `Cập nhật trạng thái sang ${selectedStatus}`,
+        adminNote || `Chuyển đơn sang "${orderStatusLabel(selectedStatus)}"`,
         selectedStatus === 'CANCELED' ? (adminNote || 'Hủy bởi Quản trị viên') : ''
       );
-      showToast(`Đã cập nhật trạng thái đơn ${order.code || order.orderCode} từ ${currentStatus} sang ${selectedStatus}!`, 'success');
+      showToast(`Đơn ${order.code || order.orderCode} đã chuyển từ "${orderStatusLabel(currentStatus)}" sang "${orderStatusLabel(selectedStatus)}"`, 'success');
       closeModal();
     } catch (err) {
       console.error('Lỗi cập nhật trạng thái đơn hàng:', err);
@@ -235,40 +238,38 @@ export default function AdminOrderModal() {
               <div className="text-[12.5px] text-ink flex items-center justify-between">
                 <span>Phương thức:</span>
                 <strong className="text-accent">
-                  {order.paymentMethod === 'BANK_TRANSFER' || order.paymentMethod === 'VNPAY'
-                    ? 'VNPay QR'
-                    : 'Thanh toán COD'}
+                  {paymentMethodLabel(order.paymentMethod === 'BANK_TRANSFER' || order.paymentMethod === 'VNPAY' ? 'VNPAY' : 'COD')}
                 </strong>
               </div>
               <div className="text-[12.5px] text-ink flex items-center justify-between">
-                <span>Trạng thái TT:</span>
+                <span>Thanh toán:</span>
                 {(() => {
                   const payStatus = order.payment?.status || order.paymentStatus || 'PENDING';
                   if ((order.paymentMethod === 'COD' || (!order.paymentMethod && order.payment?.method === 'COD')) && (currentStatus === 'DELIVERED' || currentStatus === 'COMPLETED')) {
                     return (
                       <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                        ✓ Đã thanh toán (PAID)
+                        ✓ {paymentStatusLabel('PAID')}
                       </span>
                     );
                   }
                   if (payStatus === 'REFUND') {
                     return (
                       <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                        🔄 Đã hoàn tiền (REFUND)
+                        🔄 {paymentStatusLabel('REFUND', order.payment?.refundedAt)}
                       </span>
                     );
                   }
                   if (payStatus === 'PAID') {
                     return (
                       <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                        ✓ Đã thanh toán (PAID)
+                        ✓ {paymentStatusLabel('PAID')}
                       </span>
                     );
                   }
                   if (payStatus === 'CANCELLED') {
                     return (
                       <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                        ✕ Đã hủy (CANCELLED)
+                        ✕ {paymentStatusLabel('CANCELLED')}
                       </span>
                     );
                   }
@@ -386,7 +387,7 @@ export default function AdminOrderModal() {
                 <span>Cập Nhật Tiến Độ Đơn Hàng</span>
               </p>
               <span className="text-[11.5px] font-mono text-ink-muted">
-                Hiện tại: <strong className="text-accent">{currentStatus}</strong>
+                Hiện tại: <strong className="text-accent">{orderStatusLabel(currentStatus)}</strong>
               </span>
             </div>
 
@@ -394,6 +395,13 @@ export default function AdminOrderModal() {
               <div className="p-3 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-[12px] leading-relaxed">
                 ⏳ Đơn đang <strong>chờ khách thanh toán VNPay</strong> nên chưa thể tiếp nhận hay đi đơn. Hệ thống tự ghi nhận khi khách thanh toán
                 {order.paymentExpiresAt ? ' trước hạn ' + new Date(order.paymentExpiresAt).toLocaleString('vi-VN') : ''}; quá hạn đơn tự bị hủy.
+              </div>
+            )}
+
+            {currentStatus === 'RETURN_REQUESTED' && (
+              <div className="p-3 rounded-md bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20 text-[12px] leading-relaxed">
+                🔁 Khách yêu cầu trả hàng. Lý do của khách: <strong>{order.returnReason || '(không có)'}</strong>.
+                Chọn <strong>{orderStatusLabel('RETURNED')}</strong> để chấp nhận (hàng được cộng lại vào kho và đơn chuyển sang chờ hoàn tiền) hoặc <strong>từ chối</strong> kèm lý do ở ô ghi chú.
               </div>
             )}
 
@@ -418,7 +426,9 @@ export default function AdminOrderModal() {
                       </option>
                       {allowedNextStatuses.map((st) => (
                         <option key={st} value={st}>
-                          ➜ {ALL_STATUS_MAP[st] || st}
+                          ➜ {currentStatus === 'RETURN_REQUESTED' && st === 'DELIVERED'
+                            ? 'Từ chối trả hàng (đơn quay về "Đã giao hàng")'
+                            : (ALL_STATUS_MAP[st] || st)}
                         </option>
                       ))}
                     </select>
@@ -426,13 +436,15 @@ export default function AdminOrderModal() {
 
                   <div>
                     <label className="block text-[11.5px] font-bold text-ink-muted mb-1">
-                      Ghi chú điều phối (Lưu log lịch sử):
+                      {currentStatus === 'RETURN_REQUESTED' && selectedStatus === 'DELIVERED'
+                        ? 'Lý do từ chối trả hàng (khách hàng sẽ thấy):'
+                        : 'Ghi chú cho đơn (lưu vào lịch sử đơn):'}
                     </label>
                     <input
                       type="text"
                       value={adminNote}
                       onChange={(e) => setAdminNote(e.target.value)}
-                      placeholder="Ví dụ: Đã bàn giao bưu tá GHN..."
+                      placeholder="Ví dụ: Đã giao cho nhân viên vận chuyển GHN..."
                       className="w-full h-10 px-3 rounded-md bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
                     />
                   </div>
@@ -440,7 +452,7 @@ export default function AdminOrderModal() {
 
                 {(selectedStatus === 'CANCELED' || selectedStatus === 'RETURNED') && (
                   <p className="text-[11.5px] text-amber-600 dark:text-amber-400 font-semibold bg-amber-500/10 p-2.5 rounded-md border border-amber-500/20">
-                    ⚠️ Lưu ý nghiệp vụ: Nếu đơn hàng đã được thanh toán, khi chuyển sang <strong>{selectedStatus}</strong> hệ thống sẽ tự động kích hoạt hoàn tiền (REFUND) cho khách hàng.
+                    ⚠️ Lưu ý: Nếu khách đã thanh toán, khi chuyển đơn sang <strong>{orderStatusLabel(selectedStatus)}</strong> đơn sẽ vào danh sách chờ hoàn tiền cho khách. Đơn VNPay được hoàn tiền tự động, đơn thanh toán khi nhận hàng thì nhân viên chuyển khoản cho khách.
                   </p>
                 )}
               </>

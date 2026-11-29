@@ -53,6 +53,19 @@ public class PaymentController {
         return ResponseEntity.ok(ApiResponse.success("Xác nhận thanh toán thành công", response));
     }
 
+    /**
+     * Cổng thanh toán GIẢ LẬP (dev/test, mặc định tắt): trả chuỗi query đã ký giống VNPay để trang kết quả xử lý
+     * đúng như giao dịch thật. Khi tắt cấu hình thì trả 404.
+     */
+    @PostMapping("/mock/complete")
+    public ResponseEntity<ApiResponse<Map<String, String>>> completeMockPayment(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @Valid @RequestBody com.sportecommerce.dto.request.MockPaymentRequest request) {
+        orderAccessChecker.assertCanAccess(orderService.getOrderById(request.getOrderId()), userPrincipal);
+        String query = paymentService.buildMockGatewayResult(request.getOrderId(), Boolean.TRUE.equals(request.getSuccess()));
+        return ResponseEntity.ok(ApiResponse.success(Map.of("query", query)));
+    }
+
     @PostMapping("/webhook")
     public ResponseEntity<ApiResponse<Object>> handleWebhookPost(
             @RequestParam(required = false) Map<String, String> queryParams,

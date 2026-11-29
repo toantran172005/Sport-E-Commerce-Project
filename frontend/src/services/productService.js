@@ -274,31 +274,20 @@ export const productService = {
     });
   },
 
+  /** Số liệu kho tính trực tiếp trên DB (thay cho việc tự cộng từ 500 sản phẩm đầu tiên). */
   async getCatalogStats() {
     try {
-      const res = await this.getProducts({ page: 0, size: 500 });
-      const items = res.items || res.content || [];
-      const totalProducts = res.totalElements ?? items.length;
-      let totalVariants = 0;
-      let lowStockCount = 0;
-
-      items.forEach((p) => {
-        totalVariants += p.variantCount ?? p.variants?.length ?? 1;
-        const rawStock =
-          p.totalStock !== undefined
-            ? p.totalStock
-            : p.stock !== undefined
-            ? p.stock
-            : p.variants?.reduce((s, v) => s + (v.stock || 0), 0);
-        if (rawStock !== undefined ? rawStock < 10 : p.status === 'OUT_OF_STOCK') {
-          lowStockCount += 1;
-        }
-      });
-
-      return { totalProducts, totalVariants, lowStockCount };
+      const stats = await axiosClient.get('/admin/statistics/catalog');
+      return {
+        totalProducts: stats?.totalProducts ?? 0,
+        totalVariants: stats?.totalVariants ?? 0,
+        lowStockCount: stats?.lowStockProducts ?? 0,
+        lowStockVariants: stats?.lowStockVariants ?? 0,
+        outOfStockVariants: stats?.outOfStockVariants ?? 0,
+      };
     } catch (err) {
       console.warn('Lỗi getCatalogStats:', err);
-      return { totalProducts: 0, totalVariants: 0, lowStockCount: 0 };
+      return { totalProducts: 0, totalVariants: 0, lowStockCount: 0, lowStockVariants: 0, outOfStockVariants: 0 };
     }
   },
 };

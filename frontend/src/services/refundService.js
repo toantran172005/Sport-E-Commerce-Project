@@ -10,9 +10,22 @@ export const refundService = {
     return Array.isArray(list) ? list : [];
   },
 
-  /** PATCH /api/admin/refunds/{paymentId}/refunded: nhân viên xác nhận đã hoàn tiền cho khách */
-  async markRefunded(paymentId, note) {
-    return axiosClient.patch(`/admin/refunds/${paymentId}/refunded`, { note: note || undefined });
+  /** PATCH /api/admin/refunds/{paymentId}/refunded: nhân viên xác nhận đã hoàn tiền thủ công (kèm mã giao dịch chuyển khoản) */
+  async markRefunded(paymentId, { note, transactionCode } = {}) {
+    return axiosClient.patch(`/admin/refunds/${paymentId}/refunded`, {
+      note: note || undefined,
+      transactionCode: transactionCode || undefined,
+    });
+  },
+
+  /** POST /api/admin/refunds/{paymentId}/vnpay-refund: hoàn lại qua API VNPay. Trả về khoản (refundedAt có giá trị nếu thành công, nếu không có refundError). */
+  async refundViaVnPay(paymentId) {
+    return axiosClient.post(`/admin/refunds/${paymentId}/vnpay-refund`);
+  },
+
+  /** PUT /api/admin/refunds/{paymentId}/account: nhân viên nhập/sửa tài khoản nhận hoàn (khách đọc qua điện thoại) */
+  async saveAccount(paymentId, account) {
+    return axiosClient.put(`/admin/refunds/${paymentId}/account`, account);
   },
 };
 

@@ -227,10 +227,10 @@ export default function PaymentResultPage() {
         <p className="text-[13px] text-ink-muted mt-1.5 leading-relaxed">
           {isFailed
             ? verifyError ||
-              `Giao dịch qua cổng VNPay đã bị hủy hoặc không thành công (Mã phản hồi: ${vnpResponseCode || 'FAILED'}). Đơn hàng vẫn được giữ trong 24 giờ để bạn thanh toán lại; quá hạn đơn sẽ tự động bị hủy.`
+              `Giao dịch qua cổng VNPay đã bị hủy hoặc không thành công. Đơn hàng vẫn được giữ trong 24 giờ để bạn thanh toán lại; quá hạn đơn sẽ tự động bị hủy.`
             : isOnline
               ? 'Giao dịch qua cổng VNPay đã được xác nhận. Đơn hàng đang được chuẩn bị đóng gói.'
-              : 'Đơn hàng COD của bạn đã được ghi nhận. Bạn sẽ thanh toán khi nhận hàng.'}
+              : 'Đơn hàng của bạn đã được ghi nhận. Bạn sẽ thanh toán khi nhận hàng.'}
         </p>
 
         {/* Order ID Box */}
@@ -258,7 +258,7 @@ export default function PaymentResultPage() {
                 ? isFailed
                   ? 'VNPay (Giao dịch thất bại)'
                   : 'VNPay QR (Đã thanh toán)'
-                : 'Thanh toán tiền mặt khi nhận hàng (COD)'}
+                : 'Thanh toán tiền mặt khi nhận hàng'}
             </span>
           </div>
           {displayTransactionCode && (
@@ -310,7 +310,7 @@ export default function PaymentResultPage() {
         </div>
 
         <p className="text-[11.5px] text-ink-muted mt-5">
-          Hotline hỗ trợ đơn hàng: <strong className="text-accent">1900 6868</strong> (8h00 - 21h00)
+          Tổng đài hỗ trợ đơn hàng: <strong className="text-accent">1900 6868</strong> (8h00 - 21h00)
         </p>
       </div>
     </div>

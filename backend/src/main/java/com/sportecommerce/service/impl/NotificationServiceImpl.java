@@ -6,10 +6,13 @@ import com.sportecommerce.dto.response.PageResponse;
 import com.sportecommerce.entity.*;
 import com.sportecommerce.enums.NotificationType;
 import com.sportecommerce.enums.OrderStatus;
+import com.sportecommerce.enums.PaymentMethod;
+import com.sportecommerce.enums.PaymentStatus;
 import com.sportecommerce.enums.UserRole;
 import com.sportecommerce.exception.AppException;
 import com.sportecommerce.exception.ResourceNotFoundException;
 import com.sportecommerce.repository.NotificationRepository;
+import com.sportecommerce.repository.PaymentRepository;
 import com.sportecommerce.repository.UserRepository;
 import com.sportecommerce.service.NotificationService;
 import com.sportecommerce.service.NotificationStreamService;
@@ -35,10 +38,12 @@ public class    NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
+    private final PaymentRepository paymentRepository;
     private final NotificationStreamService notificationStreamService;
 
+    // REQUIRES_NEW: được PaymentServiceImpl gọi SAU khi transaction thanh toán đã commit (xem ghi chú ở notifyStaffNewOrder)
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyPaymentSuccess(Order order) {
         if (order == null || order.getUser() == null) {
             return;
@@ -61,8 +66,9 @@ public class    NotificationServiceImpl implements NotificationService {
         log.info("Đã tạo thông báo thanh toán thành công cho đơn hàng: {}", order.getOrderCode());
     }
 
+    // REQUIRES_NEW: được PaymentServiceImpl gọi SAU khi transaction thanh toán đã commit (xem ghi chú ở notifyStaffNewOrder)
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyPaymentFailed(Order order) {
         if (order == null || order.getUser() == null) {
             return;
@@ -85,8 +91,9 @@ public class    NotificationServiceImpl implements NotificationService {
         log.warn("Đã tạo thông báo thanh toán thất bại cho đơn hàng: {}", order.getOrderCode());
     }
 
+    // REQUIRES_NEW: được PaymentServiceImpl gọi SAU khi transaction thanh toán đã commit (xem ghi chú ở notifyStaffNewOrder)
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyOrderPlaced(Order order) {
         if (order == null || order.getUser() == null) {
             return;
@@ -120,10 +127,10 @@ public class    NotificationServiceImpl implements NotificationService {
             return;
         }
 
-        String title = "Khuyến mãi mới: " + coupon.getCode();
+        String title = "Mã giảm giá mới: " + coupon.getCode();
         String content = (description != null && !description.isBlank())
                 ? "Nhập mã " + coupon.getCode() + " - " + description
-                : "Mã khuyến mãi mới " + coupon.getCode() + " vừa được mở áp dụng!";
+                : "Mã giảm giá mới " + coupon.getCode() + " vừa được mở áp dụng!";
 
         List<Notification> notifications = customers.stream()
                 .map(customer -> Notification.builder()
@@ -173,11 +180,41 @@ public class    NotificationServiceImpl implements NotificationService {
         pushAfterCommit(staffUsers.stream().map(User::getId).toList());
     }
 
+    // REQUIRES_NEW: xem ghi chu o notifyStaffNewOrder
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void notifyStaffReturnRequested(Long orderId, String orderCode) {
+        List<User> staffUsers = userRepository.findByRoleAndDeletedAtIsNull(UserRole.STAFF);
+        if (staffUsers.isEmpty()) {
+            log.warn("Khach yeu cau tra hang (orderCode={}) nhung khong tim thay STAFF nao de gui thong bao.", orderCode);
+            return;
+        }
+        for (User staff : staffUsers) {
+            // Dung loai NEW_ORDER (nhom thong bao don hang cho nhan vien) de giao dien khach khong hien nut "Xem don hang" cho staff
+            notificationRepository.save(Notification.builder()
+                    .user(staff)
+                    .type(NotificationType.NEW_ORDER)
+                    .title("Khách yêu cầu trả hàng")
+                    .content("Đơn hàng " + orderCode + " có yêu cầu trả hàng, vui lòng vào mục Quản lý đơn hàng để duyệt hoặc từ chối.")
+                    .referenceId(orderId)
+                    .build());
+        }
+        pushAfterCommit(staffUsers.stream().map(User::getId).toList());
+    }
+
     /**
      * Nội dung thông báo gửi khách theo trạng thái mới của đơn: viết như lời nhắn cho khách,
      * không lộ tên trạng thái kỹ thuật. Trả về {tiêu đề, nội dung}.
      */
     public static String[] describeOrderStatus(String orderCode, OrderStatus newStatus) {
+        return describeOrderStatus(orderCode, newStatus, null);
+    }
+
+    /**
+     * @param codRefund null nếu đơn không phải COD đã thanh toán; ngược lại cho biết khách đã cung cấp tài khoản nhận hoàn hay chưa
+     *                  (đơn COD không có đường hoàn tự động nên cần tài khoản ngân hàng của khách).
+     */
+    public static String[] describeOrderStatus(String orderCode, OrderStatus newStatus, CodRefundState codRefund) {
         String code = orderCode == null ? "của bạn" : orderCode;
         if (newStatus == null) {
             return new String[]{"Đơn hàng " + code + " có cập nhật mới",
@@ -196,11 +233,54 @@ public class    NotificationServiceImpl implements NotificationService {
                     "Đơn hàng " + code + " đã được giao thành công. Cảm ơn bạn đã mua sắm, hãy để lại đánh giá sản phẩm nhé!"};
             case CANCELED -> new String[]{"Đơn hàng đã được hủy",
                     "Đơn hàng " + code + " đã được hủy. Nếu bạn đã thanh toán trước, cửa hàng sẽ xử lý hoàn tiền cho bạn."};
-            case RETURN_REQUESTED -> new String[]{"Đã nhận yêu cầu hoàn trả",
-                    "Yêu cầu hoàn trả đơn hàng " + code + " của bạn đã được ghi nhận. Cửa hàng sẽ xử lý sớm nhất."};
-            case RETURNED -> new String[]{"Đơn hàng đã được hoàn trả",
-                    "Đơn hàng " + code + " đã được hoàn trả thành công. Nếu bạn đã thanh toán trước, cửa hàng sẽ hoàn tiền cho bạn."};
+            case RETURN_REQUESTED -> new String[]{"Đã nhận yêu cầu trả hàng",
+                    "Yêu cầu trả hàng của bạn cho đơn " + code + " đã được ghi nhận. Cửa hàng sẽ xử lý sớm nhất."
+                            + codRefundHint(codRefund)};
+            case RETURNED -> new String[]{"Đã trả hàng thành công",
+                    "Đơn hàng " + code + " đã được xác nhận trả hàng thành công. "
+                            + (codRefund == null
+                            ? "Nếu bạn đã thanh toán trước, cửa hàng sẽ hoàn tiền cho bạn."
+                            : "Cửa hàng sẽ hoàn tiền cho bạn bằng chuyển khoản." + codRefundHint(codRefund))};
         };
+    }
+
+    /** Đơn COD đã thanh toán khi nhận hàng: cho biết khách đã có tài khoản nhận hoàn hay chưa. */
+    public enum CodRefundState {
+        /** Khách chưa cung cấp tài khoản ngân hàng nhận hoàn tiền. */
+        NEED_ACCOUNT,
+        /** Khách đã cung cấp tài khoản. */
+        HAS_ACCOUNT
+    }
+
+    private static String codRefundHint(CodRefundState state) {
+        if (state == CodRefundState.NEED_ACCOUNT) {
+            return " Vì đơn thanh toán khi nhận hàng (COD), bạn vui lòng cung cấp tài khoản ngân hàng nhận hoàn tiền "
+                    + "tại mục \"Hoàn tiền\" trong chi tiết đơn hàng để cửa hàng chuyển khoản cho bạn.";
+        }
+        if (state == CodRefundState.HAS_ACCOUNT) {
+            return " Cửa hàng sẽ chuyển khoản vào tài khoản bạn đã cung cấp (xem hoặc sửa trong chi tiết đơn hàng).";
+        }
+        return "";
+    }
+
+    /** Chỉ đơn COD đã thu tiền (PAID/REFUND) và chưa hoàn mới cần tài khoản nhận hoàn. */
+    private CodRefundState resolveCodRefundState(Long orderId, OrderStatus newStatus) {
+        if (newStatus != OrderStatus.RETURN_REQUESTED && newStatus != OrderStatus.RETURNED) {
+            return null;
+        }
+        try {
+            return paymentRepository.findByOrderId(orderId)
+                    .filter(p -> p.getMethod() == PaymentMethod.COD)
+                    .filter(p -> p.getStatus() == PaymentStatus.PAID || p.getStatus() == PaymentStatus.REFUND)
+                    .filter(p -> p.getRefundedAt() == null)
+                    .map(p -> p.getRefundAccountNumber() == null || p.getRefundAccountNumber().isBlank()
+                            ? CodRefundState.NEED_ACCOUNT : CodRefundState.HAS_ACCOUNT)
+                    .orElse(null);
+        } catch (Exception e) {
+            // Không để việc tra cứu thanh toán làm mất thông báo trạng thái đơn
+            log.warn("Không xác định được trạng thái hoàn tiền COD cho đơn id={}: {}", orderId, e.getMessage());
+            return null;
+        }
     }
 
     // REQUIRES_NEW: xem ghi chu o notifyStaffNewOrder
@@ -212,7 +292,11 @@ public class    NotificationServiceImpl implements NotificationService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Không tìm thấy khách hàng để gửi thông báo cập nhật đơn hàng!"));
 
-        String[] text = describeOrderStatus(orderCode, newStatus);
+        String[] text = (oldStatus == OrderStatus.RETURN_REQUESTED && newStatus == OrderStatus.DELIVERED)
+                ? new String[]{"Yêu cầu trả hàng chưa được chấp nhận",
+                "Yêu cầu trả hàng của đơn " + (orderCode == null ? "của bạn" : orderCode)
+                        + " chưa được chấp nhận. Bạn mở chi tiết đơn hàng để xem lý do, hoặc liên hệ cửa hàng nếu cần hỗ trợ thêm."}
+                : describeOrderStatus(orderCode, newStatus, resolveCodRefundState(orderId, newStatus));
 
         Notification notification = Notification.builder()
                 .user(customer)
@@ -224,6 +308,28 @@ public class    NotificationServiceImpl implements NotificationService {
                 .isRead(false)
                 .build();
 
+        notificationRepository.save(notification);
+        pushAfterCommit(customer.getId());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void notifyRefundCompleted(Long orderId, String orderCode, Long customerId, double amount) {
+        User customer = userRepository.findUserById(customerId).orElse(null);
+        if (customer == null) {
+            return;
+        }
+        String money = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN")).format(Math.round(amount)) + "đ";
+        Notification notification = Notification.builder()
+                .user(customer)
+                .type(NotificationType.ORDER_UPDATE)
+                .title("Cửa hàng đã hoàn tiền cho bạn")
+                .content("Đơn hàng " + orderCode + " đã được hoàn " + money
+                        + ". Tiền sẽ về tài khoản của bạn trong vài ngày làm việc tùy ngân hàng.")
+                .referenceId(orderId)
+                .data(Map.of("orderCode", orderCode, "refund", true))
+                .isRead(false)
+                .build();
         notificationRepository.save(notification);
         pushAfterCommit(customer.getId());
     }

@@ -7,6 +7,8 @@ import { useCatalog } from "../../context/CatalogContext.jsx";
 import { useWishlist } from "../../context/WishlistContext.jsx";
 import { wishlistService } from "../../services/wishlistService.js";
 
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+
 export default function WishlistPage() {
   const { products } = useCatalog();
   const { wishlistIds } = useWishlist();

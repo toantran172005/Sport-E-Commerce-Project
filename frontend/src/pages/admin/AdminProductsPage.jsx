@@ -243,7 +243,7 @@ export default function AdminProductsPage() {
 
   return (
     <AdminLayout
-      searchPlaceholder="Tìm tên sản phẩm, mã SKU, thương hiệu..."
+      searchPlaceholder="Tìm tên sản phẩm, mã hàng, thương hiệu..."
       onSearchChange={setSearch}
     >
       <div className="space-y-6 text-ink">
@@ -252,7 +252,7 @@ export default function AdminProductsPage() {
           <div>
             <h1 className="text-[20px] font-extrabold text-ink flex items-center gap-2">
               <Package className="w-6 h-6 text-accent" />
-              <span>Quản Lý Sản Phẩm, Biến Thể &amp; Danh Mục</span>
+              <span>Quản Lý Sản Phẩm, Phân Loại &amp; Danh Mục</span>
             </h1>
           </div>
 
@@ -287,10 +287,10 @@ export default function AdminProductsPage() {
           <div className="bg-surface rounded-lg border border-line p-4 flex items-center justify-between shadow-xs">
             <div>
               <p className="text-[11px] font-extrabold uppercase text-ink-muted">
-                BIẾN THỂ SKU
+                PHÂN LOẠI
               </p>
               <p className="text-[20px] font-extrabold text-accent mt-1">
-                {catalogStats.totalVariants || totalVariants} mã SKU
+                {catalogStats.totalVariants || totalVariants} mã hàng
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
@@ -338,7 +338,7 @@ export default function AdminProductsPage() {
                 : "border-transparent text-ink-muted hover:text-ink"
             }`}
           >
-            Danh Sách Sản Phẩm &amp; Biến Thể ({categoryFilter === 'ALL' && brandFilter === 'ALL' && statusFilter === 'ALL' && !search.trim() ? (catalogStats.totalProducts || totalProducts) : totalProducts})
+            Danh Sách Sản Phẩm &amp; Phân Loại ({categoryFilter === 'ALL' && brandFilter === 'ALL' && statusFilter === 'ALL' && !search.trim() ? (catalogStats.totalProducts || totalProducts) : totalProducts})
           </button>
           <button
             type="button"
@@ -424,7 +424,7 @@ export default function AdminProductsPage() {
                   <tr className="bg-surface-2 text-[11px] font-extrabold uppercase text-ink-muted border-b border-line">
                     <th className="py-3 px-3">SẢN PHẨM</th>
                     <th className="py-3 px-3">DANH MỤC / BRAND</th>
-                    <th className="py-3 px-3">BIẾN THỂ &amp; SKU</th>
+                    <th className="py-3 px-3">PHÂN LOẠI &amp; MÃ HÀNG</th>
                     <th className="py-3 px-3">GIÁ BÁN</th>
                     <th className="py-3 px-3">TỒN KHO</th>
                     <th className="py-3 px-3">ĐÃ BÁN / ĐÁNH GIÁ</th>
@@ -520,7 +520,7 @@ export default function AdminProductsPage() {
                             {product.primarySku || product.sku || product.variants?.[0]?.sku || "SKU-STD"}
                           </p>
                           <p className="text-[11.5px] text-ink-muted">
-                            {product.variantCount ?? product.variants?.length ?? 1} biến thể
+                            {product.variantCount ?? product.variants?.length ?? 1} phân loại
                           </p>
                         </td>
 
@@ -576,7 +576,7 @@ export default function AdminProductsPage() {
                                 </span>
                               ) : (
                                 <span className="block text-[10px] text-ink-subtle">
-                                  Nhiều biến thể
+                                  Nhiều phân loại
                                 </span>
                               )}
                             </>
@@ -669,7 +669,7 @@ export default function AdminProductsPage() {
               <table className="w-full text-left border-collapse text-[13px]">
                 <thead>
                   <tr className="bg-surface-2 text-[11px] font-extrabold uppercase text-ink-muted border-b border-line">
-                    <th className="py-3 px-3">ID</th>
+                    <th className="py-3 px-3">Mã</th>
                     <th className="py-3 px-3">TÊN DANH MỤC</th>
                     <th className="py-3 px-3">SLUG URL</th>
                     <th className="py-3 px-3">DANH MỤC CHA</th>

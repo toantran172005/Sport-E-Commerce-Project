@@ -77,7 +77,7 @@ export default function VerifyOtpPage() {
     e.preventDefault();
     const fullOtp = otp.join('');
     if (fullOtp.length < 6) {
-      setError('Vui lòng nhập đủ 6 chữ số OTP');
+      setError('Vui lòng nhập đủ 6 chữ số của mã xác thực');
       return;
     }
 
@@ -106,7 +106,7 @@ export default function VerifyOtpPage() {
         navigate('/');
       }
     } catch (err) {
-      setError(err.message || 'Mã OTP không chính xác');
+      setError(err.message || 'Mã xác thực không đúng, vui lòng kiểm tra lại');
     } finally {
       setLoading(false);
     }
@@ -121,9 +121,9 @@ export default function VerifyOtpPage() {
       setCountdown(60);
       setOtp(EMPTY_OTP);
       inputRefs.current[0]?.focus();
-      showToast('Đã gửi lại mã OTP mới về email của bạn', 'success');
+      showToast('Đã gửi lại mã xác thực mới về email của bạn', 'success');
     } catch (err) {
-      setError(err.message || 'Không thể gửi lại mã OTP');
+      setError(err.message || 'Không thể gửi lại mã xác thực, vui lòng thử lại sau');
     } finally {
       setResending(false);
     }
@@ -157,7 +157,7 @@ export default function VerifyOtpPage() {
 
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-ink">
-              {isReset ? 'Đặt Lại Mật Khẩu' : 'Xác Thực Mã OTP'}
+              {isReset ? 'Đặt Lại Mật Khẩu' : 'Nhập Mã Xác Thực (OTP)'}
             </h1>
             <p className="text-[13px] text-ink-muted mt-1.5 leading-relaxed">
               Mã xác thực 6 chữ số đã được gửi tới email <br />
@@ -249,7 +249,7 @@ export default function VerifyOtpPage() {
                 className="text-accent font-bold hover:underline flex items-center gap-1 mx-auto disabled:opacity-50"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>{resending ? 'Đang gửi...' : 'Gửi lại mã OTP'}</span>
+                <span>{resending ? 'Đang gửi...' : 'Gửi lại mã xác thực'}</span>
               </button>
             )}
           </div>

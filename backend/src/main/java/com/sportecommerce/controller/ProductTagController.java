@@ -33,6 +33,6 @@ public class ProductTagController {
     public ResponseEntity<ApiResponse<Void>> detach(
             @PathVariable Long productId, @PathVariable Long tagId) {
         productTagService.detach(productId, tagId);
-        return ResponseEntity.ok(ApiResponse.success("Gỡ tag thành công", null));
+        return ResponseEntity.ok(ApiResponse.success("Gỡ nhãn thành công", null));
     }
 }

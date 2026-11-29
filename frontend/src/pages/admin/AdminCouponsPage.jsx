@@ -120,7 +120,7 @@ export default function AdminCouponsPage() {
           <div>
             <h1 className="text-[20px] font-extrabold text-ink flex items-center gap-2">
               <Ticket className="w-6 h-6 text-accent" />
-              <span>Quản Lý Mã Khuyến Mãi &amp; Voucher</span>
+              <span>Quản Lý Mã Giảm Giá</span>
             </h1>
           </div>
 
@@ -239,7 +239,7 @@ export default function AdminCouponsPage() {
             <table className="w-full text-left border-collapse text-[13px]">
               <thead>
                 <tr className="bg-surface-2 text-[11px] font-extrabold uppercase text-ink-muted border-b border-line">
-                  <th className="py-3 px-3">MÃ VOUCHER</th>
+                  <th className="py-3 px-3">MÃ GIẢM GIÁ</th>
                   <th className="py-3 px-3">LOẠI GIẢM</th>
                   <th className="py-3 px-3">MỨC GIẢM</th>
                   <th className="py-3 px-3">ĐƠN TỐI THIỂU</th>
