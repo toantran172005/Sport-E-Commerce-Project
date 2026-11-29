@@ -44,6 +44,20 @@ export default function AdminProductsPage() {
   const [totalProducts, setTotalProducts] = useState(0);
   const [serverTotalPages, setServerTotalPages] = useState(1);
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+  const [catalogStats, setCatalogStats] = useState({
+    totalProducts: 0,
+    totalVariants: 0,
+    lowStockCount: 0,
+  });
+
+  const refreshCatalogStats = useCallback(async () => {
+    const stats = await productService.getCatalogStats();
+    setCatalogStats(stats);
+  }, []);
+
+  useEffect(() => {
+    refreshCatalogStats();
+  }, [refreshCatalogStats]);
 
   const fetchAdminProducts = useCallback(async () => {
     setIsLoadingProducts(true);
@@ -148,6 +162,7 @@ export default function AdminProductsPage() {
         await deleteProductById(product.id);
         showToast(`Đã xóa sản phẩm "${product.name}" thành công`);
         fetchAdminProducts();
+        refreshCatalogStats();
       },
     });
   };
@@ -179,6 +194,7 @@ export default function AdminProductsPage() {
             onClick={async () => {
               await setProductStatus(product.id, "DRAFT");
               fetchAdminProducts();
+              refreshCatalogStats();
             }}
             title="Nhấp để chuyển về Mới tạo"
             className="px-2.5 py-1 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1 cursor-pointer transition hover:bg-emerald-500/20"
@@ -191,7 +207,10 @@ export default function AdminProductsPage() {
         return (
           <button
             type="button"
-            onClick={() => toggleProductStatus(product.id)}
+            onClick={async () => {
+              await toggleProductStatus(product.id);
+              refreshCatalogStats();
+            }}
             title="Nhấp để đổi trạng thái"
             className="px-2.5 py-1 rounded text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center gap-1 cursor-pointer transition hover:bg-rose-500/20"
           >
@@ -207,6 +226,7 @@ export default function AdminProductsPage() {
             onClick={async () => {
               await setProductStatus(product.id, "ACTIVE");
               fetchAdminProducts();
+              refreshCatalogStats();
             }}
             title="Nhấp để kích hoạt lại sản phẩm"
             className="px-2.5 py-1 rounded text-[11px] font-bold bg-surface-2 text-ink-muted border border-line flex items-center gap-1 cursor-pointer transition hover:bg-surface"
@@ -256,7 +276,7 @@ export default function AdminProductsPage() {
                 TỔNG SẢN PHẨM
               </p>
               <p className="text-[20px] font-extrabold text-ink mt-1">
-                {products.length} sản phẩm
+                {catalogStats.totalProducts || totalProducts} sản phẩm
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-accent-soft text-accent flex items-center justify-center">
@@ -270,7 +290,7 @@ export default function AdminProductsPage() {
                 BIẾN THỂ SKU
               </p>
               <p className="text-[20px] font-extrabold text-accent mt-1">
-                {totalVariants} mã SKU
+                {catalogStats.totalVariants || totalVariants} mã SKU
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
@@ -284,7 +304,7 @@ export default function AdminProductsPage() {
                 CẢNH BÁO TỒN KHO THẤP
               </p>
               <p className="text-[20px] font-extrabold text-danger mt-1">
-                {lowStockCount} sản phẩm
+                {catalogStats.lowStockCount !== undefined ? catalogStats.lowStockCount : lowStockCount} sản phẩm
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-danger-soft text-danger flex items-center justify-center">
@@ -318,7 +338,7 @@ export default function AdminProductsPage() {
                 : "border-transparent text-ink-muted hover:text-ink"
             }`}
           >
-            Danh Sách Sản Phẩm &amp; Biến Thể ({totalProducts})
+            Danh Sách Sản Phẩm &amp; Biến Thể ({categoryFilter === 'ALL' && brandFilter === 'ALL' && statusFilter === 'ALL' && !search.trim() ? (catalogStats.totalProducts || totalProducts) : totalProducts})
           </button>
           <button
             type="button"

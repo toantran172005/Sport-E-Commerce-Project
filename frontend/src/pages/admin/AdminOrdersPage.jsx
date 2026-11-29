@@ -308,7 +308,7 @@ export default function AdminOrdersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {orderLoading && orders.length === 0 ? (
+                {orderLoading ? (
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-ink-muted">
                       <div className="inline-flex items-center gap-2">

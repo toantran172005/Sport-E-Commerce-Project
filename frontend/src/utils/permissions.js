@@ -55,7 +55,7 @@ export function isBackOfficeRole(role) {
 }
 
 export function getDefaultAdminPath(role) {
-  if (role === ROLES.ADMIN) return '/admin/products';
+  if (role === ROLES.ADMIN) return '/admin';
   if (role === ROLES.STAFF) return '/admin/products';
   return '/';
 }

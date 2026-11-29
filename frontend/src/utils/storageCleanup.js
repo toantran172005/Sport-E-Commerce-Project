@@ -1,3 +1,5 @@
+import { getCookie, setCookie } from './cookie.js';
+
 export const DEPRECATED_KEYS = Object.freeze([
   'sport_orders',
   'sport_cart_mock',
@@ -11,11 +13,28 @@ export const DEPRECATED_KEYS = Object.freeze([
   'sport_user_addresses',
   'sport_staff',
   'isLogin',
+  'theme',
 ]);
 
 export function purgeDeprecatedStorage() {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
+    const legacyToken = window.localStorage.getItem('token');
+    if (legacyToken) {
+      if (!getCookie('token')) {
+        setCookie('token', legacyToken, 1);
+      }
+      window.localStorage.removeItem('token');
+    }
+
+    const legacyRefreshToken = window.localStorage.getItem('refreshToken');
+    if (legacyRefreshToken) {
+      if (!getCookie('refreshToken')) {
+        setCookie('refreshToken', legacyRefreshToken, 7);
+      }
+      window.localStorage.removeItem('refreshToken');
+    }
+
     DEPRECATED_KEYS.forEach((k) => {
       try {
         window.localStorage.removeItem(k);
@@ -33,7 +52,20 @@ export function cleanMultiUserStorage(currentUserId = null) {
   try {
     purgeDeprecatedStorage();
 
-    const allowedSuffix = currentUserId ? String(currentUserId) : null;
+    let targetUserId = currentUserId;
+    if (!targetUserId) {
+      try {
+        const rawUser = window.localStorage.getItem('sport_user');
+        if (rawUser) {
+          const parsed = JSON.parse(rawUser);
+          if (parsed?.id) targetUserId = parsed.id;
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const allowedSuffix = targetUserId ? String(targetUserId) : null;
     const prefixPatterns = ['sport_cart:', 'sport_selected_cart:', 'sport_wishlist:'];
     const keysToRemove = [];
 

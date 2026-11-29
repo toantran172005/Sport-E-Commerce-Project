@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   DollarSign,
@@ -15,12 +15,28 @@ import { useOrder, useCatalog, useUI } from '@/context';
 import AdminLayout from '../../layouts/AdminLayout.jsx';
 import { formatCurrency, formatDateTime } from '../../utils/formatters.js';
 import { isAwaitingPayment } from '../../utils/orderPayment.js';
+import { productService } from '../../services/productService.js';
 
 export default function AdminDashboardPage() {
   const { orders } = useOrder();
   const { products, reviews } = useCatalog();
   const { openModal, showToast } = useUI();
   const [searchQuery, setSearchQuery] = useState('');
+  const [catalogStats, setCatalogStats] = useState({
+    totalProducts: 0,
+    totalVariants: 0,
+    lowStockCount: 0,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    productService.getCatalogStats().then((res) => {
+      if (!cancelled) setCatalogStats(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleExportReport = () => {
     showToast('Đã xuất báo cáo tổng quan kinh doanh thành công!', 'success');
@@ -48,7 +64,7 @@ export default function AdminDashboardPage() {
   }, [orders]);
 
   const pendingOrders = useMemo(() => {
-    // Đơn VNPay chưa thanh toán chưa phải việc của nhân viên (không thể tiếp nhận)
+    /* Đơn VNPay chưa thanh toán chưa phải việc của nhân viên (không thể tiếp nhận) */
     return orders.filter((o) => o.status === 'PENDING' && !isAwaitingPayment(o));
   }, [orders]);
 
@@ -159,11 +175,11 @@ export default function AdminDashboardPage() {
               </div>
             </div>
             <p className="text-2xl font-extrabold text-ink mt-2">
-              {products.length} sản phẩm
+              {catalogStats.totalProducts || products.length} sản phẩm
             </p>
             <p className="text-[11.5px] font-bold text-rose-500 mt-1 flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>{lowStockVariantsCount} biến thể sắp hết hàng</span>
+              <span>{catalogStats.lowStockCount !== undefined ? catalogStats.lowStockCount : lowStockVariantsCount} biến thể sắp hết hàng</span>
             </p>
           </Link>
 
