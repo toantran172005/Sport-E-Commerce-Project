@@ -1,8 +1,10 @@
 import { ShieldCheck, Truck, RefreshCw, Headphones } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo.jsx';
 import { Link } from 'react-router-dom';
+import useStoreSettings from '../../hooks/useStoreSettings.js';
 
 export default function Footer() {
+  const store = useStoreSettings();
   return (
     <footer className="border-t border-line bg-surface mt-auto">
       {/* Service Highlights Bar */}
@@ -44,7 +46,7 @@ export default function Footer() {
             </div>
             <div>
               <p className="text-[13px] font-bold text-ink">Hỗ Trợ 24/7</p>
-              <p className="text-[11.5px] text-ink-muted">Hotline: 1900 6868</p>
+              <p className="text-[11.5px] text-ink-muted">Hotline: {store.hotline}</p>
             </div>
           </div>
         </div>

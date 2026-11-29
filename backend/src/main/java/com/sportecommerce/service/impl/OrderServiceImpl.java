@@ -441,6 +441,9 @@ public class OrderServiceImpl implements OrderService {
         } else if (currentStatus.equals(OrderStatus.DELIVERED)
                 && newStatus.equals(OrderStatus.RETURN_REQUESTED)) {
             // Khách yêu cầu trả hàng: trong 7 ngày kể từ lúc giao, mỗi đơn chỉ được yêu cầu 1 lần, bắt buộc có lý do
+            if (order.getReceivedConfirmedAt() != null) {
+                throw new BadRequestException("Bạn đã xác nhận đã nhận hàng nên đơn này không thể trả hàng!");
+            }
             Shipment shipment = order.getShipment();
             Instant deliveredAt = shipment != null ? shipment.getDeliveredAt() : null;
             if (deliveredAt != null && Instant.now().isAfter(deliveredAt.plus(RETURN_WINDOW_DAYS, ChronoUnit.DAYS))) {
@@ -481,6 +484,9 @@ public class OrderServiceImpl implements OrderService {
 
         } else if ((currentStatus.equals(OrderStatus.DELIVERED) || currentStatus.equals(OrderStatus.RETURN_REQUESTED))
                 && newStatus.equals(OrderStatus.RETURNED)) {
+            if (currentStatus.equals(OrderStatus.DELIVERED) && order.getReceivedConfirmedAt() != null) {
+                throw new BadRequestException("Khách đã xác nhận đã nhận hàng nên đơn này không thể trả hàng!");
+            }
             Shipment shipment = order.getShipment();
             Instant deliveredAt = shipment.getDeliveredAt();
 
@@ -627,6 +633,27 @@ public class OrderServiceImpl implements OrderService {
                 order.getId(), order.getOrderCode(), order.getUser().getId(),
                 OrderStatus.PENDING, OrderStatus.CANCELED));
         return true;
+    }
+
+    @Override
+    @Transactional
+    public ApiResponse<?> confirmReceived(Long userId, Long orderId) {
+        // Khóa dòng đơn: tránh khách vừa bấm "Đã nhận hàng" vừa gửi yêu cầu trả hàng ở hai tab
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng này"));
+        if (order.getUser() == null || !order.getUser().getId().equals(userId)) {
+            throw new ResourceNotFoundException("Không tìm thấy đơn hàng này");
+        }
+        if (order.getReceivedConfirmedAt() != null) {
+            return ApiResponse.success("Bạn đã xác nhận đã nhận hàng trước đó", mapperUtil.mapOrderToOrderDetailResponse(order));
+        }
+        if (!OrderStatus.DELIVERED.equals(order.getStatus())) {
+            throw new BadRequestException("Chỉ xác nhận đã nhận hàng khi đơn đã được giao thành công!");
+        }
+        order.setReceivedConfirmedAt(Instant.now());
+        orderRepository.save(order);
+        return ApiResponse.success("Đã xác nhận nhận hàng. Đơn này sẽ không còn áp dụng trả hàng.",
+                mapperUtil.mapOrderToOrderDetailResponse(order));
     }
 
     @Override

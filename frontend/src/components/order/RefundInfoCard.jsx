@@ -24,7 +24,7 @@ export default function RefundInfoCard({ order, onSaved }) {
   if (!refunded && !waitingRefund && !codDelivered) return null;
 
   const hasAccount = Boolean(pay.refundAccountNumber);
-  const needAccount = !refunded && isCod; // COD không có đường hoàn tự động nên cần tài khoản
+  const needAccount = !refunded; // Hoàn tiền thủ công qua ngân hàng cho mọi đơn đã thanh toán nên cần tài khoản
   const amount = pay.amount ?? order.totalAmount;
 
   const handleSave = async (account) => {
@@ -56,7 +56,7 @@ export default function RefundInfoCard({ order, onSaved }) {
         <p className="text-[13px] text-ink">
           {isCod
             ? 'Yêu cầu trả hàng của bạn đã được chấp nhận. Cửa hàng sẽ chuyển khoản hoàn tiền vào tài khoản bạn cung cấp bên dưới.'
-            : 'Cửa hàng đang hoàn tiền về đúng phương thức bạn đã thanh toán qua VNPay. Nếu cần, bạn có thể cung cấp thêm tài khoản ngân hàng để nhận hoàn.'}
+            : 'Cửa hàng sẽ hoàn tiền thủ công bằng chuyển khoản vào tài khoản ngân hàng bạn cung cấp bên dưới. Vui lòng nhập tài khoản để nhận hoàn tiền.'}
         </p>
       )}
 

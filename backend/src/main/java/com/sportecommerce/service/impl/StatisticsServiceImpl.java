@@ -32,7 +32,6 @@ import java.util.Map;
 public class StatisticsServiceImpl implements StatisticsService {
 
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final int LOW_STOCK_THRESHOLD = 10;
 
     /** Thời điểm giao hàng quy về giờ VN (kiểu timestamp không múi giờ). */
     private static final String DELIVERED_AT =
@@ -41,6 +40,7 @@ public class StatisticsServiceImpl implements StatisticsService {
             " FROM orders o LEFT JOIN shipments s ON s.order_id = o.id WHERE o.status = 'DELIVERED' ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final com.sportecommerce.service.SiteSettingService siteSettingService;
 
     // ---------------------------------------------------------------- tổng quan
 
@@ -103,13 +103,14 @@ public class StatisticsServiceImpl implements StatisticsService {
 
     @Override
     public StatisticsDtos.CatalogStats getCatalogStats() {
-        MapSqlParameterSource p = new MapSqlParameterSource().addValue("low", LOW_STOCK_THRESHOLD);
+        MapSqlParameterSource p = new MapSqlParameterSource().addValue("low", siteSettingService.getLowStockThreshold());
         long products = queryLong("SELECT COUNT(*) FROM products WHERE deleted_at IS NULL", p);
         long variants = queryLong("SELECT COUNT(*) FROM product_variants v JOIN products pr ON pr.id = v.product_id "
                 + "WHERE pr.deleted_at IS NULL", p);
-        long lowProducts = queryLong("SELECT COUNT(*) FROM (SELECT pr.id FROM products pr "
-                + "LEFT JOIN product_variants v ON v.product_id = pr.id "
-                + "WHERE pr.deleted_at IS NULL GROUP BY pr.id HAVING COALESCE(SUM(v.stock), 0) < :low) t", p);
+        // Sản phẩm có ÍT NHẤT MỘT phân loại dưới ngưỡng (cùng cách tính với bộ lọc "Tồn kho thấp" ở trang Sản phẩm)
+        long lowProducts = queryLong("SELECT COUNT(DISTINCT pr.id) FROM products pr "
+                + "JOIN product_variants v ON v.product_id = pr.id "
+                + "WHERE pr.deleted_at IS NULL AND v.stock < :low", p);
         long lowVariants = queryLong("SELECT COUNT(*) FROM product_variants v JOIN products pr ON pr.id = v.product_id "
                 + "WHERE pr.deleted_at IS NULL AND v.stock < :low", p);
         long outVariants = queryLong("SELECT COUNT(*) FROM product_variants v JOIN products pr ON pr.id = v.product_id "

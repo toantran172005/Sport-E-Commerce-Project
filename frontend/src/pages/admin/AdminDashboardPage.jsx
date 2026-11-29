@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import useStoreSettings from '../../hooks/useStoreSettings.js';
 import { Link } from 'react-router-dom';
 import {
   DollarSign,
@@ -115,6 +116,7 @@ function ChangeBadge({ percent, noDataText }) {
 }
 
 export default function AdminDashboardPage() {
+  const { lowStockThreshold } = useStoreSettings();
   const { orders } = useOrder();
   const { openModal, showToast } = useUI();
   const [searchQuery, setSearchQuery] = useState('');
@@ -336,7 +338,7 @@ export default function AdminDashboardPage() {
             <p className="text-2xl font-extrabold text-ink mt-2">{ov ? ov.totalProducts : '—'} sản phẩm</p>
             <p className="text-[11.5px] font-bold text-rose-500 mt-1 flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>{ov ? ov.lowStockVariants : 0} phân loại sắp hết hàng (dưới 10)</span>
+              <span>{ov ? ov.lowStockVariants : 0} phân loại sắp hết hàng (dưới {lowStockThreshold})</span>
             </p>
             <p className="text-[11px] text-ink-subtle mt-1">
               {ov ? ov.outOfStockVariants : 0} phân loại hết hàng · {ov ? ov.totalVariants : 0} mã hàng

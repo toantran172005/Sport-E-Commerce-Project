@@ -11,7 +11,8 @@ import {
 import { useAuth, useCart, useAddress, useOrder, useUI } from '@/context';
 import { formatCurrency } from '../../utils/formatters.js';
 import { formatFullAddress } from '../../utils/address.js';
-import { calculateDiscount } from '../../utils/pricing.js';
+import { calculateDiscount, isFreeShipSubtotal } from '../../utils/pricing.js';
+import useStoreSettings from '../../hooks/useStoreSettings.js';
 import { orderService } from '../../services/orderService.js';
 import { paymentService } from '../../services/paymentService.js';
 import { paymentMethodService } from '../../services/paymentMethodService.js';
@@ -21,6 +22,7 @@ import { VoucherDropdown } from '../../components/promotion';
 import { PaymentMethodSelector } from '../../components/payment';
 
 export default function CheckoutPage() {
+  useStoreSettings(); // đăng ký nhận cài đặt mới (ngưỡng miễn phí ship) để tính lại phí ship
   const { user } = useAuth();
   const { cart, selectedCartItems, removeFromCart, appliedCoupon, setAppliedCoupon } = useCart();
   const { selectedAddress } = useAddress();
@@ -104,7 +106,7 @@ export default function CheckoutPage() {
 
   const currentQuote = quotes[selectedProviderCode];
   const shippingFee =
-    currentQuote?.shippingFee ?? (checkoutSubtotal >= 1000000 ? 0 : 30000);
+    currentQuote?.shippingFee ?? (isFreeShipSubtotal(checkoutSubtotal) ? 0 : 30000);
   const estimatedDeliveryDate = currentQuote?.formattedDeliveryDate || '';
   const isFreeShip = shippingFee === 0;
 
@@ -367,7 +369,7 @@ export default function CheckoutPage() {
                 const isSelected = selectedProviderCode === code;
                 const quote = quotes[code];
                 const providerFee =
-                  quote?.shippingFee ?? (checkoutSubtotal >= 1000000 ? 0 : 30000);
+                  quote?.shippingFee ?? (isFreeShipSubtotal(checkoutSubtotal) ? 0 : 30000);
                 const providerDate = quote?.formattedDeliveryDate;
 
                 return (

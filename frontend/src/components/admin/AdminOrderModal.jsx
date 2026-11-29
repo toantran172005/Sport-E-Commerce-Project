@@ -59,8 +59,10 @@ export default function AdminOrderModal() {
   const currentStatus = (order?.status || 'PENDING').toUpperCase();
   // Đơn VNPay chưa thanh toán: nhân viên/admin chỉ được hủy, KHÔNG được tiếp nhận / đi đơn cho tới khi khách trả tiền
   const awaitingPayment = isAwaitingPayment(order);
+  // Khách đã bấm "Đã nhận hàng" thì đơn không thể trả hàng nữa (server cũng chặn)
+  const receivedConfirmed = currentStatus === 'DELIVERED' && Boolean(order?.receivedConfirmedAt);
   const allowedNextStatuses = (ALLOWED_TRANSITIONS[currentStatus] || []).filter(
-    (st) => !(awaitingPayment && st === 'CONFIRMED')
+    (st) => !(awaitingPayment && st === 'CONFIRMED') && !(receivedConfirmed && st === 'RETURNED')
   );
   const isTerminal = allowedNextStatuses.length === 0;
 
@@ -395,6 +397,12 @@ export default function AdminOrderModal() {
               <div className="p-3 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-[12px] leading-relaxed">
                 ⏳ Đơn đang <strong>chờ khách thanh toán VNPay</strong> nên chưa thể tiếp nhận hay đi đơn. Hệ thống tự ghi nhận khi khách thanh toán
                 {order.paymentExpiresAt ? ' trước hạn ' + new Date(order.paymentExpiresAt).toLocaleString('vi-VN') : ''}; quá hạn đơn tự bị hủy.
+              </div>
+            )}
+
+            {receivedConfirmed && (
+              <div className="p-3 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[12px] leading-relaxed">
+                ✅ Khách đã xác nhận đã nhận hàng lúc {new Date(order.receivedConfirmedAt).toLocaleString('vi-VN')}. Đơn này không thể trả hàng.
               </div>
             )}
 

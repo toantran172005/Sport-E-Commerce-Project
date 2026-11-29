@@ -108,9 +108,13 @@ public class PaymentServiceImpl implements PaymentService {
                 && p.getRefundRequestedAt().isAfter(Instant.now().minus(REFUND_IN_FLIGHT_WINDOW));
     }
 
-    /** Được hoàn thủ công: đơn COD/không có mã VNPay, hoặc đơn VNPay mà API đã báo lỗi (tránh hoàn đôi). */
-    private static boolean isManualRefundAllowed(Payment p) {
-        return !isVnPayRefundable(p) || (p.getRefundError() != null && !isRefundInProgress(p));
+    /**
+     * Được hoàn thủ công: đơn COD/không có mã VNPay, hoặc đơn VNPay mà API đã báo lỗi (tránh hoàn đôi).
+     * Khi hoàn tự động qua VNPay đang TẮT thì mọi khoản đều hoàn thủ công.
+     */
+    private boolean isManualRefundAllowed(Payment p) {
+        return !vnPayConfig.isRefundEnabled() || !isVnPayRefundable(p)
+                || (p.getRefundError() != null && !isRefundInProgress(p));
     }
 
     @Override
@@ -351,7 +355,7 @@ public class PaymentServiceImpl implements PaymentService {
         if (payment.getRefundedAt() != null) {
             throw new AppException("Khoản này đã được xác nhận hoàn tiền trước đó", HttpStatus.CONFLICT);
         }
-        if (isVnPayRefundable(payment)) {
+        if (vnPayConfig.isRefundEnabled() && isVnPayRefundable(payment)) {
             if (isRefundInProgress(payment)) {
                 throw new AppException("Hệ thống đang hoàn tiền qua VNPay cho khoản này, vui lòng đợi kết quả rồi thử lại", HttpStatus.CONFLICT);
             }
@@ -361,8 +365,9 @@ public class PaymentServiceImpl implements PaymentService {
             }
         }
         String cleanCode = transactionCode == null ? null : transactionCode.trim();
-        // Đơn COD hoàn bằng chuyển khoản tay: bắt buộc có mã giao dịch làm bằng chứng đối soát
-        if (payment.getMethod() == PaymentMethod.COD && (cleanCode == null || cleanCode.isEmpty())) {
+        // Hoàn bằng chuyển khoản tay (đơn COD, hoặc hoàn qua VNPay đang tắt): bắt buộc mã giao dịch làm bằng chứng đối soát
+        if ((payment.getMethod() == PaymentMethod.COD || !vnPayConfig.isRefundEnabled())
+                && (cleanCode == null || cleanCode.isEmpty())) {
             throw new BadRequestException("Vui lòng nhập mã giao dịch chuyển khoản hoàn tiền!");
         }
         payment.setRefundedAt(Instant.now());
@@ -390,6 +395,9 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Async
     public void autoRefundVnPayForOrder(Long orderId) {
+        if (!vnPayConfig.isRefundEnabled()) {
+            return; // Tính năng hoàn tự động đang hoàn thiện: nhân viên hoàn thủ công
+        }
         try {
             Payment payment = paymentRepository.findByOrderId(orderId).orElse(null);
             if (payment == null || !isVnPayRefundable(payment)) {
@@ -403,6 +411,9 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public RefundItemResponse refundViaVnPay(Long paymentId, String actorEmail) {
+        if (!vnPayConfig.isRefundEnabled()) {
+            throw new BadRequestException("Tính năng hoàn tiền tự động qua VNPay đang được hoàn thiện. Vui lòng hoàn tiền thủ công qua tài khoản ngân hàng của khách.");
+        }
         RefundItemResponse result = runVnPayRefund(paymentId, actorEmail, false);
         if (result == null) {
             throw new BadRequestException("Khoản này không thể hoàn qua VNPay (không phải đơn thanh toán VNPay đang chờ hoàn)!");
@@ -580,6 +591,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .refundChannel(payment.getRefundChannel())
                 .refundError(payment.getRefundError())
                 .vnpayRefundable(isVnPayRefundable(payment))
+                .vnpayRefundEnabled(vnPayConfig.isRefundEnabled())
                 .refundInProgress(isRefundInProgress(payment))
                 .manualRefundAllowed(isManualRefundAllowed(payment))
                 .build();

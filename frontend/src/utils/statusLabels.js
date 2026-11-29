@@ -69,3 +69,15 @@ const USER_STATUS_LABELS = {
 export function userStatusLabel(status) {
   return USER_STATUS_LABELS[String(status || '').toUpperCase()] || 'Chưa rõ';
 }
+
+const STOCK_MOVEMENT_LABELS = {
+  IMPORT: 'Nhập hàng',
+  SALE: 'Bán hàng',
+  ORDER_CANCEL: 'Hủy đơn (hàng về kho)',
+  ORDER_RETURN: 'Khách trả hàng',
+  ADJUSTMENT: 'Kiểm kê',
+};
+
+export function stockMovementLabel(type) {
+  return STOCK_MOVEMENT_LABELS[String(type || '').toUpperCase()] || 'Khác';
+}

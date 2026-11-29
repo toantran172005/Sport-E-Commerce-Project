@@ -31,6 +31,13 @@ public class VNPayConfig {
     @Value("${app.payment.mock-enabled:false}")
     private boolean mockEnabled;
 
+    /**
+     * Hoàn tiền tự động qua API VNPay. Mặc định TẮT (tính năng đang hoàn thiện, sandbox VNPay chưa mở quyền refund):
+     * toàn bộ hoàn tiền do nhân viên chuyển khoản thủ công vào tài khoản ngân hàng của khách.
+     */
+    @Value("${app.payment.vnpay-refund-enabled:false}")
+    private boolean refundEnabled;
+
     @Value("${vnpay.mock-pay-url:http://localhost:5173/mock-vnpay}")
     private String mockPayUrl;
 

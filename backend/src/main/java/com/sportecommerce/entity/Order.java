@@ -64,6 +64,10 @@ public class Order {
     @Column(name = "confirmed_at")
     private Instant confirmedAt;
 
+    /** Lúc khách bấm "Đã nhận hàng". Đã xác nhận thì đơn không còn được trả hàng. */
+    @Column(name = "received_confirmed_at")
+    private Instant receivedConfirmedAt;
+
     @Column(name = "canceled_at")
     private Instant canceledAt;
 

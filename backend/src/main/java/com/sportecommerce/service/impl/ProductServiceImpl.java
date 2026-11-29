@@ -37,6 +37,7 @@ public class ProductServiceImpl implements ProductService {
     private final BrandRepository brandRepository;
     private final ProductVariantRepository variantRepository;
     private final MapperUtil mapperUtil;
+    private final com.sportecommerce.service.SiteSettingService siteSettingService;
 
     @Override
     @Transactional
@@ -161,7 +162,7 @@ public class ProductServiceImpl implements ProductService {
                                 existingVariant.setColor(vReq.getColor());
                                 existingVariant.setPrice(vReq.getPrice());
                                 existingVariant.setSalePrice(vReq.getSalePrice());
-                                existingVariant.setStock(vReq.getStock());
+                                // Không ghi đè tồn kho của phân loại đã có: nhập hàng / kiểm kê đi qua InventoryService (có khóa dòng và sổ kho)
                                 existingVariant.setWeightGram(vReq.getWeightGram());
                                 existingVariant.setImageUrl(vReq.getImageUrl());
                             });
@@ -215,14 +216,14 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = "products", key = "'list|' + #p0 + '|' + #p1 + '|' + #p2 + '|' + #p3 + '|' + #p4 + '|' + #p5 + '|' + #p6 + '|' + #p7 + '|' + #p8", sync = true)
+    @Cacheable(cacheNames = "products", key = "'list|' + #p0 + '|' + #p1 + '|' + #p2 + '|' + #p3 + '|' + #p4 + '|' + #p5 + '|' + #p6 + '|' + #p7 + '|' + #p8 + '|' + #p9", sync = true)
     public PageResponse<ProductSummaryResponse> getAll(
-            ProductStatus status, Long categoryId, Long brandId, Long tagId, String keyword, Double minPrice, Double maxPrice, Double rating, Pageable pageable) {
+            ProductStatus status, Long categoryId, Long brandId, Long tagId, String keyword, Double minPrice, Double maxPrice, Double rating, Boolean lowStock, Pageable pageable) {
 
         ProductStatus effectiveStatus = status;
 
         Page<Product> page = productRepository.findAll(
-                ProductSpecification.filterBy(effectiveStatus, categoryId, brandId, tagId, keyword, minPrice, maxPrice, rating), pageable);
+                ProductSpecification.filterBy(effectiveStatus, categoryId, brandId, tagId, keyword, minPrice, maxPrice, rating, lowStock, siteSettingService.getLowStockThreshold()), pageable);
 
         List<ProductSummaryResponse> content = page.getContent().stream()
                 .map(mapperUtil::mapToProductSummaryResponse)

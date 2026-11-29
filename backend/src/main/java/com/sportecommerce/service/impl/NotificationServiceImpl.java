@@ -6,7 +6,6 @@ import com.sportecommerce.dto.response.PageResponse;
 import com.sportecommerce.entity.*;
 import com.sportecommerce.enums.NotificationType;
 import com.sportecommerce.enums.OrderStatus;
-import com.sportecommerce.enums.PaymentMethod;
 import com.sportecommerce.enums.PaymentStatus;
 import com.sportecommerce.enums.UserRole;
 import com.sportecommerce.exception.AppException;
@@ -232,7 +231,8 @@ public class    NotificationServiceImpl implements NotificationService {
             case DELIVERED -> new String[]{"Giao hàng thành công",
                     "Đơn hàng " + code + " đã được giao thành công. Cảm ơn bạn đã mua sắm, hãy để lại đánh giá sản phẩm nhé!"};
             case CANCELED -> new String[]{"Đơn hàng đã được hủy",
-                    "Đơn hàng " + code + " đã được hủy. Nếu bạn đã thanh toán trước, cửa hàng sẽ xử lý hoàn tiền cho bạn."};
+                    "Đơn hàng " + code + " đã được hủy. Nếu bạn đã thanh toán trước, cửa hàng sẽ xử lý hoàn tiền cho bạn."
+                            + codRefundHint(codRefund)};
             case RETURN_REQUESTED -> new String[]{"Đã nhận yêu cầu trả hàng",
                     "Yêu cầu trả hàng của bạn cho đơn " + code + " đã được ghi nhận. Cửa hàng sẽ xử lý sớm nhất."
                             + codRefundHint(codRefund)};
@@ -254,8 +254,8 @@ public class    NotificationServiceImpl implements NotificationService {
 
     private static String codRefundHint(CodRefundState state) {
         if (state == CodRefundState.NEED_ACCOUNT) {
-            return " Vì đơn thanh toán khi nhận hàng (COD), bạn vui lòng cung cấp tài khoản ngân hàng nhận hoàn tiền "
-                    + "tại mục \"Hoàn tiền\" trong chi tiết đơn hàng để cửa hàng chuyển khoản cho bạn.";
+            return " Cửa hàng hoàn tiền bằng chuyển khoản, bạn vui lòng cung cấp tài khoản ngân hàng nhận hoàn tiền "
+                    + "tại mục \"Hoàn tiền\" trong chi tiết đơn hàng.";
         }
         if (state == CodRefundState.HAS_ACCOUNT) {
             return " Cửa hàng sẽ chuyển khoản vào tài khoản bạn đã cung cấp (xem hoặc sửa trong chi tiết đơn hàng).";
@@ -263,14 +263,14 @@ public class    NotificationServiceImpl implements NotificationService {
         return "";
     }
 
-    /** Chỉ đơn COD đã thu tiền (PAID/REFUND) và chưa hoàn mới cần tài khoản nhận hoàn. */
+    /** Đơn đã thu tiền (PAID/REFUND, mọi phương thức) và chưa hoàn: hoàn tiền thủ công nên cần tài khoản nhận hoàn. */
     private CodRefundState resolveCodRefundState(Long orderId, OrderStatus newStatus) {
-        if (newStatus != OrderStatus.RETURN_REQUESTED && newStatus != OrderStatus.RETURNED) {
+        if (newStatus != OrderStatus.RETURN_REQUESTED && newStatus != OrderStatus.RETURNED
+                && newStatus != OrderStatus.CANCELED) {
             return null;
         }
         try {
             return paymentRepository.findByOrderId(orderId)
-                    .filter(p -> p.getMethod() == PaymentMethod.COD)
                     .filter(p -> p.getStatus() == PaymentStatus.PAID || p.getStatus() == PaymentStatus.REFUND)
                     .filter(p -> p.getRefundedAt() == null)
                     .map(p -> p.getRefundAccountNumber() == null || p.getRefundAccountNumber().isBlank()
