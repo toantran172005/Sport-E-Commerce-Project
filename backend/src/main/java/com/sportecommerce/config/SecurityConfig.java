@@ -51,7 +51,8 @@ public class SecurityConfig {
     /** Endpoint public hoàn toàn (đăng nhập/đăng ký/OTP/refresh...). logout-all được chặn riêng ở trên. */
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/auth/**",
-            "/error"
+            "/error",
+            "/api/chat/**"
     };
 
     /** Catalog: ai cũng được XEM (GET); chỉ ADMIN/STAFF được ghi (POST/PUT/PATCH/DELETE). */

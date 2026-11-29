@@ -44,4 +44,16 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     boolean existsByCategory_IdAndDeletedAtIsNull(Long categoryId);
 
     boolean existsByBrand_IdAndDeletedAtIsNull(Long brandId);
+
+    @EntityGraph(attributePaths = {"category", "brand", "productVariants"})
+    java.util.List<Product> findByStatusAndDeletedAtIsNull(ProductStatus status);
+
+    @EntityGraph(attributePaths = {"category", "brand", "productVariants"})
+    @Query("SELECT p FROM Product p WHERE p.status = com.sportecommerce.enums.ProductStatus.ACTIVE AND p.deletedAt IS NULL AND ("
+            + "LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
+            + "LOWER(p.category.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
+            + "LOWER(p.brand.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
+            + "(p.sportType IS NOT NULL AND LOWER(p.sportType) LIKE LOWER(CONCAT('%', :keyword, '%')))"
+            + ")")
+    java.util.List<Product> searchActiveByKeyword(@Param("keyword") String keyword);
 }

@@ -380,6 +380,18 @@ export function CartProvider({ children }) {
     [selectedCartItems]
   );
 
+  const refreshCart = useCallback(async () => {
+    if (!user) return;
+    try {
+      const res = await cartService.getCart();
+      if (res && Array.isArray(res.items)) {
+        setCart(mapServerCartItems(res.items));
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [user, setCart]);
+
   const value = useMemo(
     () => ({
       cart,
@@ -404,6 +416,8 @@ export function CartProvider({ children }) {
       clearCart,
       appliedCoupon,
       setAppliedCoupon,
+      refreshCart,
+      loadCart: refreshCart,
     }),
     [
       cart,
@@ -428,6 +442,7 @@ export function CartProvider({ children }) {
       clearCart,
       appliedCoupon,
       setAppliedCoupon,
+      refreshCart,
     ]
   );
 
