@@ -23,8 +23,28 @@ const STATUS_TABS = [
   { key: 'PROCESSING', label: 'Đang đóng gói' },
   { key: 'SHIPPED', label: 'Đang giao hàng' },
   { key: 'DELIVERED', label: 'Đã giao hàng' },
+  { key: 'RETURN', label: 'Trả hàng' },
   { key: 'CANCELED', label: 'Đã hủy' },
 ];
+
+// Mỗi đơn thuộc đúng một tab: tổng số ở các tab cộng lại luôn bằng "Tất cả"
+function matchesTab(order, tabKey) {
+  const status = String(order?.status || '').toUpperCase();
+  switch (tabKey) {
+    case 'ALL':
+      return true;
+    case 'CANCELED':
+      return status === 'CANCELED' || status === 'CANCELLED';
+    case 'SHIPPED':
+      return status === 'SHIPPED' || status === 'SHIPPING';
+    case 'DELIVERED':
+      return status === 'DELIVERED' || status === 'COMPLETED';
+    case 'RETURN':
+      return status === 'RETURN_REQUESTED' || status === 'RETURNED';
+    default:
+      return status === tabKey;
+  }
+}
 
 export default function OrderListPage() {
   const { orders, fetchOrders } = useOrder();
@@ -40,13 +60,7 @@ export default function OrderListPage() {
   }, [fetchOrders]);
 
   const filteredOrders = useMemo(() => {
-    if (activeTab === 'ALL') return orders;
-    return orders.filter((o) => {
-      if (activeTab === 'CANCELED') return o.status === 'CANCELED' || o.status === 'CANCELLED';
-      if (activeTab === 'SHIPPED') return o.status === 'SHIPPED' || o.status === 'SHIPPING';
-      if (activeTab === 'DELIVERED') return o.status === 'DELIVERED' || o.status === 'COMPLETED';
-      return o.status === activeTab;
-    });
+    return orders.filter((o) => matchesTab(o, activeTab));
   }, [orders, activeTab]);
 
   const renderStatusBadge = (status, awaitingPayment = false) => {
@@ -170,15 +184,7 @@ export default function OrderListPage() {
       <div className="bg-surface rounded-lg border border-line p-1.5 flex items-center gap-1 overflow-x-auto scrollbar-none shadow-2xs">
         {STATUS_TABS.map((tab) => {
           const isActive = activeTab === tab.key;
-          const count =
-            tab.key === 'ALL'
-              ? orders.length
-              : orders.filter((o) => {
-                  if (tab.key === 'CANCELED') return o.status === 'CANCELED' || o.status === 'CANCELLED';
-                  if (tab.key === 'SHIPPED') return o.status === 'SHIPPED' || o.status === 'SHIPPING';
-                  if (tab.key === 'DELIVERED') return o.status === 'DELIVERED' || o.status === 'COMPLETED';
-                  return o.status === tab.key;
-                }).length;
+          const count = orders.filter((o) => matchesTab(o, tab.key)).length;
 
           return (
             <button
