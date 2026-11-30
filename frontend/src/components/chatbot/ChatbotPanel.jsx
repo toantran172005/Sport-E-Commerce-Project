@@ -238,13 +238,6 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
       {/* Content */}
       {renderPanel ? (
         <div className="flex-1 overflow-auto">{renderPanel({ close })}</div>
-      ) : chatbotUrl ? (
-        <iframe
-          src={chatbotUrl}
-          title={t('Trợ lý ảo hỗ trợ')}
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-          className="w-full flex-1 border-none bg-surface"
-        />
       ) : (
         <div className="flex-1 flex flex-col bg-surface-2 overflow-hidden">
           {/* Messages list */}
