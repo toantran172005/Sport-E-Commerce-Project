@@ -351,7 +351,7 @@ export default function ProductDetailPage() {
                   <Star
                     key={i}
                     className={`w-3.5 h-3.5 ${
-                      i < Math.round(product.avgRating || 5)
+                      i < Math.round(product.avgRating ?? 0)
                         ? 'fill-warning'
                         : 'text-slate-300 dark:text-slate-700'
                     }`}
@@ -359,10 +359,10 @@ export default function ProductDetailPage() {
                 ))}
               </div>
               <span className="font-bold text-ink">
-                {product.avgRating?.toFixed(1) || '5.0'}
+                {(product.avgRating ?? 0).toFixed(1)}
               </span>
               <span>·</span>
-              <span>{reviews.length || product.reviewCount} {t('đánh giá')}</span>
+              <span>{reviews.length || product.reviewCount || 0} {t('đánh giá')}</span>
               <span>·</span>
               <span className="text-success font-semibold">{t('Đã bán 120+')}</span>
             </div>
