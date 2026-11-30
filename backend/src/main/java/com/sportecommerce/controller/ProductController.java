@@ -8,6 +8,7 @@ import com.sportecommerce.dto.response.ProductResponse;
 import com.sportecommerce.dto.response.ProductSummaryResponse;
 import com.sportecommerce.enums.ProductStatus;
 import com.sportecommerce.exception.AppException;
+import com.sportecommerce.exception.ResourceNotFoundException;
 import com.sportecommerce.security.UserPrincipal;
 import com.sportecommerce.service.FileStorageService;
 import com.sportecommerce.service.ProductService;
@@ -103,8 +104,14 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<ProductResponse>> getById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<ProductResponse>> getById(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
         ProductResponse response = productService.getById(id);
+        if (response.getStatus() != ProductStatus.ACTIVE
+                && (userPrincipal == null || !userPrincipal.isStaff())) {
+            throw new ResourceNotFoundException("Không tìm thấy sản phẩm này");
+        }
         return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết sản phẩm thành công", response));
     }
 

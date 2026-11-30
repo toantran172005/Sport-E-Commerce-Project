@@ -157,6 +157,10 @@ public class ProductServiceImpl implements ProductService {
                             .filter(v -> v.getId().equals(vReq.getId()))
                             .findFirst()
                             .ifPresent(existingVariant -> {
+                                if (!vReq.getSku().equals(existingVariant.getSku())
+                                        && variantRepository.existsBySkuAndIdNot(vReq.getSku(), existingVariant.getId())) {
+                                    throw new AppException("Mã hàng '" + vReq.getSku() + "' đã tồn tại trong hệ thống");
+                                }
                                 existingVariant.setSku(vReq.getSku());
                                 existingVariant.setSize(vReq.getSize());
                                 existingVariant.setColor(vReq.getColor());

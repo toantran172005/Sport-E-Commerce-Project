@@ -15,6 +15,7 @@ import java.util.Optional;
 @Repository
 public interface ProductVariantRepository extends JpaRepository<ProductVariant, Long> {
     boolean existsBySku(String sku);
+    boolean existsBySkuAndIdNot(String sku, Long id);
     List<ProductVariant> findBySku(String sku);
     List<ProductVariant> findByProduct_Id(Long productId);
     List<ProductVariant> findByProduct_IdAndIsActiveTrue(Long productId);

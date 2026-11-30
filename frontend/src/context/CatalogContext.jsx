@@ -232,14 +232,18 @@ export function CatalogProvider({ children }) {
   const updateProduct = useCallback(async (id, productData) => {
     try {
       const updated = await productService.updateProduct(id, productData);
+      setProducts((prev) => {
+        const next = prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p));
+        writeProductsCache(next);
+        return next;
+      });
       showToast(t('Đã cập nhật thông tin sản phẩm'), 'success');
-      await refreshCatalogData();
       return updated;
     } catch (err) {
       showToast(err.message || t('Không thể cập nhật sản phẩm'), 'error');
       throw err;
     }
-  }, [showToast, refreshCatalogData]);
+  }, [showToast]);
 
   const updateProductQuick = useCallback(async (productId, newPrice, newStock) => {
     try {
@@ -267,7 +271,12 @@ export function CatalogProvider({ children }) {
 
   const setProductStatus = useCallback(async (productId, nextStatus) => {
     try {
-      await productService.updateProductStatus(productId, nextStatus);
+      const updated = await productService.updateProductStatus(productId, nextStatus);
+      setProducts((prev) => {
+        const next = prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p));
+        writeProductsCache(next);
+        return next;
+      });
       const label =
         nextStatus === 'ACTIVE'
           ? t('Đang bán')
@@ -277,27 +286,32 @@ export function CatalogProvider({ children }) {
           ? t('Hết hàng')
           : t('Ngừng kinh doanh');
       showToast(t('Đã chuyển trạng thái sang "{0}"', [label]), 'success');
-      await refreshCatalogData();
+      return updated;
     } catch (err) {
       showToast(err.message || t('Không thể cập nhật trạng thái'), 'error');
+      throw err;
     }
-  }, [showToast, refreshCatalogData]);
+  }, [showToast]);
 
   const toggleProductStatus = useCallback(async (productId) => {
     const currentProd = products.find((p) => p.id === productId);
-    if (!currentProd) return;
-    const current = currentProd.status || (currentProd.isActive ? 'ACTIVE' : 'DRAFT');
+    const current = currentProd?.status || (currentProd?.isActive ? 'ACTIVE' : 'DRAFT');
     const nextStatus = current === 'ACTIVE' ? 'DRAFT' : 'ACTIVE';
-    await setProductStatus(productId, nextStatus);
+    return await setProductStatus(productId, nextStatus);
   }, [products, setProductStatus]);
 
   const deleteProductById = useCallback(async (productId) => {
     try {
       await productService.deleteProduct(productId);
-      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      setProducts((prev) => {
+        const next = prev.filter((p) => p.id !== productId);
+        writeProductsCache(next);
+        return next;
+      });
       showToast(t('Đã xóa sản phẩm thành công'), 'success');
     } catch (err) {
       showToast(err.message || t('Không thể xóa sản phẩm'), 'error');
+      throw err;
     }
   }, [showToast]);
 
