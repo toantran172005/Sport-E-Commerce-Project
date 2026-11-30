@@ -214,20 +214,12 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
             </p>
           </div>
         </div>
-//         <button
-//           type="button"
-//           onClick={close}
-//           aria-label={t('Đóng cửa sổ chat')}
-//           className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
-//         >
-//           <X className="w-5 h-5" />
-//         </button>
-
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={clearMessages}
-            title="Bắt đầu cuộc trò chuyện mới"
+            title={t('Bắt đầu cuộc trò chuyện mới')}
+            aria-label={t('Bắt đầu cuộc trò chuyện mới')}
             className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
@@ -235,7 +227,7 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
           <button
             type="button"
             onClick={close}
-            aria-label="Đóng cửa sổ chat"
+            aria-label={t('Đóng cửa sổ chat')}
             className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -358,46 +350,21 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Nhập tin nhắn tư vấn..."
+                placeholder={t('Nhập tin nhắn tư vấn...')}
+                aria-label={t('Nội dung tin nhắn')}
                 disabled={isTyping}
                 className="flex-1 px-3.5 py-2 text-[13px] bg-surface-2 text-ink rounded-xl border border-line focus:outline-none focus:border-accent transition disabled:opacity-50"
               />
               <button
                 type="submit"
                 disabled={!input.trim() || isTyping}
-                aria-label="Gửi tin nhắn"
+                aria-label={t('Gửi tin nhắn')}
                 className="p-2 rounded-xl bg-accent text-accent-contrast hover:bg-accent-hover disabled:opacity-40 disabled:hover:bg-accent transition shrink-0 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
               </button>
-            ))}
-          </div>
-
-          {/* Input box */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSend();
-            }}
-            className="p-3 bg-surface border-t border-line flex items-center gap-2"
-          >
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={t('Nhập tin nhắn...')}
-              aria-label={t('Nội dung tin nhắn')}
-              className="flex-1 px-3 py-2 rounded-lg bg-surface-2 border border-line text-xs text-ink placeholder:text-ink-subtle focus:outline-hidden focus:border-accent focus:bg-surface"
-            />
-            <button
-              type="submit"
-              disabled={!input.trim()}
-              aria-label={t('Gửi tin nhắn')}
-              className="p-2 rounded-lg bg-accent text-accent-contrast disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110 transition-all shrink-0"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </form>
+            </form>
+          </footer>
         </div>
       )}
     </section>
