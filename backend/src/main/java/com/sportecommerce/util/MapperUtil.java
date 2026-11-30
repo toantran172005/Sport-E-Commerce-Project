@@ -83,7 +83,6 @@ public class MapperUtil {
 
         List<com.sportecommerce.dto.response.OrderDetailResponse.StatusHistoryEntry> historyEntries = null;
         if (includeHistory && order.getOrderStatusHistories() != null) {
-            // Chỉ trả trạng thái + thời điểm; không lộ ghi chú nội bộ hay tên nhân viên cho khách
             historyEntries = order.getOrderStatusHistories().stream()
                     .filter(h -> h.getStatus() != null && h.getCreatedAt() != null)
                     .sorted(java.util.Comparator.comparing(com.sportecommerce.entity.OrderStatusHistory::getCreatedAt))
@@ -94,7 +93,6 @@ public class MapperUtil {
                     .collect(Collectors.toList());
         }
 
-        // Lý do trả hàng: khách xem lại ở chi tiết đơn, nhân viên xem khi duyệt (danh sách chỉ đụng tới lịch sử của đơn đang chờ duyệt)
         String returnReason = null;
         String returnRejectedReason = null;
         boolean pendingReturn = order.getStatus() == com.sportecommerce.enums.OrderStatus.RETURN_REQUESTED;
@@ -136,7 +134,6 @@ public class MapperUtil {
                     .build();
         }
 
-        // Đơn online còn PENDING mà chưa thanh toán thì có hạn thanh toán = lúc tạo đơn + thời gian giữ đơn
         java.time.Instant paymentExpiresAt = null;
         if (order.getStatus() == com.sportecommerce.enums.OrderStatus.PENDING
                 && order.getPayment() != null

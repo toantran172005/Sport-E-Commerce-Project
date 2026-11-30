@@ -22,7 +22,6 @@ export default function MaintenanceTab({ settings, onSaved }) {
 
   const maintenanceOn = Boolean(settings.maintenanceEnabled);
 
-  // Bật/tắt bảo trì có hiệu lực ngay nên lưu luôn khi bấm công tắc (có hỏi lại khi bật)
   const toggleMaintenance = (next) => {
     const apply = () =>
       save(

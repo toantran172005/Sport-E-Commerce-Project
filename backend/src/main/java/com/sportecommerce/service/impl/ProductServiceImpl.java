@@ -162,7 +162,6 @@ public class ProductServiceImpl implements ProductService {
                                 existingVariant.setColor(vReq.getColor());
                                 existingVariant.setPrice(vReq.getPrice());
                                 existingVariant.setSalePrice(vReq.getSalePrice());
-                                // Không ghi đè tồn kho của phân loại đã có: nhập hàng / kiểm kê đi qua InventoryService (có khóa dòng và sổ kho)
                                 existingVariant.setWeightGram(vReq.getWeightGram());
                                 existingVariant.setImageUrl(vReq.getImageUrl());
                             });

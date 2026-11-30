@@ -21,7 +21,6 @@ const inputClass =
 export default function AdminRefundsPage() {
   const { showToast, showConfirmModal } = useUI();
   const [refunded, setRefunded] = useState(false);
-  // Kết quả luôn đi kèm tab (refunded) mà nó thuộc về: đổi tab thì danh sách của tab cũ không bị hiện nhầm
   const [data, setData] = useState({ refunded: false, items: [] });
   const items = data.refunded === refunded ? data.items : [];
   const setItems = useCallback(
@@ -45,7 +44,6 @@ export default function AdminRefundsPage() {
     setError('');
     try {
       const list = await refundService.getRefunds(refunded);
-      // Bỏ qua kết quả của lần tải cũ nếu bạn đã chuyển tab hoặc có lần tải mới hơn
       if (seq === requestSeq.current) setData({ refunded, items: list });
     } catch (err) {
       if (seq === requestSeq.current) setError(err.message || t('Không thể tải danh sách hoàn tiền'));
@@ -58,7 +56,6 @@ export default function AdminRefundsPage() {
     load();
   }, [load]);
 
-  // Có đơn hủy/hoàn trả mới cần hoàn tiền (hoặc hệ thống vừa hoàn xong): tự tải lại danh sách
   useLiveRefresh('refunds', load);
 
   const setForm = (id, patch) => setForms((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
@@ -99,7 +96,6 @@ export default function AdminRefundsPage() {
   const handleMarkRefunded = (item) => {
     const form = forms[item.paymentId] || {};
     const code = (form.transactionCode || '').trim();
-    // Hoàn thủ công: bắt buộc mã giao dịch chuyển khoản làm bằng chứng đối soát (đơn COD, hoặc khi hoàn qua VNPay đang tắt)
     if ((item.method === 'COD' || item.vnpayRefundEnabled === false) && !code) {
       showToast(t('Vui lòng nhập mã giao dịch chuyển khoản trước khi xác nhận'), 'error');
       return;

@@ -170,6 +170,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({
             org.springframework.web.context.request.async.AsyncRequestNotUsableException.class,
+            org.springframework.web.context.request.async.AsyncRequestTimeoutException.class,
             org.apache.catalina.connector.ClientAbortException.class
     })
     public ResponseEntity<Void> handleClientAbort(Exception ex) {

@@ -732,7 +732,6 @@ export default function AdminProductModal() {
                         required
                         min={0}
                         value={v.stock}
-                        // Phân loại đã có: chỉ xem. Muốn đổi tồn kho hãy dùng nút "Nhập hàng / kiểm kê" ở danh sách sản phẩm
                         readOnly={typeof v.id === 'number'}
                         title={typeof v.id === 'number' ? t('Để đổi tồn kho, dùng nút Nhập hàng / kiểm kê ở danh sách sản phẩm') : undefined}
                         onChange={(e) => handleVariantChange(v.id, 'stock', e.target.value)}

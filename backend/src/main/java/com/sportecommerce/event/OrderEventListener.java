@@ -52,7 +52,6 @@ public class OrderEventListener {
         } catch (Exception e) {
             log.error("Loi khi gui thong bao cap nhat trang thai don hang, orderId={}", event.orderId(), e);
         }
-        // Khach vua yeu cau tra hang: bao nhan vien de duyet/tu choi
         if (event.newStatus() == OrderStatus.RETURN_REQUESTED) {
             try {
                 notificationService.notifyStaffReturnRequested(event.orderId(), event.orderCode());
@@ -60,10 +59,8 @@ public class OrderEventListener {
                 log.error("Loi khi gui thong bao yeu cau tra hang cho staff, orderId={}", event.orderId(), e);
             }
         }
-        // Huy/hoan tra co the tao muc cho hoan tien cua staff
         boolean refundMayChange = event.newStatus() == OrderStatus.CANCELED || event.newStatus() == OrderStatus.RETURNED;
         if (refundMayChange) {
-            // Đơn VNPay đã thanh toán bị hủy/hoàn trả: tự gọi API hoàn tiền VNPay (chạy nền, lỗi thì nhân viên hoàn thủ công)
             try {
                 paymentService.autoRefundVnPayForOrder(event.orderId());
             } catch (Exception e) {

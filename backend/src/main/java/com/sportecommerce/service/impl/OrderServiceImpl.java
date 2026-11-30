@@ -132,7 +132,6 @@ public class OrderServiceImpl implements OrderService {
                     actualPrice = variant.getSalePrice();
                 }
 
-                // Trừ kho nguyên tử (UPDATE ... WHERE stock >= qty): tránh bán lố khi nhiều người mua cùng lúc
                 if (variantRepository.decreaseStockIfEnough(variant.getId(), cartItem.getQuantity()) == 0) {
                     throw new BadRequestException("Sản phẩm '" + prodName + "' vừa hết hàng hoặc không đủ số lượng, vui lòng thử lại!");
                 }
@@ -178,7 +177,6 @@ public class OrderServiceImpl implements OrderService {
                 actualPrice = variant.getSalePrice();
             }
 
-            // Trừ kho nguyên tử (UPDATE ... WHERE stock >= qty): tránh bán lố khi nhiều người mua cùng lúc
             if (variantRepository.decreaseStockIfEnough(variant.getId(), itemRequest.getQuantity()) == 0) {
                 throw new BadRequestException("Sản phẩm '" + prodName + "' vừa hết hàng hoặc không đủ số lượng, vui lòng thử lại!");
             }
@@ -254,7 +252,6 @@ public class OrderServiceImpl implements OrderService {
 
         eventPublisher.publishEvent(new OrderPlacedEvent(completedOrder.getId(), completedOrder.getOrderCode(), userId));
 
-        // Tồn kho vừa đổi: xóa cache sản phẩm để trang sản phẩm/admin thấy số mới ngay
         productCacheEvictor.evictAfterCommit();
 
         return ApiResponse.success("Đặt hàng thành công", mapperUtil.mapOrderToPlaceOrderResponse(completedOrder));
@@ -264,7 +261,6 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public void confirmOrder(Long orderId) {
         Order order = getOrderById(orderId);
-        // Chỉ xác nhận đơn đang chờ. Tránh "hồi sinh" đơn đã hủy khi webhook thanh toán về muộn.
         if (order.getStatus() != OrderStatus.PENDING) {
             return;
         }
@@ -303,8 +299,6 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findUserById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản nhân viên"));
 
-        // Khóa ghi dòng đơn hàng: hai thao tác đồng thời (khách hủy + nhân viên xử lý) phải xếp hàng,
-        // thao tác sau sẽ thấy trạng thái mới nên không hoàn kho / hoàn mã 2 lần.
         Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng này"));
 
@@ -328,8 +322,6 @@ public class OrderServiceImpl implements OrderService {
         }
 
         if (currentStatus.equals(OrderStatus.PENDING) && newStatus.equals(OrderStatus.CONFIRMED)) {
-            // Đơn thanh toán online chỉ được tiếp nhận SAU KHI khách đã thanh toán (VNPay ghi nhận PAID) trong hạn chờ.
-            // Đơn COD thì nhân viên tiếp nhận ngay.
             Payment payment = order.getPayment();
             if (payment == null) {
                 throw new BadRequestException("Đơn hàng chưa có thông tin thanh toán, chưa thể tiếp nhận!");
@@ -440,7 +432,6 @@ public class OrderServiceImpl implements OrderService {
 
         } else if (currentStatus.equals(OrderStatus.DELIVERED)
                 && newStatus.equals(OrderStatus.RETURN_REQUESTED)) {
-            // Khách yêu cầu trả hàng: trong 7 ngày kể từ lúc giao, mỗi đơn chỉ được yêu cầu 1 lần, bắt buộc có lý do
             if (order.getReceivedConfirmedAt() != null) {
                 throw new BadRequestException("Bạn đã xác nhận đã nhận hàng nên đơn này không thể trả hàng!");
             }
@@ -469,7 +460,6 @@ public class OrderServiceImpl implements OrderService {
 
         } else if (currentStatus.equals(OrderStatus.RETURN_REQUESTED)
                 && newStatus.equals(OrderStatus.DELIVERED)) {
-            // Nhân viên từ chối yêu cầu trả hàng: đơn quay lại "đã giao", bắt buộc ghi lý do để khách xem
             if (note == null || note.isBlank()) {
                 throw new BadRequestException("Vui lòng nhập lý do từ chối trả hàng!");
             }
@@ -490,7 +480,6 @@ public class OrderServiceImpl implements OrderService {
             Shipment shipment = order.getShipment();
             Instant deliveredAt = shipment.getDeliveredAt();
 
-            // Đã có yêu cầu của khách (gửi trong hạn) thì nhân viên duyệt lúc nào cũng được; trả trực tiếp từ DELIVERED vẫn giới hạn 7 ngày
             if (currentStatus.equals(OrderStatus.DELIVERED) && deliveredAt != null &&
                     Instant.now().isAfter(deliveredAt.plus(RETURN_WINDOW_DAYS, ChronoUnit.DAYS))) {
                 throw new BadRequestException("Đơn hàng đã quá " + RETURN_WINDOW_DAYS + " ngày kể từ khi giao nên không thể xác nhận trả hàng!");
@@ -528,7 +517,6 @@ public class OrderServiceImpl implements OrderService {
             throw new BadRequestException("Không thể chuyển đơn hàng từ \"" + statusText(currentStatus) + "\" sang \"" + statusText(newStatus) + "\"");
         }
 
-        // Hủy / hoàn trả / giao thành công làm đổi tồn kho hoặc số đã bán
         productCacheEvictor.evictAfterCommit();
 
         eventPublisher.publishEvent(new OrderStatusChangedEvent(
@@ -564,7 +552,6 @@ public class OrderServiceImpl implements OrderService {
         Payment payment = order.getPayment();
         if (payment != null) {
             if (PaymentStatus.PAID.equals(payment.getStatus())) {
-                // Đã thu tiền -> cần hoàn tiền (hiện trong danh sách "chờ hoàn tiền" của nhân viên)
                 payment.setStatus(PaymentStatus.REFUND);
             } else {
                 payment.setStatus(PaymentStatus.CANCELLED);
@@ -573,7 +560,6 @@ public class OrderServiceImpl implements OrderService {
 
         Shipment shipment = order.getShipment();
         if (shipment != null) {
-            // Đơn đã tạo vận đơn bên hãng (PROCESSING) thì phải hủy cả bên hãng (best-effort, không làm hỏng giao dịch)
             if (order.getStatus() == OrderStatus.PROCESSING) {
                 shippingIntegrationService.cancelShippingOrder(shipment);
             }
@@ -617,7 +603,6 @@ public class OrderServiceImpl implements OrderService {
             return false;
         }
         Payment payment = order.getPayment();
-        // Đơn chưa có bản ghi thanh toán (khách bỏ giữa chừng) cũng bị hủy khi quá hạn để trả lại kho
         if (payment != null && (payment.getMethod() == PaymentMethod.COD
                 || (payment.getStatus() != PaymentStatus.PENDING && payment.getStatus() != PaymentStatus.FAILED))) {
             return false;
@@ -638,7 +623,6 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public ApiResponse<?> confirmReceived(Long userId, Long orderId) {
-        // Khóa dòng đơn: tránh khách vừa bấm "Đã nhận hàng" vừa gửi yêu cầu trả hàng ở hai tab
         Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng này"));
         if (order.getUser() == null || !order.getUser().getId().equals(userId)) {
@@ -692,7 +676,6 @@ public class OrderServiceImpl implements OrderService {
             throw new BadRequestException("Đơn hàng không có sản phẩm nào để mua lại!");
         }
 
-        // Số lượng đang có sẵn trong giỏ, để không vượt tồn kho khi cộng dồn
         Map<Long, Integer> inCart = new HashMap<>();
         CartResponse current = cartService.getCart(userId);
         if (current != null && current.getItems() != null) {
@@ -728,7 +711,6 @@ public class OrderServiceImpl implements OrderService {
             int wanted = oi.getQuantity() == null || oi.getQuantity() < 1 ? 1 : oi.getQuantity();
             int qty = Math.min(wanted, available);
 
-            // qty đã được giới hạn theo tồn kho nên addToCart không ném lỗi (tránh đánh dấu rollback-only cả transaction)
             cartService.addToCart(userId, CartItemRequest.builder()
                     .productId(product.getId())
                     .variantId(variant.getId())

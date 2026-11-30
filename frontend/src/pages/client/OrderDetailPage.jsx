@@ -185,7 +185,6 @@ export default function OrderDetailPage() {
   }, [orders, id, order]);
 
   const trackingCode = order?.shippingCode || order?.trackingNumber || order?.shipment?.trackingNumber || "";
-  // Mã dạng PENDING_<hãng>_... chỉ là mã tạm khi hãng vận chuyển chưa tạo vận đơn thật
   const hasRealTracking = Boolean(trackingCode) && !String(trackingCode).startsWith("PENDING_");
 
   const handleCopy = (text, label) => {
@@ -193,7 +192,6 @@ export default function OrderDetailPage() {
     showToast(t('Đã sao chép {0}: {1}', [label, text]), 'success');
   };
 
-  // Tiếp tục thanh toán đơn đang chờ: lấy link VNPay mới rồi chuyển sang cổng VNPay
   const handleContinuePayment = async () => {
     if (isPaying) return;
     setIsPaying(true);
@@ -206,7 +204,6 @@ export default function OrderDetailPage() {
     }
   };
 
-  // Chỉ cho mua lại khi đơn đã giao hoặc đã hủy
   const canReorder = ["DELIVERED", "COMPLETED", "CANCELED", "CANCELLED"].includes(String(order?.status || "").toUpperCase());
 
   const handleReorder = async () => {
@@ -226,7 +223,6 @@ export default function OrderDetailPage() {
     }
   };
 
-  // Trả hàng: đơn đã giao, trong 7 ngày kể từ lúc giao, mỗi đơn chỉ yêu cầu 1 lần (server kiểm tra lại)
   const RETURN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
   const deliveredAtMs = order?.shipment?.deliveredAt ? new Date(order.shipment.deliveredAt).getTime() : null;
   const requestedReturnBefore =

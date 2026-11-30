@@ -23,7 +23,7 @@ import { PaymentMethodSelector } from '../../components/payment';
 import { t } from '../../i18n/index.js';
 
 export default function CheckoutPage() {
-  useStoreSettings(); // đăng ký nhận cài đặt mới (ngưỡng miễn phí ship) để tính lại phí ship
+  useStoreSettings();
   const { user } = useAuth();
   const { cart, selectedCartItems, removeFromCart, appliedCoupon, setAppliedCoupon } = useCart();
   const { selectedAddress } = useAddress();
@@ -78,7 +78,6 @@ export default function CheckoutPage() {
   const [savedMethods, setSavedMethods] = useState([]);
   const [selectedBankCode, setSelectedBankCode] = useState('NCB');
 
-  // Nạp tài khoản thanh toán đã lưu; chọn sẵn tài khoản mặc định (lỗi mạng thì bỏ qua, vẫn dùng NCB)
   useEffect(() => {
     let cancelled = false;
     paymentMethodService
@@ -96,7 +95,6 @@ export default function CheckoutPage() {
   }, []);
   const [shippingNote, setShippingNote] = useState('Giao giờ hành chính');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Khóa chống đặt trùng: giữ nguyên khi thử lại cùng một lần thanh toán
   const idempotencyKeyRef = useRef(null);
 
   const { providers, quotes, loading: shippingLoading } = useShippingQuotes({
@@ -269,8 +267,6 @@ export default function CheckoutPage() {
       }
     } catch (err) {
       console.error('Lỗi khi đặt hàng:', err);
-      // Server đã trả lời lỗi (hết hàng, sai dữ liệu...) → lần bấm sau là một lần đặt mới, cần khóa mới.
-      // Lỗi mạng/timeout (không có status) → giữ khóa để gửi lại không tạo đơn trùng.
       if (err?.status) idempotencyKeyRef.current = null;
       showErrorModal(err, { title: t('Đặt Hàng Không Thành Công') });
     } finally {

@@ -45,7 +45,6 @@ public class SessionController {
     public ApiResponse<Map<String, Integer>> revokeOtherSessions(@AuthenticationPrincipal UserPrincipal principal) {
         Long currentSessionId = sessionService.currentSessionId();
         if (currentSessionId == null) {
-            // Access token cũ (phát trước khi có claim sid) không xác định được phiên hiện tại -> tránh đăng xuất luôn phiên này
             throw new AppException("Vui lòng đăng nhập lại để dùng tính năng này", HttpStatus.BAD_REQUEST);
         }
         int count = sessionService.revokeAll(principal.getUser(), currentSessionId);

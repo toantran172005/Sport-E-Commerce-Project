@@ -25,7 +25,7 @@ export default function RefundInfoCard({ order, onSaved }) {
   if (!refunded && !waitingRefund && !codDelivered) return null;
 
   const hasAccount = Boolean(pay.refundAccountNumber);
-  const needAccount = !refunded; // Hoàn tiền thủ công qua ngân hàng cho mọi đơn đã thanh toán nên cần tài khoản
+  const needAccount = !refunded;
   const amount = pay.amount ?? order.totalAmount;
 
   const handleSave = async (account) => {

@@ -54,7 +54,7 @@ public class ShipmentServiceImpl implements ShipmentService {
 
     @Override
     public double calculateShippingFee(String providerCode, UserAddress address, Double subTotal) {
-        long freeShipFrom = siteSettingService.getFreeShipThreshold(); // 0 = không miễn phí ship theo ngưỡng
+        long freeShipFrom = siteSettingService.getFreeShipThreshold();
         if (freeShipFrom > 0 && subTotal != null && subTotal >= freeShipFrom) {
             return 0.0;
         }

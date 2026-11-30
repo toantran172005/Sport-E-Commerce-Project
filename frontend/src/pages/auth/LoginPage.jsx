@@ -94,7 +94,6 @@ export default function LoginPage() {
           <Link to="/" className="flex items-center" aria-label={t('Delta Sport - Trang chủ')}>
             <BrandLogo className="h-9 w-auto" />
           </Link>
-
           <Link
             to="/"
             className="text-[12.5px] font-bold text-accent hover:underline flex items-center gap-1"

@@ -35,8 +35,6 @@ export default function VnpayQrModal() {
   const handleConfirmPaid = async () => {
     setIsConfirming(true);
     try {
-      // Khách KHÔNG tự xác nhận đã trả tiền: chỉ kiểm tra xem VNPay đã báo thanh toán thành công chưa
-      // (backend tự ghi nhận khi VNPay trả kết quả có chữ ký hợp lệ).
       const payment = await paymentService.getPaymentByOrderId(orderId);
       if (payment?.status !== 'PAID') {
         showToast(

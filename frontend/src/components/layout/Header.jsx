@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useCart } from '../../context/CartContext.jsx';
+import { useWishlist } from '../../context/WishlistContext.jsx';
 import { useNotification } from '../../context/NotificationContext.jsx';
 import { useCatalog } from '../../context/CatalogContext.jsx';
 import { useUI } from '../../context/UIContext.jsx';
@@ -26,6 +27,7 @@ import { t } from '../../i18n/index.js';
 export default function Header() {
   const { user } = useAuth();
   const { cart } = useCart();
+  const { wishlistIds } = useWishlist();
   const { notifications } = useNotification();
   const { products } = useCatalog();
   const {
@@ -240,12 +242,18 @@ export default function Header() {
                   to="/wishlist"
                   title={t('Danh sách yêu thích')}
                   className={`hidden md:flex w-9 h-9 rounded-md items-center justify-center transition border ${
+
                     isWishlistPage
                       ? 'bg-accent-soft border-accent text-accent'
                       : 'bg-surface border-line text-ink-muted hover:bg-surface-2 hover:text-ink'
                   }`}
                 >
                   <Heart className="w-4 h-4" />
+                  {wishlistIds?.length > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-accent text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                      {wishlistIds.length > 99 ? '99+' : wishlistIds.length}
+                    </span>
+                  )}
                 </Link>
 
                 {/* Notifications Popover */}

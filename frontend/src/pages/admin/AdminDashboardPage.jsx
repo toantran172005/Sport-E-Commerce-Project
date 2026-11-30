@@ -123,17 +123,14 @@ export default function AdminDashboardPage() {
   const { openModal, showToast } = useUI();
   const [searchQuery, setSearchQuery] = useState('');
 
-  // --- số liệu tổng quan (KPI)
   const [overview, setOverview] = useState(null);
   const [overviewError, setOverviewError] = useState(false);
 
-  // --- biểu đồ doanh thu
   const [granularity, setGranularity] = useState('DAY');
   const [revRange, setRevRange] = useState(() => defaultRevenueRange('DAY', 30));
   const [series, setSeries] = useState(null);
   const [revenueError, setRevenueError] = useState('');
 
-  // --- biểu đồ cơ cấu
   const [rangeKey, setRangeKey] = useState('30D');
   const [statusData, setStatusData] = useState([]);
   const [topProducts, setTopProducts] = useState([]);
@@ -185,7 +182,6 @@ export default function AdminDashboardPage() {
     loadBreakdowns();
   }, [loadBreakdowns]);
 
-  // Có đơn mới / đổi trạng thái: làm mới số liệu (không cần tải lại trang)
   useLiveRefresh(
     'orders',
     () => {

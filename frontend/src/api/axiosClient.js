@@ -125,8 +125,6 @@ axiosClient.interceptors.response.use(
       );
     }
 
-    // GET lỗi mạng / timeout / 502-504 (DB ở xa hoặc vừa "đánh thức", backend vừa khởi động...) → thử lại tối đa 2 lần.
-    // Chỉ GET vì an toàn khi lặp lại (không tạo trùng đơn / thanh toán).
     const method = (original.method || "get").toLowerCase();
     const isTransient = !error.response || RETRYABLE_STATUS.includes(status);
     const retryCount = original._transientRetry || 0;

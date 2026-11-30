@@ -43,7 +43,6 @@ export default function AdminCouponsPage() {
   };
 
   const handleToggleCoupon = async (c) => {
-    // Voucher đã hết hạn thì không được đổi trạng thái (tạm dừng / kích hoạt)
     const end = c.endDate ? new Date(c.endDate) : null;
     if (end && !isNaN(end.getTime()) && new Date() > end) {
       showToast(t('Mã khuyến mãi đã hết hạn, không thể thay đổi trạng thái'), 'error');

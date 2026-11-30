@@ -21,7 +21,6 @@ export const paymentService = {
    * còn đơn được giữ 24 giờ). Trả về URL cổng VNPay để chuyển hướng.
    */
   async getVnpayPaymentUrl(orderId) {
-    // Thanh toán lại: ưu tiên tài khoản thanh toán mặc định của khách (lỗi thì dùng NCB)
     let bankCode = 'NCB';
     try {
       const saved = await paymentMethodService.list();

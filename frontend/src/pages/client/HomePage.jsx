@@ -122,7 +122,7 @@ const TOP_BRANDS = [
 
 export default function HomePage() {
   const { brandsList, catalogError, refreshCatalogData } = useCatalog();
-  const { user } = useAuth(); // banner đăng ký chỉ dành cho khách vãng lai
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [currentSlide, setCurrentSlide] = useState(0);

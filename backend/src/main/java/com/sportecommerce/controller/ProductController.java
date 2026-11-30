@@ -94,7 +94,6 @@ public class ProductController {
                 && (userPrincipal == null || !userPrincipal.isStaff())) {
             throw new AppException("Bạn không có quyền xem sản phẩm ở trạng thái này", HttpStatus.FORBIDDEN);
         }
-        // Lọc "tồn kho thấp" là chức năng quản trị: khách không được dùng
         if (Boolean.TRUE.equals(lowStock) && (userPrincipal == null || !userPrincipal.isStaff())) {
             lowStock = null;
         }
