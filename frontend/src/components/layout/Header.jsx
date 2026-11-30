@@ -241,8 +241,7 @@ export default function Header() {
                 <Link
                   to="/wishlist"
                   title={t('Danh sách yêu thích')}
-                  className={`hidden md:flex w-9 h-9 rounded-md items-center justify-center transition border ${
-
+                  className={`hidden md:flex w-9 h-9 rounded-md items-center justify-center relative transition border ${
                     isWishlistPage
                       ? 'bg-accent-soft border-accent text-accent'
                       : 'bg-surface border-line text-ink-muted hover:bg-surface-2 hover:text-ink'
