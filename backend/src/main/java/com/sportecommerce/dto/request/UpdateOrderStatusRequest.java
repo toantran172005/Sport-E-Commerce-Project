@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UpdateOrderStatusRequest {
-    @NotNull(message = "OrderId không được để trống!")
+    @NotNull(message = "Vui lòng chọn đơn hàng")
     private Long orderId;
 
     @NotNull(message = "Trạng thái cần cập nhật không được để trống!")

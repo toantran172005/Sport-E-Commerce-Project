@@ -36,7 +36,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         User user = userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(email)
-                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy người dùng với email: " + email));
+                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản với email này"));
         return new UserPrincipal(user);
     }
 
@@ -51,7 +51,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         User user = userRepository.findById(id)
                 .filter(u -> u.getDeletedAt() == null)
-                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy người dùng vơi id: " + id));
+                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản người dùng"));
         UserPrincipal principal = new UserPrincipal(user);
 
         if (principalCacheTtlSeconds > 0) {

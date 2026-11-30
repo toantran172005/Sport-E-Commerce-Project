@@ -1,4 +1,5 @@
 import { formatCurrency } from '../../utils/formatters.js';
+import { t } from '../../i18n/index.js';
 
 export default function ProductGallery({
   images = [],
@@ -30,7 +31,7 @@ export default function ProductGallery({
         />
         {originalPrice && savedAmount > 0 && (
           <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-danger text-white text-[11.5px] font-bold shadow-sm">
-            Tiết kiệm {formatCurrency(savedAmount)}
+            {t('Tiết kiệm')} {formatCurrency(savedAmount)}
           </span>
         )}
       </div>
@@ -50,7 +51,7 @@ export default function ProductGallery({
                     ? 'border-accent ring-2 ring-accent/30 shadow-xs scale-[1.02]'
                     : 'border-line opacity-75 hover:opacity-100 hover:border-slate-400'
                 }`}
-                title={`Xem ảnh ${idx + 1}`}
+                title={t('Xem ảnh {0}', [idx + 1])}
               >
                 <img
                   src={imgUrl}

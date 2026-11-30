@@ -37,6 +37,7 @@ public class ProductServiceImpl implements ProductService {
     private final BrandRepository brandRepository;
     private final ProductVariantRepository variantRepository;
     private final MapperUtil mapperUtil;
+    private final com.sportecommerce.service.SiteSettingService siteSettingService;
 
     @Override
     @Transactional
@@ -44,13 +45,13 @@ public class ProductServiceImpl implements ProductService {
     public ProductResponse createProduct(CreateProductRequest request) {
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Không tìm thấy category_id: " + request.getCategoryId()));
+                        "Không tìm thấy danh mục này"));
 
         Brand brand = null;
         if (request.getBrandId() != null) {
             brand = brandRepository.findById(request.getBrandId())
                     .orElseThrow(() -> new ResourceNotFoundException(
-                            "Không tìm thấy brand_id: " + request.getBrandId()));
+                            "Không tìm thấy thương hiệu này"));
         }
 
         String uniqueSlug = generateUniqueProductSlug(SlugUtil.toSlug(request.getName()));
@@ -69,7 +70,7 @@ public class ProductServiceImpl implements ProductService {
 
         for (ProductVariantRequest vReq : request.getVariants()) {
             if (variantRepository.existsBySku(vReq.getSku())) {
-                throw new AppException("SKU đã tồn tại trong hệ thống: " + vReq.getSku());
+                throw new AppException("Mã hàng '" + vReq.getSku() + "' đã tồn tại trong hệ thống");
             }
             ProductVariant variant = ProductVariant.builder()
                     .sku(vReq.getSku())
@@ -104,16 +105,16 @@ public class ProductServiceImpl implements ProductService {
     @CacheEvict(cacheNames = "products", allEntries = true)
     public ProductResponse updateProduct(Long id, UpdateProductRequest request){
         Product product = productRepository.findByIdAndDeletedAtIsNull(id).
-                orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm có id: " + id));
+                orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
 
         Category category = categoryRepository.findById(request.getCategoryId()).
-                orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy category_id: " + request.getCategoryId()));
+                orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục này"));
 
         Brand brand = null;
         if (request.getBrandId() != null) {
             brand = brandRepository.findById(request.getBrandId())
                     .orElseThrow(() -> new ResourceNotFoundException(
-                            "Không tìm thấy brand_id: " + request.getBrandId()));
+                            "Không tìm thấy thương hiệu này"));
         }
 
         if (!product.getName().equals(request.getName())) {
@@ -161,13 +162,12 @@ public class ProductServiceImpl implements ProductService {
                                 existingVariant.setColor(vReq.getColor());
                                 existingVariant.setPrice(vReq.getPrice());
                                 existingVariant.setSalePrice(vReq.getSalePrice());
-                                existingVariant.setStock(vReq.getStock());
                                 existingVariant.setWeightGram(vReq.getWeightGram());
                                 existingVariant.setImageUrl(vReq.getImageUrl());
                             });
                 } else {
                     if (variantRepository.existsBySku(vReq.getSku())) {
-                        throw new AppException("SKU đã tồn tại trong hệ thống: " + vReq.getSku());
+                        throw new AppException("Mã hàng '" + vReq.getSku() + "' đã tồn tại trong hệ thống");
                     }
                     ProductVariant newVariant = ProductVariant.builder()
                             .sku(vReq.getSku())
@@ -192,7 +192,7 @@ public class ProductServiceImpl implements ProductService {
     @CacheEvict(cacheNames = "products", allEntries = true)
     public void deleteProduct(Long id) {
         Product product = productRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
 
         product.setDeletedAt(Instant.now());
         productRepository.save(product);
@@ -203,10 +203,10 @@ public class ProductServiceImpl implements ProductService {
     @CacheEvict(cacheNames = "products", allEntries = true)
     public ProductResponse updateStatus(Long id, ProductStatus status) {
         Product product = productRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
 
         if (product.getStatus() == status) {
-            throw new AppException("Sản phẩm đã ở trạng thái " + status);
+            throw new AppException("Sản phẩm đã ở trạng thái " + (status == ProductStatus.ACTIVE ? "đang bán" : "ngừng bán"));
         }
 
         product.setStatus(status);
@@ -215,14 +215,14 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = "products", key = "'list|' + #p0 + '|' + #p1 + '|' + #p2 + '|' + #p3 + '|' + #p4 + '|' + #p5 + '|' + #p6 + '|' + #p7 + '|' + #p8")
+    @Cacheable(cacheNames = "products", key = "'list|' + #p0 + '|' + #p1 + '|' + #p2 + '|' + #p3 + '|' + #p4 + '|' + #p5 + '|' + #p6 + '|' + #p7 + '|' + #p8 + '|' + #p9", sync = true)
     public PageResponse<ProductSummaryResponse> getAll(
-            ProductStatus status, Long categoryId, Long brandId, Long tagId, String keyword, Double minPrice, Double maxPrice, Double rating, Pageable pageable) {
+            ProductStatus status, Long categoryId, Long brandId, Long tagId, String keyword, Double minPrice, Double maxPrice, Double rating, Boolean lowStock, Pageable pageable) {
 
         ProductStatus effectiveStatus = status;
 
         Page<Product> page = productRepository.findAll(
-                ProductSpecification.filterBy(effectiveStatus, categoryId, brandId, tagId, keyword, minPrice, maxPrice, rating), pageable);
+                ProductSpecification.filterBy(effectiveStatus, categoryId, brandId, tagId, keyword, minPrice, maxPrice, rating, lowStock, siteSettingService.getLowStockThreshold()), pageable);
 
         List<ProductSummaryResponse> content = page.getContent().stream()
                 .map(mapperUtil::mapToProductSummaryResponse)
@@ -240,10 +240,10 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = "products", key = "'id|' + #p0")
+    @Cacheable(cacheNames = "products", key = "'id|' + #p0", sync = true)
     public ProductResponse getById(Long id) {
         Product product = productRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
         return mapperUtil.mapToProductResponse(product);
     }
 
@@ -252,7 +252,7 @@ public class ProductServiceImpl implements ProductService {
     @CacheEvict(cacheNames = "products", allEntries = true)
     public void softDelete(Long id) {
         Product product = productRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
 
         product.setDeletedAt(Instant.now());
         product.setStatus(ProductStatus.DISCONTINUED);

@@ -93,9 +93,9 @@ public class WishlistServiceImpl implements WishlistService {
         }
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với ID: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản người dùng"));
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm với ID: " + productId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
 
         Wishlist newWishlist = Wishlist.builder()
                 .user(user)
@@ -110,9 +110,9 @@ public class WishlistServiceImpl implements WishlistService {
     public void addToWishlist(Long userId, Long productId) {
         if (!wishlistRepository.existsByUserIdAndProductId(userId, productId)) {
             User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với ID: " + userId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản người dùng"));
             Product product = productRepository.findById(productId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm với ID: " + productId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
 
             Wishlist newWishlist = Wishlist.builder()
                     .user(user)

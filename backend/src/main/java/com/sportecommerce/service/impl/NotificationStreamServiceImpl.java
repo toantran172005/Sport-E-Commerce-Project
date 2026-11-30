@@ -46,14 +46,12 @@ public class NotificationStreamServiceImpl implements NotificationStreamService 
         SseEmitter emitter = new SseEmitter(timeoutMs);
         List<SseEmitter> list = emitters.computeIfAbsent(userId, id -> new CopyOnWriteArrayList<>());
 
-        // Giới hạn số tab/user để một tài khoản không chiếm hết tài nguyên: đóng kết nối cũ nhất
         while (list.size() >= maxPerUser) {
             SseEmitter oldest = list.get(0);
             remove(userId, oldest);
             try {
                 oldest.complete();
             } catch (Exception ignored) {
-                // đã đóng
             }
         }
 

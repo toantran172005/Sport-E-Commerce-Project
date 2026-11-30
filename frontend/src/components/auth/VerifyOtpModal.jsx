@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { ShieldCheck, X, ArrowRight } from 'lucide-react';
 import { useAuth, useUI } from '@/context';
 import { authService } from '../../services/authService.js';
+import { t } from '../../i18n/index.js';
 
 export default function VerifyOtpModal() {
   const { user, setUser } = useAuth();
@@ -55,7 +56,7 @@ export default function VerifyOtpModal() {
     e.preventDefault();
     const fullOtp = otp.join('');
     if (fullOtp.length < 6) {
-      setError('Vui lòng nhập đủ 6 chữ số OTP');
+      setError(t('Vui lòng nhập đủ 6 chữ số của mã xác thực'));
       return;
     }
 
@@ -64,10 +65,10 @@ export default function VerifyOtpModal() {
     try {
       const res = await authService.verifyOtp({ email, otp: fullOtp, purpose: 'REGISTER' });
       if (res.user) setUser(res.user);
-      showToast('Xác thực mã OTP thành công!', 'success');
+      showToast(t('Xác thực thành công!'), 'success');
       closeModal();
     } catch (err) {
-      setError(err.message || 'Mã OTP không chính xác');
+      setError(err.message || t('Mã xác thực không đúng, vui lòng kiểm tra lại'));
     } finally {
       setLoading(false);
     }
@@ -91,10 +92,10 @@ export default function VerifyOtpModal() {
 
           <div>
             <h2 className="text-lg font-bold text-ink">
-              Xác Thực Mã OTP
+              {t('Nhập Mã Xác Thực (OTP)')}
             </h2>
             <p className="text-[12.5px] text-ink-muted mt-1">
-              Mã xác thực đã được gửi tới email <br />
+              {t('Mã xác thực đã được gửi tới email')} <br />
               <strong className="text-ink dark:text-slate-200">{email}</strong>
             </p>
           </div>
@@ -127,14 +128,14 @@ export default function VerifyOtpModal() {
               disabled={loading || otp.join('').length < 6}
               className="w-full h-10 rounded-md bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
             >
-              <span>{loading ? 'Đang xác thực...' : 'Xác Nhận'}</span>
+              <span>{loading ? t('Đang xác thực...') : t('Xác Nhận')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
           <div className="text-[12px] text-ink-subtle">
             {countdown > 0 ? (
-              <span>Gửi lại sau {countdown}s</span>
+              <span>{t('Gửi lại sau')} {countdown}s</span>
             ) : (
               <button
                 type="button"
@@ -142,14 +143,14 @@ export default function VerifyOtpModal() {
                   try {
                     await authService.resendOtp({ email, purpose: 'REGISTER' });
                     setCountdown(60);
-                    showToast('Đã gửi lại mã OTP về email của bạn', 'success');
+                    showToast(t('Đã gửi lại mã xác thực về email của bạn'), 'success');
                   } catch (err) {
-                    setError(err.message || 'Không thể gửi lại mã OTP');
+                    setError(err.message || t('Không thể gửi lại mã xác thực, vui lòng thử lại sau'));
                   }
                 }}
                 className="text-accent font-bold hover:underline"
               >
-                Gửi lại mã OTP
+                {t('Gửi lại mã xác thực')}
               </button>
             )}
           </div>

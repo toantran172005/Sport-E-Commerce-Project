@@ -1,8 +1,11 @@
 import { ShieldCheck, Truck, RefreshCw, Headphones } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo.jsx';
 import { Link } from 'react-router-dom';
+import useStoreSettings from '../../hooks/useStoreSettings.js';
+import { t } from '../../i18n/index.js';
 
 export default function Footer() {
+  const store = useStoreSettings();
   return (
     <footer className="border-t border-line bg-surface mt-auto">
       {/* Service Highlights Bar */}
@@ -13,8 +16,8 @@ export default function Footer() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[13px] font-bold text-ink">100% Chính Hãng</p>
-              <p className="text-[11.5px] text-ink-muted">Cam kết hoàn tiền 200% nếu phát hiện giả</p>
+              <p className="text-[13px] font-bold text-ink">{t('100% Chính Hãng')}</p>
+              <p className="text-[11.5px] text-ink-muted">{t('Cam kết hoàn tiền 200% nếu phát hiện giả')}</p>
             </div>
           </div>
 
@@ -23,8 +26,8 @@ export default function Footer() {
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[13px] font-bold text-ink">Giao Hàng Toàn Quốc</p>
-              <p className="text-[11.5px] text-ink-muted">Đồng kiểm tra hàng khi nhận</p>
+              <p className="text-[13px] font-bold text-ink">{t('Giao Hàng Toàn Quốc')}</p>
+              <p className="text-[11.5px] text-ink-muted">{t('Đồng kiểm tra hàng khi nhận')}</p>
             </div>
           </div>
 
@@ -33,8 +36,8 @@ export default function Footer() {
               <RefreshCw className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[13px] font-bold text-ink">Đổi Trả Trong 7 Ngày</p>
-              <p className="text-[11.5px] text-ink-muted">Hỗ trợ đổi size nhanh chóng</p>
+              <p className="text-[13px] font-bold text-ink">{t('Đổi Trả Trong 7 Ngày')}</p>
+              <p className="text-[11.5px] text-ink-muted">{t('Hỗ trợ đổi size nhanh chóng')}</p>
             </div>
           </div>
 
@@ -43,8 +46,8 @@ export default function Footer() {
               <Headphones className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[13px] font-bold text-ink">Hỗ Trợ 24/7</p>
-              <p className="text-[11.5px] text-ink-muted">Hotline: 1900 6868</p>
+              <p className="text-[13px] font-bold text-ink">{t('Hỗ Trợ 24/7')}</p>
+              <p className="text-[11.5px] text-ink-muted">{t('Hotline:')} {store.hotline}</p>
             </div>
           </div>
         </div>
@@ -57,43 +60,43 @@ export default function Footer() {
             <BrandLogo className="h-9 w-auto" />
           </div>
           <p className="text-[12.5px] text-ink-muted leading-relaxed mb-3">
-            Hệ sinh thái trang thiết bị, phụ kiện và trang phục thể thao chính hãng hàng đầu Việt Nam. Dành riêng cho người chơi thể thao nghiêm túc.
+            {t('Hệ sinh thái trang thiết bị, phụ kiện và trang phục thể thao chính hãng hàng đầu Việt Nam. Dành riêng cho người chơi thể thao nghiêm túc.')}
           </p>
           <p className="text-[11.5px] text-ink-subtle">
-            Địa chỉ: Số 12 Nguyễn Văn Bảo, Phường 4, Quận Gò Vấp, TP. Hồ Chí Minh
+            {t('Địa chỉ: Số 12 Nguyễn Văn Bảo, Phường 4, Quận Gò Vấp, TP. Hồ Chí Minh')}
           </p>
         </div>
 
         <div>
           <h4 className="text-[13.5px] font-bold text-ink uppercase tracking-wider mb-3">
-            Về Delta Sport
+            {t('Về Delta Sport')}
           </h4>
           <ul className="space-y-2 text-[12.5px] text-ink-muted">
-            <li><Link to="/products" className="hover:text-accent">Giới thiệu thương hiệu</Link></li>
-            <li><Link to="/products" className="hover:text-accent">Hệ thống cửa hàng</Link></li>
-            <li><Link to="/products" className="hover:text-accent">Tuyển dụng</Link></li>
-            <li><Link to="/products" className="hover:text-accent">Chính sách bảo mật</Link></li>
+            <li><Link to="/about" className="hover:text-accent">{t('Giới thiệu thương hiệu')}</Link></li>
+            <li><Link to="/stores" className="hover:text-accent">{t('Hệ thống cửa hàng')}</Link></li>
+            <li><Link to="/careers" className="hover:text-accent">{t('Tuyển dụng')}</Link></li>
+            <li><Link to="/privacy" className="hover:text-accent">{t('Chính sách bảo mật')}</Link></li>
           </ul>
         </div>
 
         <div>
           <h4 className="text-[13.5px] font-bold text-ink uppercase tracking-wider mb-3">
-            Hỗ Trợ Khách Hàng
+            {t('Hỗ Trợ Khách Hàng')}
           </h4>
           <ul className="space-y-2 text-[12.5px] text-ink-muted">
-            <li><Link to="/orders" className="hover:text-accent">Tra cứu đơn hàng</Link></li>
-            <li><Link to="/account" className="hover:text-accent">Chính sách đổi trả & bảo hành</Link></li>
-            <li><Link to="/account?tab=coupons" className="hover:text-accent">Hướng dẫn săn Voucher</Link></li>
-            <li><Link to="/checkout" className="hover:text-accent">Phương thức thanh toán & VNPay</Link></li>
+            <li><Link to="/account/orders" className="hover:text-accent">{t('Tra cứu đơn hàng')}</Link></li>
+            <li><Link to="/policy/returns" className="hover:text-accent">{t('Chính sách đổi trả & bảo hành')}</Link></li>
+            <li><Link to="/guide/vouchers" className="hover:text-accent">{t('Hướng dẫn săn mã giảm giá')}</Link></li>
+            <li><Link to="/guide/payment" className="hover:text-accent">{t('Phương thức thanh toán & VNPay')}</Link></li>
           </ul>
         </div>
 
         <div>
           <h4 className="text-[13.5px] font-bold text-ink uppercase tracking-wider mb-3">
-            Thanh Toán & Vận Chuyển
+            {t('Thanh Toán & Vận Chuyển')}
           </h4>
           <p className="text-[12px] text-ink-muted mb-2">
-            Hỗ trợ thanh toán an toàn qua COD, Chuyển khoản QR VNPay, Thẻ tín dụng/ghi nợ.
+            {t('Hỗ trợ thanh toán an toàn: thanh toán khi nhận hàng, quét mã QR qua VNPay, thẻ tín dụng/ghi nợ.')}
           </p>
           <div className="flex flex-wrap gap-2 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span className="px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded">GHN</span>
@@ -105,7 +108,7 @@ export default function Footer() {
 
       {/* Copyright */}
       <div className="border-t border-line-subtle py-3 text-center text-[12px] text-ink-subtle">
-        © 2026 Delta Sport · Hệ thống TMĐT Thể thao chuẩn Java Spring Boot & React 19 · All rights reserved.
+        {t('© 2026 Delta Sport · Hệ thống TMĐT Thể thao chuẩn Java Spring Boot & React 19 · All rights reserved.')}
       </div>
     </footer>
   );

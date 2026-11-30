@@ -13,7 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class ReviewRequest {
-    @NotNull(message = "productId không được để trống")
+    @NotNull(message = "Vui lòng chọn sản phẩm")
     private Long productId;
 
     private Long orderItemId;

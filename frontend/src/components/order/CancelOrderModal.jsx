@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { useUI, useOrder } from '@/context';
+import { t } from '../../i18n/index.js';
 
 const CANCEL_REASONS = [
   'Thay đổi ý định mua hàng',
@@ -28,10 +29,10 @@ export default function CancelOrderModal() {
     setIsSubmitting(true);
     try {
       await cancelOrderById(orderId, finalReason);
-      showToast(`Đã hủy đơn hàng ${orderCode}`, 'success');
+      showToast(t('Đã hủy đơn hàng {0}', [orderCode]), 'success');
       closeModal();
     } catch (err) {
-      showErrorModal(err, { title: 'Hủy Đơn Hàng Thất Bại' });
+      showErrorModal(err, { title: t('Hủy Đơn Hàng Thất Bại') });
     } finally {
       setIsSubmitting(false);
     }
@@ -48,10 +49,10 @@ export default function CancelOrderModal() {
             </div>
             <div>
               <h2 className="text-base font-bold text-ink">
-                Hủy Đơn Hàng {orderCode}
+                {t('Hủy Đơn Hàng')} {orderCode}
               </h2>
               <p className="text-[12px] text-ink-subtle">
-                Sản phẩm sẽ tự động hoàn lại kho hàng
+                {t('Sản phẩm sẽ tự động hoàn lại kho hàng')}
               </p>
             </div>
           </div>
@@ -67,7 +68,7 @@ export default function CancelOrderModal() {
         {/* Body */}
         <div className="p-5 space-y-4">
           <p className="text-[13px] font-bold text-ink dark:text-slate-200">
-            Vui lòng chọn lý do hủy đơn: <span className="text-danger">*</span>
+            {t('Vui lòng chọn lý do hủy đơn:')} <span className="text-danger">*</span>
           </p>
 
           <div className="space-y-2">
@@ -92,7 +93,7 @@ export default function CancelOrderModal() {
                   >
                     {isSelected && <div className="w-1 h-1 rounded-full bg-surface" />}
                   </div>
-                  <span>{reason}</span>
+                  <span>{t(reason)}</span>
                 </div>
               );
             })}
@@ -102,16 +103,16 @@ export default function CancelOrderModal() {
             <textarea
               value={customReason}
               onChange={(e) => setCustomReason(e.target.value)}
-              placeholder="Nhập lý do chi tiết của bạn..."
+              placeholder={t('Nhập lý do chi tiết của bạn...')}
               rows={2}
               className="w-full p-2.5 rounded-md bg-page dark:bg-surface-2 border border-line dark:border-line text-[12.5px] focus:outline-none focus:border-accent"
             />
           )}
 
           <div className="p-3 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-[11.5px] text-amber-800 dark:text-amber-400">
-            <p className="font-bold">Lưu ý về Voucher & Thanh toán:</p>
+            <p className="font-bold">{t('Lưu ý về mã giảm giá và thanh toán:')}</p>
             <p className="mt-0.5">
-              Sau khi hủy, mã giảm giá sẽ được phục hồi và tiền hoàn (nếu đã thanh toán qua VNPay) sẽ được xử lý trong vòng 24h.
+              {t('Sau khi hủy, mã giảm giá sẽ được phục hồi và tiền hoàn (nếu đã thanh toán qua VNPay) sẽ được xử lý trong vòng 24h.')}
             </p>
           </div>
         </div>
@@ -123,7 +124,7 @@ export default function CancelOrderModal() {
             onClick={closeModal}
             className="px-4 py-2 rounded-md bg-surface border border-line text-slate-700 dark:text-slate-300 text-[12.5px] font-bold hover:bg-slate-50 transition"
           >
-            Đóng
+            {t('Đóng')}
           </button>
           <button
             type="button"
@@ -131,7 +132,7 @@ export default function CancelOrderModal() {
             onClick={handleConfirmCancel}
             className="px-4 py-2 rounded-md bg-danger hover:bg-red-600 text-white text-[12.5px] font-bold shadow-xs transition disabled:opacity-50"
           >
-            {isSubmitting ? 'Đang xử lý...' : 'Xác Nhận Hủy Đơn'}
+            {isSubmitting ? t('Đang xử lý...') : t('Xác Nhận Hủy Đơn')}
           </button>
         </div>
       </div>

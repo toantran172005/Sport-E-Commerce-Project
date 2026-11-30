@@ -18,6 +18,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 @Service
 public class ShippingIntegrationService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ShippingIntegrationService.class);
+
 
     private final RestTemplate restTemplate = createRestTemplate();
 
@@ -79,7 +81,7 @@ public class ShippingIntegrationService {
             case "GHN" -> createOrderGHN(order);
             case "GHTK" -> createOrderGHTK(order);
             case "VTP", "VTPOST" -> createOrderViettelPost(order);
-            default -> throw new AppException("Hệ thống chưa hỗ trợ tích hợp API cho hãng: " + providerCode);
+            default -> throw new AppException("Hệ thống chưa hỗ trợ kết nối với đơn vị vận chuyển này");
         };
     }
 
@@ -99,7 +101,6 @@ public class ShippingIntegrationService {
                 default -> { }
             }
         } catch (Exception ignored) {
-            // Không làm hỏng việc hủy đơn nội bộ nếu hãng vận chuyển lỗi
         }
     }
 
@@ -134,7 +135,6 @@ public class ShippingIntegrationService {
         body.put("to_address", address.fullAddress());
 
         if (address.getAddressScheme() == AddressScheme.NEW) {
-            // Địa chỉ mới (2 cấp): gửi tên chuẩn của GHN, không có Quận/Huyện
             body.put("is_new_to_address", true);
             body.put("to_province_name", address.getCity());
             body.put("to_ward_name", address.getWard());
@@ -178,12 +178,14 @@ public class ShippingIntegrationService {
                 }
             }
 
-            throw new AppException("Tạo đơn GHN thất bại! Phản hồi: " + response.getBody());
+            log.warn("Tạo đơn GHN thất bại: {}", response.getBody());
+            throw new AppException("Không tạo được vận đơn qua Giao Hàng Nhanh, vui lòng kiểm tra lại thông tin đơn hàng hoặc thử lại sau");
 
         } catch (AppException e) {
             throw e;
         } catch (Exception e) {
-            throw new AppException("Lỗi kết nối tới hệ thống Giao Hàng Nhanh: " + e.getMessage());
+            log.warn("Lỗi kết nối Giao Hàng Nhanh: {}", e.getMessage());
+            throw new AppException("Không kết nối được với Giao Hàng Nhanh, vui lòng thử lại sau");
         }
     }
 
@@ -293,12 +295,14 @@ public class ShippingIntegrationService {
                 }
             }
 
-            throw new AppException("Tạo đơn GHTK thất bại! Phản hồi: " + response.getBody());
+            log.warn("Tạo đơn GHTK thất bại: {}", response.getBody());
+            throw new AppException("Không tạo được vận đơn qua Giao Hàng Tiết Kiệm, vui lòng kiểm tra lại thông tin đơn hàng hoặc thử lại sau");
 
         } catch (AppException e) {
             throw e;
         } catch (Exception e) {
-            throw new AppException("Lỗi kết nối tới hệ thống Giao Hàng Tiết Kiệm: " + e.getMessage());
+            log.warn("Lỗi kết nối Giao Hàng Tiết Kiệm: {}", e.getMessage());
+            throw new AppException("Không kết nối được với Giao Hàng Tiết Kiệm, vui lòng thử lại sau");
         }
     }
 
@@ -321,7 +325,7 @@ public class ShippingIntegrationService {
     }
 
     public String createOrderViettelPost(Order order) {
-        throw new AppException("Tích hợp Viettel Post đang trong quá trình phát triển. Vui lòng chọn GHN hoặc GHTK!");
+        throw new AppException("Hệ thống chưa hỗ trợ Viettel Post. Vui lòng chọn Giao Hàng Nhanh hoặc Giao Hàng Tiết Kiệm.");
     }
 
     public int calculateTotalWeight(Order order) {
@@ -367,7 +371,6 @@ public class ShippingIntegrationService {
             throw new AppException("Địa chỉ nhận hàng không tồn tại!");
         }
 
-        // Địa chỉ đã chọn từ danh mục GHN: dùng thẳng ID đã lưu, không phải đoán theo tên
         if (address.getGhnDistrictId() != null && address.getGhnWardCode() != null
                 && !address.getGhnWardCode().isBlank()) {
             return new GhnLocation(address.getGhnDistrictId(), address.getGhnWardCode());
@@ -402,7 +405,7 @@ public class ShippingIntegrationService {
 
         if (matchedDistrict == null) {
             throw new AppException("Không tìm thấy Quận/Huyện '" + address.getDistrict() + 
-                    "' phù hợp trên GHN. Vui lòng kiểm tra lại địa chỉ nhận hàng.");
+                    "' phù hợp trên hệ thống Giao Hàng Nhanh. Vui lòng kiểm tra lại địa chỉ nhận hàng.");
         }
 
         Integer districtId = ((Number) matchedDistrict.get("DistrictID")).intValue();
@@ -420,7 +423,7 @@ public class ShippingIntegrationService {
 
         if (matchedWard == null) {
             throw new AppException("Không tìm thấy Phường/Xã '" + address.getWard() + 
-                    "' thuộc '" + address.getDistrict() + "' trên GHN. Vui lòng kiểm tra lại địa chỉ nhận hàng.");
+                    "' thuộc '" + address.getDistrict() + "' trên hệ thống Giao Hàng Nhanh. Vui lòng kiểm tra lại địa chỉ nhận hàng.");
         }
 
         String wardCode = matchedWard.get("WardCode").toString();
@@ -449,7 +452,7 @@ public class ShippingIntegrationService {
                 }
             }
         } catch (Exception e) {
-            throw new AppException("Lỗi khi tải danh sách Tỉnh/Thành từ GHN: " + e.getMessage());
+            throw new AppException("Không tải được danh sách Tỉnh/Thành, vui lòng thử lại sau");
         }
 
         return Collections.emptyList();
@@ -480,7 +483,7 @@ public class ShippingIntegrationService {
                 }
             }
         } catch (Exception e) {
-            throw new AppException("Lỗi khi tải danh sách Quận/Huyện từ GHN: " + e.getMessage());
+            throw new AppException("Không tải được danh sách Quận/Huyện, vui lòng thử lại sau");
         }
 
         return Collections.emptyList();
@@ -511,7 +514,7 @@ public class ShippingIntegrationService {
                 }
             }
         } catch (Exception e) {
-            throw new AppException("Lỗi khi tải danh sách Phường/Xã từ GHN: " + e.getMessage());
+            throw new AppException("Không tải được danh sách Phường/Xã, vui lòng thử lại sau");
         }
 
         return Collections.emptyList();

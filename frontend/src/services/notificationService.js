@@ -25,7 +25,6 @@ export const notificationService = {
    * hoặc "refresh" (duLieu = nhóm dữ liệu vừa đổi, vd "orders"). Ném lỗi (có .status) khi lỗi kết nối.
    */
   async openStream({ signal, onEvent }) {
-    // Cùng nguồn token với axiosClient: cookie trước, localStorage sau (token được lưu trong cookie)
     const token = getCookie('token') || localStorage.getItem('token');
     if (!token) {
       const err = new Error('SSE 401');

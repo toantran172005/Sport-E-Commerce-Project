@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Route, Routes, Navigate, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useUI } from '../context';
 import { useRequireLogin } from '../hooks/useRequireLogin.js';
+import { isLoggingOut } from '../utils/logoutFlag.js';
 import { ADMIN_PERMISSIONS, ROLES, getDefaultAdminPath } from '../utils/permissions';
+import { t } from '../i18n/index.js';
 
 const ClientLayout = lazy(() => import('../layouts/ClientLayout'));
 const AccountLayout = lazy(() => import('../layouts/AccountLayout'));
@@ -13,12 +15,14 @@ const ProductDetailPage = lazy(() => import('../pages/client/ProductDetailPage')
 const CartPage = lazy(() => import('../pages/client/CartPage'));
 const CheckoutPage = lazy(() => import('../pages/client/CheckoutPage'));
 const PaymentResultPage = lazy(() => import('../pages/client/PaymentResultPage'));
+const MockVnPayPage = lazy(() => import('../pages/client/MockVnPayPage'));
 const WishlistPage = lazy(() => import('../pages/client/WishlistPage'));
 
 const ProfilePage = lazy(() => import('../pages/client/account/ProfilePage'));
 const AddressesPage = lazy(() => import('../pages/client/account/AddressesPage'));
 const ChangePasswordPage = lazy(() => import('../pages/client/account/ChangePasswordPage'));
 const DevicesPage = lazy(() => import('../pages/client/account/DevicesPage'));
+const PaymentMethodsPage = lazy(() => import('../pages/client/account/PaymentMethodsPage'));
 const OrderListPage = lazy(() => import('../pages/client/OrderListPage'));
 const OrderDetailPage = lazy(() => import('../pages/client/OrderDetailPage'));
 
@@ -30,6 +34,7 @@ const ForceChangePasswordPage = lazy(() => import('../pages/auth/ForceChangePass
 
 const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage'));
 const AdminProductsPage = lazy(() => import('../pages/admin/AdminProductsPage'));
+const AdminInventoryPage = lazy(() => import('../pages/admin/AdminInventoryPage'));
 const AdminOrdersPage = lazy(() => import('../pages/admin/AdminOrdersPage'));
 const AdminCouponsPage = lazy(() => import('../pages/admin/AdminCouponsPage'));
 const AdminRefundsPage = lazy(() => import('../pages/admin/AdminRefundsPage'));
@@ -38,13 +43,14 @@ const AdminStaffPage = lazy(() => import('../pages/admin/AdminStaffPage'));
 const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage'));
 
 const NotFoundPage = lazy(() => import('../pages/common/NotFoundPage'));
+const InfoPage = lazy(() => import('../pages/info/InfoPage'));
 
 function RouteLoadingFallback() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-page">
+    <div className="min-h-dvh flex items-center justify-center bg-page">
       <div className="flex flex-col items-center gap-3">
         <div className="w-8 h-8 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-        <span className="text-[12.5px] font-bold text-ink-muted">Đang tải dữ liệu...</span>
+        <span className="text-[12.5px] font-bold text-ink-muted">{t('Đang tải dữ liệu...')}</span>
       </div>
     </div>
   );
@@ -96,6 +102,8 @@ function RoleRoute({ permission, children }) {
   const location = useLocation();
 
   if (!user) {
+    // Vừa bấm Đăng xuất: về /login sạch, không gắn redirect (đăng nhập lại sẽ không bị đẩy vào trang quản trị cũ)
+    if (isLoggingOut()) return <Navigate to="/login" replace />;
     return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
   }
 
@@ -103,7 +111,7 @@ function RoleRoute({ permission, children }) {
     return (
       <ForbiddenRedirect
         to="/"
-        message="Tài khoản khách hàng không có quyền truy cập trang quản trị!"
+        message={t('Tài khoản khách hàng không có quyền truy cập trang quản trị!')}
       />
     );
   }
@@ -112,7 +120,7 @@ function RoleRoute({ permission, children }) {
     return (
       <ForbiddenRedirect
         to={getDefaultAdminPath(user.role)}
-        message="Bạn không có quyền truy cập chức năng này"
+        message={t('Bạn không có quyền truy cập chức năng này')}
       />
     );
   }
@@ -145,9 +153,11 @@ function LoginGate({ message }) {
 function CustomerRoute({ children, redirect = '/login?redirect=/account/profile' }) {
   const { user } = useAuth();
   if (!user) {
-    let message = 'Vui lòng đăng nhập để xem trang này';
-    if (redirect.includes('checkout')) message = 'Vui lòng đăng nhập để tiến hành đặt hàng';
-    else if (redirect.includes('wishlist')) message = 'Vui lòng đăng nhập để xem danh sách yêu thích';
+    // Vừa bấm Đăng xuất ngay trên trang này: không hỏi "Yêu cầu đăng nhập", chuyển thẳng sang /login
+    if (isLoggingOut()) return <Navigate to="/login" replace />;
+    let message = t('Vui lòng đăng nhập để xem trang này');
+    if (redirect.includes('checkout')) message = t('Vui lòng đăng nhập để tiến hành đặt hàng');
+    else if (redirect.includes('wishlist')) message = t('Vui lòng đăng nhập để xem danh sách yêu thích');
     return <LoginGate message={message} />;
   }
   return children;
@@ -174,6 +184,16 @@ export default function AppRoutes() {
             }
           />
           <Route path="/payment-result" element={<PaymentResultPage />} />
+          <Route path="/mock-vnpay" element={<CustomerRoute redirect="/login?redirect=/account/orders"><MockVnPayPage /></CustomerRoute>} />
+
+          {/* Trang thông tin ở chân trang */}
+          <Route path="/about" element={<InfoPage slug="about" />} />
+          <Route path="/stores" element={<InfoPage slug="stores" />} />
+          <Route path="/careers" element={<InfoPage slug="careers" />} />
+          <Route path="/privacy" element={<InfoPage slug="privacy" />} />
+          <Route path="/policy/returns" element={<InfoPage slug="returns" />} />
+          <Route path="/guide/vouchers" element={<InfoPage slug="vouchers" />} />
+          <Route path="/guide/payment" element={<InfoPage slug="payment" />} />
           <Route
             path="/wishlist"
             element={
@@ -197,6 +217,7 @@ export default function AppRoutes() {
             <Route path="addresses" element={<AddressesPage />} />
             <Route path="vouchers" element={<Navigate to="/account/profile" replace />} />
             <Route path="password" element={<ChangePasswordPage />} />
+            <Route path="payment-methods" element={<PaymentMethodsPage />} />
             <Route path="devices" element={<DevicesPage />} />
             <Route path="orders" element={<OrderListPage />} />
             <Route path="orders/:id" element={<OrderDetailPage />} />
@@ -224,6 +245,14 @@ export default function AppRoutes() {
           element={
             <RoleRoute permission={ADMIN_PERMISSIONS.PRODUCTS}>
               <AdminProductsPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/admin/inventory"
+          element={
+            <RoleRoute permission={ADMIN_PERMISSIONS.PRODUCTS}>
+              <AdminInventoryPage />
             </RoleRoute>
           }
         />

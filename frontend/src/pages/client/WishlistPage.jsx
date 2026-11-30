@@ -6,6 +6,9 @@ import { EmptyState } from "../../components/common";
 import { useCatalog } from "../../context/CatalogContext.jsx";
 import { useWishlist } from "../../context/WishlistContext.jsx";
 import { wishlistService } from "../../services/wishlistService.js";
+import { t } from '../../i18n/index.js';
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 
 export default function WishlistPage() {
   const { products } = useCatalog();
@@ -60,10 +63,10 @@ export default function WishlistPage() {
       {/* Breadcrumb */}
       <div className="text-[12.5px] text-ink-muted flex items-center gap-1.5">
         <Link to="/" className="hover:text-accent transition">
-          Trang chủ
+          {t('Trang chủ')}
         </Link>
         <span>/</span>
-        <span className="font-bold text-accent">Danh sách yêu thích</span>
+        <span className="font-bold text-accent">{t('Danh sách yêu thích')}</span>
       </div>
 
       {/* Title */}
@@ -72,9 +75,9 @@ export default function WishlistPage() {
           <Heart className="w-5 h-5 fill-rose-500" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-ink">Sản Phẩm Yêu Thích</h1>
+          <h1 className="text-xl font-bold text-ink">{t('Sản Phẩm Yêu Thích')}</h1>
           <p className="text-[12px] text-ink-muted">
-            Đã lưu {displayProducts.length} sản phẩm vào danh sách quan tâm
+            {t('Đã lưu')} {displayProducts.length} {t('sản phẩm vào danh sách quan tâm')}
           </p>
         </div>
       </div>
@@ -84,7 +87,7 @@ export default function WishlistPage() {
         <div className="bg-surface rounded-xl border border-line p-12 text-center text-ink-muted shadow-xs">
           <div className="inline-flex items-center gap-2">
             <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-            <span>Đang tải danh sách sản phẩm yêu thích...</span>
+            <span>{t('Đang tải danh sách sản phẩm yêu thích...')}</span>
           </div>
         </div>
       ) : displayProducts.length > 0 ? (
@@ -96,9 +99,9 @@ export default function WishlistPage() {
       ) : (
         <div className="bg-surface rounded-lg border border-line p-8 shadow-xs">
           <EmptyState
-            title="Danh sách yêu thích đang trống"
-            description="Hãy bấm vào biểu tượng trái tim trên các sản phẩm thể thao bạn yêu thích để lưu lại và theo dõi nhé!"
-            actionText="Khám phá sản phẩm ngay"
+            title={t('Danh sách yêu thích đang trống')}
+            description={t('Hãy bấm vào biểu tượng trái tim trên các sản phẩm thể thao bạn yêu thích để lưu lại và theo dõi nhé!')}
+            actionText={t('Khám phá sản phẩm ngay')}
             actionLink="/products"
             icon={Heart}
           />

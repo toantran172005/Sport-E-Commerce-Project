@@ -7,17 +7,20 @@ import {
   Heart,
   ChevronRight,
   MonitorSmartphone,
+  CreditCard,
 } from 'lucide-react';
 import { useAuth } from '@/context';
 import Avatar from '../components/common/Avatar.jsx';
+import { t } from '../i18n/index.js';
 
 const NAV_ITEMS = [
-  { to: '/account/profile', label: 'Hồ sơ cá nhân', icon: User },
-  { to: '/account/orders', label: 'Đơn mua / Lịch sử', icon: Package },
-  { to: '/account/addresses', label: 'Sổ địa chỉ', icon: MapPin },
-  { to: '/account/password', label: 'Đổi mật khẩu', icon: Lock },
-  { to: '/account/devices', label: 'Thiết bị đăng nhập', icon: MonitorSmartphone },
-  { to: '/wishlist', label: 'Sản phẩm yêu thích', icon: Heart },
+  { to: '/account/profile', label: t('Hồ sơ cá nhân'), icon: User },
+  { to: '/account/orders', label: t('Đơn mua / Lịch sử'), icon: Package },
+  { to: '/account/addresses', label: t('Sổ địa chỉ'), icon: MapPin },
+  { to: '/account/payment-methods', label: t('Tài khoản thanh toán'), icon: CreditCard },
+  { to: '/account/password', label: t('Đổi mật khẩu'), icon: Lock },
+  { to: '/account/devices', label: t('Thiết bị đăng nhập'), icon: MonitorSmartphone },
+  { to: '/wishlist', label: t('Sản phẩm yêu thích'), icon: Heart },
 ];
 
 export default function AccountLayout() {
@@ -56,7 +59,7 @@ export default function AccountLayout() {
             <Avatar user={user} size={48} />
             <div className="min-w-0 flex-1">
               <p className="text-[13.5px] font-extrabold text-ink truncate">
-                {user?.fullName || user?.name || 'Khách hàng'}
+                {user?.fullName || user?.name || t('Khách hàng')}
               </p>
               <p className="text-[11.5px] text-ink-subtle truncate">
                 {user?.email || 'user@deltasport.vn'}

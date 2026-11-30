@@ -1,9 +1,10 @@
 import { PackageOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { t } from '../../i18n/index.js';
 
 export default function EmptyState({
-  title = 'Không có dữ liệu',
-  description = 'Hiện tại chưa có mục nào trong danh sách này.',
+  title = t('Không có dữ liệu'),
+  description = t('Hiện tại chưa có mục nào trong danh sách này.'),
   actionText = null,
   actionLink = null,
   onAction = null,

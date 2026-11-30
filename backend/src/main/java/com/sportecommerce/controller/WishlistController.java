@@ -44,7 +44,7 @@ public class WishlistController {
             @RequestParam(required = false) Long userId) {
         Long resolvedId = resolveUserId(userPrincipal, userId);
         List<Long> response = wishlistService.getWishlistProductIds(resolvedId);
-        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách ID yêu thích thành công", response));
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách sản phẩm yêu thích thành công", response));
     }
 
     @PostMapping("/{productId}")

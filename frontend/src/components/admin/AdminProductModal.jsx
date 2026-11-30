@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Plus, Trash2, Upload, Layers, Check } from 'lucide-react';
 import { useUI, useCatalog } from '@/context';
+import useStoreSettings from '../../hooks/useStoreSettings.js';
 import { productService } from '../../services/productService.js';
+import { t } from '../../i18n/index.js';
 
 function createId() {
   return typeof crypto !== 'undefined' && crypto.randomUUID
@@ -29,6 +31,7 @@ const SPORT_OPTIONS = [
 ];
 
 export default function AdminProductModal() {
+  const { lowStockThreshold } = useStoreSettings();
   const { activeModal, modalPayload, closeModal, showToast } = useUI();
   const { categoriesList, brandsList, addProduct, updateProduct } = useCatalog();
 
@@ -111,7 +114,7 @@ export default function AdminProductModal() {
                 imageUrl: typeof img === 'string' ? img : img.imageUrl,
                 previewUrl: typeof img === 'string' ? img : img.imageUrl,
                 isPrimary: img.isPrimary ?? idx === 0,
-                name: `Ảnh ${idx + 1}`,
+                name: t('Ảnh {0}', [idx + 1]),
                 size: 420000,
               }))
             );
@@ -250,7 +253,7 @@ export default function AdminProductModal() {
 
   const handleRemoveVariant = (id) => {
     if (variants.length <= 1) {
-      showToast('Cần ít nhất 1 biến thể sản phẩm', 'error');
+      showToast(t('Sản phẩm cần có ít nhất 1 phân loại (màu, kích cỡ...)'), 'error');
       return;
     }
     setVariants((prev) => prev.filter((v) => v.id !== id));
@@ -267,7 +270,7 @@ export default function AdminProductModal() {
     const incoming = Array.from(fileList);
     const availableSlots = 8 - images.length;
     if (availableSlots <= 0) {
-      showToast('Đã đạt giới hạn tối đa 8 ảnh cho sản phẩm', 'error');
+      showToast(t('Đã đạt giới hạn tối đa 8 ảnh cho sản phẩm'), 'error');
       return;
     }
 
@@ -275,11 +278,11 @@ export default function AdminProductModal() {
 
     for (const file of filesToUpload) {
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        showToast(`${file.name}: Chỉ hỗ trợ định dạng JPG, PNG hoặc WebP`, 'error');
+        showToast(t('{0}: Chỉ hỗ trợ định dạng JPG, PNG hoặc WebP', [file.name]), 'error');
         continue;
       }
       if (file.size > 5 * 1024 * 1024) {
-        showToast(`${file.name}: Vượt quá 5 MB, không tải lên được`, 'error');
+        showToast(t('{0}: Vượt quá 5 MB, không tải lên được', [file.name]), 'error');
         continue;
       }
 
@@ -309,9 +312,9 @@ export default function AdminProductModal() {
               : img
           )
         );
-        showToast(`Đã tải lên ${file.name} thành công`, 'success');
+        showToast(t('Đã tải lên {0} thành công', [file.name]), 'success');
       } catch (err) {
-        showToast(`Lỗi khi tải lên ${file.name}: ${err.message}`, 'error');
+        showToast(t('Lỗi khi tải lên {0}: {1}', [file.name, err.message]), 'error');
         setImages((prev) => prev.filter((img) => img.id !== tempId));
       }
     }
@@ -373,31 +376,31 @@ export default function AdminProductModal() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name.trim()) {
-      setErrorMsg('Vui lòng nhập tên sản phẩm');
+      setErrorMsg(t('Vui lòng nhập tên sản phẩm'));
       return;
     }
     if (!categoryId) {
-      setErrorMsg('Vui lòng chọn danh mục cho sản phẩm');
+      setErrorMsg(t('Vui lòng chọn danh mục cho sản phẩm'));
       return;
     }
     if (!basePrice || Number(basePrice) < 0) {
-      setErrorMsg('Giá gốc không hợp lệ');
+      setErrorMsg(t('Giá gốc không hợp lệ'));
       return;
     }
     if (salePrice && Number(salePrice) >= Number(basePrice)) {
-      setErrorMsg('Giá khuyến mãi phải nhỏ hơn giá gốc');
+      setErrorMsg(t('Giá khuyến mãi phải nhỏ hơn giá gốc'));
       return;
     }
 
     if (images.some((img) => img.uploading)) {
-      setErrorMsg('Vui lòng đợi ảnh tải lên Cloudinary hoàn tất');
+      setErrorMsg(t('Vui lòng đợi ảnh tải lên Cloudinary hoàn tất'));
       return;
     }
 
     const skuList = variants.map((v) => v.sku.trim());
     const skuSet = new Set(skuList);
     if (skuSet.size !== skuList.length) {
-      setErrorMsg('Mã SKU giữa các biến thể không được trùng nhau');
+      setErrorMsg(t('Mã hàng giữa các phân loại không được trùng nhau'));
       return;
     }
 
@@ -452,16 +455,16 @@ export default function AdminProductModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-surface rounded-2xl w-full max-w-4xl shadow-2xl border border-line overflow-hidden my-6 max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-150 text-ink">
+      <div className="bg-surface rounded-2xl w-full max-w-4xl shadow-2xl border border-line overflow-hidden my-6 max-h-[92dvh] flex flex-col animate-in fade-in zoom-in-95 duration-150 text-ink">
         {/* Sticky Header */}
-        <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2/40 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2/40 shrink-0">
           <div>
             <h2 className="text-[17px] font-bold text-ink flex items-center gap-2">
               <Layers className="w-5 h-5 text-accent" />
-              <span>{isEditing ? 'Chỉnh Sửa Sản Phẩm' : 'Thêm Sản Phẩm Mới'}</span>
+              <span>{isEditing ? t('Chỉnh Sửa Sản Phẩm') : t('Thêm Sản Phẩm Mới')}</span>
             </h2>
             <p className="text-[12px] text-ink-muted mt-0.5">
-              Sản phẩm mới luôn ở trạng thái Nháp. Sau khi lưu, chuyển sang &quot;Đang bán&quot; để hiển thị cho khách.
+              {t('Sản phẩm mới luôn ở trạng thái Nháp. Sau khi lưu, chuyển sang "Đang bán" để hiển thị cho khách.')}
             </p>
           </div>
           <button
@@ -474,7 +477,7 @@ export default function AdminProductModal() {
         </div>
 
         {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-7 overflow-y-auto flex-1">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-7 overflow-y-auto flex-1">
           {errorMsg && (
             <div className="p-3.5 rounded-lg bg-danger/10 border border-danger/20 text-danger text-[12.5px] font-medium">
               {errorMsg}
@@ -484,19 +487,19 @@ export default function AdminProductModal() {
           {/* Section 1: Thông tin chung */}
           <section className="space-y-4">
             <div className="flex items-center justify-between border-b border-line pb-2">
-              <h3 className="text-[14px] font-bold text-ink">Thông tin chung</h3>
+              <h3 className="text-[14px] font-bold text-ink">{t('Thông tin chung')}</h3>
               {isEditing && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[12px] font-semibold text-ink-muted">Trạng thái:</span>
+                  <span className="text-[12px] font-semibold text-ink-muted">{t('Trạng thái:')}</span>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                     className="h-8 px-2.5 rounded-md bg-page border border-line text-[12px] font-bold text-ink focus:outline-none focus:border-accent"
                   >
-                    <option value="DRAFT">Mới tạo</option>
-                    <option value="ACTIVE">Đang bán</option>
-                    <option value="OUT_OF_STOCK">Hết hàng</option>
-                    <option value="DISCONTINUED">Ngừng kinh doanh</option>
+                    <option value="DRAFT">{t('Mới tạo')}</option>
+                    <option value="ACTIVE">{t('Đang bán')}</option>
+                    <option value="OUT_OF_STOCK">{t('Hết hàng')}</option>
+                    <option value="DISCONTINUED">{t('Ngừng kinh doanh')}</option>
                   </select>
                 </div>
               )}
@@ -504,14 +507,14 @@ export default function AdminProductModal() {
 
             <div>
               <label className="block text-[12.5px] font-bold text-ink mb-1">
-                Tên sản phẩm <span className="text-danger">*</span>
+                {t('Tên sản phẩm')} <span className="text-danger">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ví dụ: Vợt Cầu Lông Yonex Nanoflare 800 Pro"
+                placeholder={t('Ví dụ: Vợt Cầu Lông Yonex Nanoflare 800 Pro')}
                 className="w-full h-10 px-3.5 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
               />
             </div>
@@ -519,7 +522,7 @@ export default function AdminProductModal() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[12.5px] font-bold text-ink mb-1">
-                  Danh mục <span className="text-danger">*</span>
+                  {t('Danh mục')} <span className="text-danger">*</span>
                 </label>
                 <select
                   required
@@ -527,7 +530,7 @@ export default function AdminProductModal() {
                   onChange={(e) => setCategoryId(e.target.value)}
                   className="w-full h-10 px-3.5 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
                 >
-                  <option value="">-- Chọn danh mục --</option>
+                  <option value="">{t('-- Chọn danh mục --')}</option>
                   {categoriesList.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {cat.name}
@@ -538,14 +541,14 @@ export default function AdminProductModal() {
 
               <div>
                 <label className="block text-[12.5px] font-bold text-ink mb-1">
-                  Thương hiệu
+                  {t('Thương hiệu')}
                 </label>
                 <select
                   value={brandId}
                   onChange={(e) => setBrandId(e.target.value)}
                   className="w-full h-10 px-3.5 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
                 >
-                  <option value="">-- Không chọn --</option>
+                  <option value="">{t('-- Không chọn --')}</option>
                   {brandsList.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
@@ -556,7 +559,7 @@ export default function AdminProductModal() {
 
               <div>
                 <label className="block text-[12.5px] font-bold text-ink mb-1">
-                  Môn thể thao
+                  {t('Môn thể thao')}
                 </label>
                 <select
                   value={sportType}
@@ -565,7 +568,7 @@ export default function AdminProductModal() {
                 >
                   {SPORT_OPTIONS.map((sport) => (
                     <option key={sport} value={sport}>
-                      {sport}
+                      {t(sport)}
                     </option>
                   ))}
                 </select>
@@ -575,7 +578,7 @@ export default function AdminProductModal() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[12.5px] font-bold text-ink mb-1">
-                  Giá gốc (VNĐ) <span className="text-danger">*</span>
+                  {t('Giá gốc (VNĐ)')} <span className="text-danger">*</span>
                 </label>
                 <input
                   type="number"
@@ -589,43 +592,43 @@ export default function AdminProductModal() {
 
               <div>
                 <label className="block text-[12.5px] font-bold text-ink mb-1">
-                  Giá khuyến mãi (VNĐ)
+                  {t('Giá khuyến mãi (VNĐ)')}
                 </label>
                 <input
                   type="number"
                   min={0}
                   value={salePrice}
                   onChange={(e) => setSalePrice(e.target.value)}
-                  placeholder="Để trống nếu không giảm"
+                  placeholder={t('Để trống nếu không giảm')}
                   className="w-full h-10 px-3.5 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
                 />
                 <p className="mt-1 text-[11px] text-ink-subtle">
-                  Để trống nếu không giảm giá. Phải nhỏ hơn giá gốc.
+                  {t('Để trống nếu không giảm giá. Phải nhỏ hơn giá gốc.')}
                 </p>
               </div>
             </div>
 
             <div>
               <label className="block text-[12.5px] font-bold text-ink mb-1">
-                Mô tả sản phẩm
+                {t('Mô tả sản phẩm')}
               </label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
-                placeholder="Mô tả công nghệ, đặc điểm nổi bật và trải nghiệm sử dụng"
+                placeholder={t('Mô tả công nghệ, đặc điểm nổi bật và trải nghiệm sử dụng')}
                 className="w-full p-3 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent resize-none"
               />
             </div>
           </section>
 
-          {/* Section 2: Danh sách biến thể */}
+          {/* Section 2: Danh sách phân loại */}
           <section className="space-y-3">
             <div className="flex items-center justify-between border-b border-line pb-2">
               <div>
-                <h3 className="text-[14px] font-bold text-ink">Danh sách biến thể</h3>
+                <h3 className="text-[14px] font-bold text-ink">{t('Danh sách phân loại (màu, kích cỡ...)')}</h3>
                 <p className="text-[11.5px] text-ink-muted">
-                  Cần ít nhất 1 biến thể. Mã SKU phải duy nhất toàn hệ thống.
+                  {t('Cần ít nhất 1 phân loại. Mã hàng không được trùng với bất kỳ sản phẩm nào khác.')}
                 </p>
               </div>
               <button
@@ -634,7 +637,7 @@ export default function AdminProductModal() {
                 className="px-3 py-1.5 rounded-md bg-accent/10 hover:bg-accent/20 text-accent text-[12px] font-bold flex items-center gap-1 transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Thêm biến thể</span>
+                <span>{t('Thêm phân loại')}</span>
               </button>
             </div>
 
@@ -642,11 +645,11 @@ export default function AdminProductModal() {
               {loadingDetails && (
                 <div className="p-3 rounded-lg bg-accent/5 border border-accent/20 flex items-center gap-2 text-accent text-[12px] font-bold animate-pulse">
                   <div className="w-4 h-4 rounded-full border-2 border-accent border-t-transparent animate-spin shrink-0" />
-                  <span>Đang đồng bộ biến thể và tồn kho thật từ cơ sở dữ liệu...</span>
+                  <span>{t('Đang tải phân loại và số lượng tồn kho...')}</span>
                 </div>
               )}
               {variants.map((v, idx) => {
-                const isVariantLowStock = Number(v.stock) < 10;
+                const isVariantLowStock = Number(v.stock) < lowStockThreshold;
                 return (
                   <div
                     key={v.id}
@@ -659,11 +662,11 @@ export default function AdminProductModal() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="text-[13px] font-bold text-ink">
-                          Biến thể {idx + 1}
+                          {t('Phân loại')} {idx + 1}
                         </span>
                         {isVariantLowStock && (
                           <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-danger-soft text-danger border border-danger/20">
-                            Tồn kho thấp ({v.stock} chiếc)
+                            {t('Tồn kho thấp (')}{v.stock} {t('chiếc)')}
                           </span>
                         )}
                       </div>
@@ -674,7 +677,7 @@ export default function AdminProductModal() {
                           className="text-[12px] font-bold text-danger hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Xóa</span>
+                          <span>{t('Xóa')}</span>
                         </button>
                       )}
                     </div>
@@ -682,55 +685,59 @@ export default function AdminProductModal() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div>
                       <label className="block text-[11px] font-bold text-ink mb-1">
-                        Mã SKU <span className="text-danger">*</span>
+                        {t('Mã hàng')} <span className="text-danger">*</span>
                       </label>
                       <input
                         type="text"
                         required
                         value={v.sku}
                         onChange={(e) => handleVariantChange(v.id, 'sku', e.target.value)}
-                        placeholder="SKU-001"
+                        placeholder={t('Ví dụ: AO-DO-M')}
                         className="w-full h-8.5 px-2.5 rounded-md bg-page border border-line text-[12px] text-ink focus:outline-none focus:border-accent"
                       />
                     </div>
 
                     <div>
                       <label className="block text-[11px] font-bold text-ink mb-1">
-                        Kích cỡ
+                        {t('Kích cỡ')}
                       </label>
                       <input
                         type="text"
                         value={v.size}
                         onChange={(e) => handleVariantChange(v.id, 'size', e.target.value)}
-                        placeholder="Ví dụ: 3U / Size L"
+                        placeholder={t('Ví dụ: 3U / Size L')}
                         className="w-full h-8.5 px-2.5 rounded-md bg-page border border-line text-[12px] text-ink focus:outline-none focus:border-accent"
                       />
                     </div>
 
                     <div>
                       <label className="block text-[11px] font-bold text-ink mb-1">
-                        Màu sắc
+                        {t('Màu sắc')}
                       </label>
                       <input
                         type="text"
                         value={v.color}
                         onChange={(e) => handleVariantChange(v.id, 'color', e.target.value)}
-                        placeholder="Ví dụ: Đen / Đỏ"
+                        placeholder={t('Ví dụ: Đen / Đỏ')}
                         className="w-full h-8.5 px-2.5 rounded-md bg-page border border-line text-[12px] text-ink focus:outline-none focus:border-accent"
                       />
                     </div>
 
                     <div>
                       <label className="block text-[11px] font-bold text-ink mb-1">
-                        Tồn kho <span className="text-danger">*</span>
+                        {t('Tồn kho')} <span className="text-danger">*</span>
                       </label>
                       <input
                         type="number"
                         required
                         min={0}
                         value={v.stock}
+                        readOnly={typeof v.id === 'number'}
+                        title={typeof v.id === 'number' ? t('Để đổi tồn kho, dùng nút Nhập hàng / kiểm kê ở danh sách sản phẩm') : undefined}
                         onChange={(e) => handleVariantChange(v.id, 'stock', e.target.value)}
                         className={`w-full h-8.5 px-2.5 rounded-md border text-[12px] font-semibold focus:outline-none ${
+                          typeof v.id === 'number' ? 'cursor-not-allowed opacity-80 ' : ''
+                        }${
                           isVariantLowStock
                             ? 'bg-red-50/60 dark:bg-red-950/40 border-danger text-danger focus:border-danger'
                             : 'bg-page border-line text-ink focus:border-accent'
@@ -740,7 +747,7 @@ export default function AdminProductModal() {
 
                     <div>
                       <label className="block text-[11px] font-bold text-ink mb-1">
-                        Giá bán (VNĐ) <span className="text-danger">*</span>
+                        {t('Giá bán (VNĐ)')} <span className="text-danger">*</span>
                       </label>
                       <input
                         type="number"
@@ -754,21 +761,21 @@ export default function AdminProductModal() {
 
                     <div>
                       <label className="block text-[11px] font-bold text-ink mb-1">
-                        Giá KM (VNĐ)
+                        {t('Giá KM (VNĐ)')}
                       </label>
                       <input
                         type="number"
                         min={0}
                         value={v.salePrice}
                         onChange={(e) => handleVariantChange(v.id, 'salePrice', e.target.value)}
-                        placeholder="Tùy chọn"
+                        placeholder={t('Tùy chọn')}
                         className="w-full h-8.5 px-2.5 rounded-md bg-page border border-line text-[12px] text-ink focus:outline-none focus:border-accent"
                       />
                     </div>
 
                     <div>
                       <label className="block text-[11px] font-bold text-ink mb-1">
-                        Cân nặng (gram)
+                        {t('Cân nặng (gram)')}
                       </label>
                       <input
                         type="number"
@@ -782,17 +789,17 @@ export default function AdminProductModal() {
 
                     <div>
                       <label className="block text-[11px] font-bold text-ink mb-1">
-                        Ảnh biến thể
+                        {t('Ảnh của phân loại')}
                       </label>
                       <select
                         value={v.imageUrl || ''}
                         onChange={(e) => handleVariantChange(v.id, 'imageUrl', e.target.value)}
                         className="w-full h-8.5 px-2 rounded-md bg-page border border-line text-[12px] text-ink focus:outline-none focus:border-accent"
                       >
-                        <option value="">Dùng ảnh chính</option>
+                        <option value="">{t('Dùng ảnh chính')}</option>
                         {images.map((img, i) => (
                           <option key={img.id} value={img.imageUrl || img.previewUrl}>
-                            Ảnh {i + 1} {img.isPrimary ? '(Ảnh chính)' : ''}
+                            {t('Ảnh')} {i + 1} {img.isPrimary ? t('(Ảnh chính)') : ''}
                           </option>
                         ))}
                       </select>
@@ -807,9 +814,9 @@ export default function AdminProductModal() {
           {/* Section 3: Hình ảnh sản phẩm (Upload & Drag/Drop) */}
           <section className="space-y-3">
             <div className="border-b border-line pb-2">
-              <h3 className="text-[14px] font-bold text-ink">Hình ảnh sản phẩm</h3>
+              <h3 className="text-[14px] font-bold text-ink">{t('Hình ảnh sản phẩm')}</h3>
               <p className="text-[11.5px] text-ink-muted">
-                Tải ảnh từ máy lên. Ảnh đầu tiên là ảnh chính, có thể đổi sang ảnh khác.
+                {t('Tải ảnh từ máy lên. Ảnh đầu tiên là ảnh chính, có thể đổi sang ảnh khác.')}
               </p>
             </div>
 
@@ -828,10 +835,10 @@ export default function AdminProductModal() {
                   <Upload className="w-5 h-5" />
                 </div>
                 <p className="text-[13px] font-semibold text-ink">
-                  Kéo thả ảnh vào đây hoặc <span className="text-accent underline font-bold">chọn ảnh từ máy</span>
+                  {t('Kéo thả ảnh vào đây hoặc')} <span className="text-accent underline font-bold">{t('chọn ảnh từ máy')}</span>
                 </p>
                 <p className="text-[11px] text-ink-subtle">
-                  JPG, PNG, WebP · tối đa 5 MB mỗi ảnh · tối đa 8 ảnh
+                  {t('JPG, PNG, WebP · tối đa 5 MB mỗi ảnh · tối đa 8 ảnh')}
                 </p>
               </div>
               <input
@@ -857,12 +864,12 @@ export default function AdminProductModal() {
                     <div className="aspect-square w-full bg-page relative overflow-hidden">
                       <img
                         src={img.previewUrl || img.imageUrl}
-                        alt={img.name || `Ảnh ${idx + 1}`}
+                        alt={img.name || t('Ảnh {0}', [idx + 1])}
                         className="w-full h-full object-cover"
                       />
                       {img.isPrimary && (
                         <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-accent text-white text-[10.5px] font-bold shadow-xs">
-                          Ảnh chính
+                          {t('Ảnh chính')}
                         </span>
                       )}
                     </div>
@@ -883,12 +890,12 @@ export default function AdminProductModal() {
                             }}
                             className="text-[11px] font-bold text-accent hover:underline cursor-pointer"
                           >
-                            Đặt làm ảnh chính
+                            {t('Đặt làm ảnh chính')}
                           </button>
                         ) : (
                           <span className="text-[11px] font-bold text-accent flex items-center gap-0.5">
                             <Check className="w-3 h-3" />
-                            <span>Chính</span>
+                            <span>{t('Chính')}</span>
                           </span>
                         )}
 
@@ -900,7 +907,7 @@ export default function AdminProductModal() {
                           }}
                           className="text-[11px] font-bold text-danger hover:underline cursor-pointer"
                         >
-                          Xóa
+                          {t('Xóa')}
                         </button>
                       </div>
                     </div>
@@ -914,9 +921,9 @@ export default function AdminProductModal() {
           <section className="space-y-3">
             <div className="flex items-center justify-between border-b border-line pb-2">
               <div>
-                <h3 className="text-[14px] font-bold text-ink">Thông số kỹ thuật</h3>
+                <h3 className="text-[14px] font-bold text-ink">{t('Thông số kỹ thuật')}</h3>
                 <p className="text-[11.5px] text-ink-muted">
-                  Dòng trống sẽ bị bỏ qua; tên không được trùng nhau.
+                  {t('Dòng trống sẽ bị bỏ qua; tên không được trùng nhau.')}
                 </p>
               </div>
               <button
@@ -925,7 +932,7 @@ export default function AdminProductModal() {
                 className="px-3 py-1.5 rounded-md bg-accent/10 hover:bg-accent/20 text-accent text-[12px] font-bold flex items-center gap-1 transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Thêm thuộc tính</span>
+                <span>{t('Thêm thuộc tính')}</span>
               </button>
             </div>
 
@@ -936,21 +943,21 @@ export default function AdminProductModal() {
                     type="text"
                     value={attr.name}
                     onChange={(e) => handleAttributeChange(attr.id, 'name', e.target.value)}
-                    placeholder="Tên thuộc tính (Ví dụ: Chất liệu)"
+                    placeholder={t('Tên thuộc tính (Ví dụ: Chất liệu)')}
                     className="flex-1 h-9 px-3 rounded-lg bg-page border border-line text-[12.5px] text-ink focus:outline-none focus:border-accent"
                   />
                   <input
                     type="text"
                     value={attr.value}
                     onChange={(e) => handleAttributeChange(attr.id, 'value', e.target.value)}
-                    placeholder="Giá trị (Ví dụ: Carbon)"
+                    placeholder={t('Giá trị (Ví dụ: Carbon)')}
                     className="flex-1 h-9 px-3 rounded-lg bg-page border border-line text-[12.5px] text-ink focus:outline-none focus:border-accent"
                   />
                   <button
                     type="button"
                     onClick={() => handleRemoveAttribute(attr.id)}
                     className="w-9 h-9 rounded-lg hover:bg-danger/10 text-ink-muted hover:text-danger flex items-center justify-center transition cursor-pointer"
-                    title="Xóa thuộc tính"
+                    title={t('Xóa thuộc tính')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -962,9 +969,9 @@ export default function AdminProductModal() {
           {/* Section 5: Thẻ (Tags) */}
           <section className="space-y-3">
             <div className="border-b border-line pb-2">
-              <h3 className="text-[14px] font-bold text-ink">Thẻ (Tags)</h3>
+              <h3 className="text-[14px] font-bold text-ink">{t('Thẻ (Tags)')}</h3>
               <p className="text-[11.5px] text-ink-muted">
-                Nhấn Enter hoặc dấu phẩy để thêm. Tag chưa có sẽ được tự tạo.
+                {t('Nhấn Enter hoặc dấu phẩy để thêm. Tag chưa có sẽ được tự tạo.')}
               </p>
             </div>
 
@@ -990,7 +997,7 @@ export default function AdminProductModal() {
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={handleTagKeyDown}
                 onBlur={() => handleAddTag(tagInput)}
-                placeholder="Thêm tag..."
+                placeholder={t('Thêm tag...')}
                 className="flex-1 min-w-[120px] bg-transparent text-[12.5px] text-ink focus:outline-none placeholder:text-ink-subtle"
               />
             </div>
@@ -1003,13 +1010,13 @@ export default function AdminProductModal() {
               onClick={closeModal}
               className="px-5 py-2.5 rounded-lg border border-line hover:bg-surface-2 text-[13px] font-bold text-ink transition cursor-pointer"
             >
-              Hủy
+              {t('Hủy')}
             </button>
             <button
               type="submit"
               className="px-6 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs transition cursor-pointer"
             >
-              {isEditing ? 'Lưu Thay Đổi' : 'Thêm Sản Phẩm'}
+              {isEditing ? t('Lưu Thay Đổi') : t('Thêm Sản Phẩm')}
             </button>
           </div>
         </form>

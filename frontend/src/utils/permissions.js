@@ -1,3 +1,6 @@
+
+import { t } from '../i18n/index.js';
+
 /**
  * PERMISSION SYSTEM CONTRACT (UX-only client guards):
  * The Spring Boot backend UserRole enum already contains exactly:
@@ -36,7 +39,6 @@ export const ROLE_PERMISSIONS = Object.freeze({
   [ROLES.STAFF]: Object.freeze([
     ADMIN_PERMISSIONS.PRODUCTS,
     ADMIN_PERMISSIONS.ORDERS,
-    ADMIN_PERMISSIONS.COUPONS,
     ADMIN_PERMISSIONS.REVIEWS,
     ADMIN_PERMISSIONS.SETTINGS,
   ]),
@@ -56,13 +58,14 @@ export function isBackOfficeRole(role) {
 
 export function getDefaultAdminPath(role) {
   if (role === ROLES.ADMIN) return '/admin';
-  if (role === ROLES.STAFF) return '/admin/products';
+  if (role === ROLES.STAFF) return '/admin/orders';
   return '/';
 }
 
 export const ADMIN_PATH_PERMISSION = Object.freeze({
   '/admin': ADMIN_PERMISSIONS.DASHBOARD,
   '/admin/products': ADMIN_PERMISSIONS.PRODUCTS,
+  '/admin/inventory': ADMIN_PERMISSIONS.PRODUCTS,
   '/admin/orders': ADMIN_PERMISSIONS.ORDERS,
   '/admin/refunds': ADMIN_PERMISSIONS.ORDERS,
   '/admin/coupons': ADMIN_PERMISSIONS.COUPONS,
@@ -79,7 +82,7 @@ export function isAdminPathAllowed(role, pathname) {
 }
 
 export const ROLE_LABELS_VI = Object.freeze({
-  [ROLES.ADMIN]: 'Quản trị viên',
-  [ROLES.STAFF]: 'Nhân viên',
-  [ROLES.CUSTOMER]: 'Khách hàng',
+  [ROLES.ADMIN]: t('Quản trị viên'),
+  [ROLES.STAFF]: t('Nhân viên'),
+  [ROLES.CUSTOMER]: t('Khách hàng'),
 });

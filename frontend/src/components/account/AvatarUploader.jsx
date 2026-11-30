@@ -4,6 +4,7 @@ import { useAuth, useUI } from '@/context';
 import { userService } from '../../services/userService.js';
 import Avatar from '../common/Avatar.jsx';
 import AvatarCropModal from './AvatarCropModal.jsx';
+import { t } from '../../i18n/index.js';
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_PICK_BYTES = 10 * 1024 * 1024;
@@ -25,11 +26,11 @@ export default function AvatarUploader() {
     e.target.value = '';
     if (!file) return;
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      showToast('Ảnh phải có định dạng JPG, PNG hoặc WebP', 'error');
+      showToast(t('Ảnh phải có định dạng JPG, PNG hoặc WebP'), 'error');
       return;
     }
     if (file.size > MAX_PICK_BYTES) {
-      showToast('Ảnh tối đa 10 MB, vui lòng chọn ảnh nhỏ hơn', 'error');
+      showToast(t('Ảnh tối đa 10 MB, vui lòng chọn ảnh nhỏ hơn'), 'error');
       return;
     }
     setPendingFile(file);
@@ -41,9 +42,9 @@ export default function AvatarUploader() {
       const updated = await userService.uploadAvatar(blob);
       setUser(updated);
       setPendingFile(null);
-      showToast('Đã cập nhật ảnh đại diện', 'success');
+      showToast(t('Đã cập nhật ảnh đại diện'), 'success');
     } catch (err) {
-      showToast(err.message || 'Không thể tải ảnh lên, vui lòng thử lại', 'error');
+      showToast(err.message || t('Không thể tải ảnh lên, vui lòng thử lại'), 'error');
     } finally {
       setUploading(false);
     }
@@ -54,9 +55,9 @@ export default function AvatarUploader() {
     try {
       const updated = await userService.removeAvatar();
       setUser(updated);
-      showToast('Đã xóa ảnh đại diện', 'success');
+      showToast(t('Đã xóa ảnh đại diện'), 'success');
     } catch (err) {
-      showToast(err.message || 'Không thể xóa ảnh, vui lòng thử lại', 'error');
+      showToast(err.message || t('Không thể xóa ảnh, vui lòng thử lại'), 'error');
     } finally {
       setRemoving(false);
     }
@@ -72,7 +73,7 @@ export default function AvatarUploader() {
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={busy}
-          aria-label="Đổi ảnh đại diện"
+          aria-label={t('Đổi ảnh đại diện')}
           className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-accent hover:bg-accent-hover text-white border-2 border-surface flex items-center justify-center shadow-xs transition disabled:opacity-60"
         >
           <Camera className="w-4 h-4" />
@@ -80,9 +81,9 @@ export default function AvatarUploader() {
       </div>
 
       <div className="min-w-0">
-        <p className="text-[13.5px] font-bold text-ink">Ảnh đại diện</p>
+        <p className="text-[13.5px] font-bold text-ink">{t('Ảnh đại diện')}</p>
         <p className="text-[12px] text-ink-muted mt-0.5">
-          JPG, PNG hoặc WebP. Bạn có thể kéo và phóng to để chọn vùng hiển thị.
+          {t('JPG, PNG hoặc WebP. Bạn có thể kéo và phóng to để chọn vùng hiển thị.')}
         </p>
         <div className="flex flex-wrap gap-2 mt-2.5">
           <button
@@ -91,7 +92,7 @@ export default function AvatarUploader() {
             disabled={busy}
             className="px-3.5 py-1.5 rounded-md border border-line bg-surface hover:bg-surface-2 text-[12.5px] font-semibold text-ink transition disabled:opacity-60"
           >
-            Chọn ảnh
+            {t('Chọn ảnh')}
           </button>
           {user?.avatarUrl && (
             <button
@@ -101,7 +102,7 @@ export default function AvatarUploader() {
               className="px-3.5 py-1.5 rounded-md text-[12.5px] font-semibold text-danger hover:bg-danger-soft transition disabled:opacity-60 inline-flex items-center gap-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              {removing ? 'Đang xóa...' : 'Xóa ảnh'}
+              {removing ? t('Đang xóa...') : t('Xóa ảnh')}
             </button>
           )}
         </div>

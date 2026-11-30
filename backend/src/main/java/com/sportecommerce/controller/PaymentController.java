@@ -44,13 +44,24 @@ public class PaymentController {
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @PathVariable Long orderId) {
 
-        // Khách KHÔNG được tự xác nhận đã trả tiền. Thanh toán VNPay được ghi nhận tự động qua
-        // return URL / IPN có chữ ký. Endpoint này chỉ là lối thủ công cho nhân viên.
         if (userPrincipal == null || !userPrincipal.isStaff()) {
             throw new AppException("Chỉ nhân viên mới được xác nhận thanh toán thủ công", HttpStatus.FORBIDDEN);
         }
         PaymentResponse response = paymentService.confirmQrPayment(orderId);
         return ResponseEntity.ok(ApiResponse.success("Xác nhận thanh toán thành công", response));
+    }
+
+    /**
+     * Cổng thanh toán GIẢ LẬP (dev/test, mặc định tắt): trả chuỗi query đã ký giống VNPay để trang kết quả xử lý
+     * đúng như giao dịch thật. Khi tắt cấu hình thì trả 404.
+     */
+    @PostMapping("/mock/complete")
+    public ResponseEntity<ApiResponse<Map<String, String>>> completeMockPayment(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @Valid @RequestBody com.sportecommerce.dto.request.MockPaymentRequest request) {
+        orderAccessChecker.assertCanAccess(orderService.getOrderById(request.getOrderId()), userPrincipal);
+        String query = paymentService.buildMockGatewayResult(request.getOrderId(), Boolean.TRUE.equals(request.getSuccess()));
+        return ResponseEntity.ok(ApiResponse.success(Map.of("query", query)));
     }
 
     @PostMapping("/webhook")

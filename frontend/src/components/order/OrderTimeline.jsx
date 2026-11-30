@@ -1,11 +1,12 @@
 import { Clock, CheckCircle2 } from 'lucide-react';
 import { formatDateTime } from '../../utils/formatters.js';
+import { t } from '../../i18n/index.js';
 
 export default function OrderTimeline({ histories = [] }) {
   if (!histories || histories.length === 0) {
     return (
       <div className="py-4 text-center text-[12.5px] text-ink-muted">
-        Chưa có lịch sử cập nhật trạng thái.
+        {t('Chưa có lịch sử cập nhật trạng thái.')}
       </div>
     );
   }
@@ -33,7 +34,7 @@ export default function OrderTimeline({ histories = [] }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-bold text-ink">
-                  {h.status || 'Cập nhật trạng thái'}
+                  {h.status || t('Cập nhật trạng thái')}
                 </span>
                 <span className="text-[11px] text-ink-subtle">
                   {formatDateTime(h.createdAt)}
@@ -46,7 +47,7 @@ export default function OrderTimeline({ histories = [] }) {
               )}
               {h.changedBy?.fullName && (
                 <p className="text-[11px] text-ink-subtle mt-0.5">
-                  Thực hiện bởi: {h.changedBy.fullName}
+                  {t('Thực hiện bởi:')} {h.changedBy.fullName}
                 </p>
               )}
             </div>

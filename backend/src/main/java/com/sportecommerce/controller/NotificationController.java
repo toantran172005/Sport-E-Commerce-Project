@@ -34,13 +34,11 @@ public class NotificationController {
         return ResponseEntity.ok(response);
     }
 
-    // Kenh SSE: server day tin hieu "co thong bao moi" tuc thi (thay cho polling). Can Authorization header.
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@AuthenticationPrincipal UserPrincipal userPrincipal) {
         return notificationStreamService.subscribe(userPrincipal.getId(), userPrincipal.isStaff());
     }
 
-    // So luong thong bao chua doc, dung de hien badge tren giao dien
     @GetMapping("/unread-count")
     public ResponseEntity<ApiResponse<Long>> countUnread(@AuthenticationPrincipal UserPrincipal userPrincipal) {
         Long userId = userPrincipal.getId();

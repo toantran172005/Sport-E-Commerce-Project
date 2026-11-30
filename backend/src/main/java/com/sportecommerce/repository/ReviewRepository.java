@@ -4,6 +4,7 @@ import com.sportecommerce.entity.Review;
 import com.sportecommerce.enums.ReviewStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,15 +14,28 @@ import java.util.List;
 
 @Repository
 public interface ReviewRepository extends JpaRepository<Review, Long> {
+    @EntityGraph(attributePaths = {"product", "user", "reviewReply", "reviewReply.admin"})
     Page<Review> findByProductId(Long productId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"product", "user", "reviewReply", "reviewReply.admin"})
     Page<Review> findByProductIdAndStatus(Long productId, ReviewStatus status, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"product", "user", "reviewReply", "reviewReply.admin"})
     List<Review> findByProductIdAndStatus(Long productId, ReviewStatus status);
 
+    @EntityGraph(attributePaths = {"product", "user", "reviewReply", "reviewReply.admin"})
     Page<Review> findByStatus(ReviewStatus status, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"product", "user", "reviewReply", "reviewReply.admin"})
     List<Review> findByStatus(ReviewStatus status);
+
+    @EntityGraph(attributePaths = {"product", "user", "reviewReply", "reviewReply.admin"})
+    @Override
+    List<Review> findAll();
+
+    @EntityGraph(attributePaths = {"product", "user", "reviewReply", "reviewReply.admin"})
+    @Override
+    Page<Review> findAll(Pageable pageable);
 
     boolean existsByOrderItemId(Long orderItemId);
 

@@ -18,5 +18,6 @@ RUN npm run build
 # ===== Giai doan 2: nginx phuc vu file tinh =====
 FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY api_proxy.inc /etc/nginx/api_proxy.inc
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

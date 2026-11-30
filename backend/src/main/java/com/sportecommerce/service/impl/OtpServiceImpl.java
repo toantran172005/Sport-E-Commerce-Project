@@ -39,7 +39,7 @@ public class OtpServiceImpl implements OtpService {
             Long remaining = redisTemplate.getExpire(cooldownKey);
             long seconds = (remaining == null || remaining < 1) ? 1 : remaining;
             throw new AppException(
-                    "Vui lòng đợi " + seconds + " giây trước khi yêu cầu gửi lại OTP",
+                    "Vui lòng đợi " + seconds + " giây trước khi yêu cầu gửi lại mã xác thực (OTP)",
                     HttpStatus.TOO_MANY_REQUESTS
             );
         }
@@ -64,7 +64,7 @@ public class OtpServiceImpl implements OtpService {
         String storedOtp = redisTemplate.opsForValue().get(otpKey);
 
         if (storedOtp == null) {
-            throw new AppException("Mã OTP không tồn tại hoặc đã hết hạn, vui lòng yêu cầu gửi lại.", HttpStatus.BAD_REQUEST);
+            throw new AppException("Mã xác thực (OTP) không đúng hoặc đã hết hạn, vui lòng yêu cầu gửi lại mã mới.", HttpStatus.BAD_REQUEST);
         }
 
         Long attempts = redisTemplate.opsForValue().increment(attemptKey);
@@ -77,11 +77,11 @@ public class OtpServiceImpl implements OtpService {
 
         if (attempts != null && attempts > maxAttempts) {
             redisTemplate.delete(otpKey);
-            throw new AppException("Bạn đã nhập sai OTP quá số lần cho phép, vui lòng yêu cầu gửi mã mới", HttpStatus.TOO_MANY_REQUESTS);
+            throw new AppException("Bạn đã nhập sai mã xác thực (OTP) quá số lần cho phép, vui lòng yêu cầu gửi mã mới", HttpStatus.TOO_MANY_REQUESTS);
         }
 
         if (!storedOtp.equals(otp)) {
-            throw new AppException("Mã OTP không chính xác", HttpStatus.BAD_REQUEST);
+            throw new AppException("Mã xác thực (OTP) không chính xác", HttpStatus.BAD_REQUEST);
         }
 
         redisTemplate.delete(otpKey);

@@ -83,7 +83,6 @@ public class MapperUtil {
 
         List<com.sportecommerce.dto.response.OrderDetailResponse.StatusHistoryEntry> historyEntries = null;
         if (includeHistory && order.getOrderStatusHistories() != null) {
-            // Chỉ trả trạng thái + thời điểm; không lộ ghi chú nội bộ hay tên nhân viên cho khách
             historyEntries = order.getOrderStatusHistories().stream()
                     .filter(h -> h.getStatus() != null && h.getCreatedAt() != null)
                     .sorted(java.util.Comparator.comparing(com.sportecommerce.entity.OrderStatusHistory::getCreatedAt))
@@ -92,6 +91,25 @@ public class MapperUtil {
                             .createdAt(h.getCreatedAt())
                             .build())
                     .collect(Collectors.toList());
+        }
+
+        String returnReason = null;
+        String returnRejectedReason = null;
+        boolean pendingReturn = order.getStatus() == com.sportecommerce.enums.OrderStatus.RETURN_REQUESTED;
+        if ((includeHistory || pendingReturn) && order.getOrderStatusHistories() != null) {
+            List<com.sportecommerce.entity.OrderStatusHistory> sorted = order.getOrderStatusHistories().stream()
+                    .filter(h -> h.getStatus() != null && h.getCreatedAt() != null)
+                    .sorted(java.util.Comparator.comparing(com.sportecommerce.entity.OrderStatusHistory::getCreatedAt))
+                    .collect(Collectors.toList());
+            for (int i = 0; i < sorted.size(); i++) {
+                com.sportecommerce.entity.OrderStatusHistory h = sorted.get(i);
+                if (h.getStatus() == com.sportecommerce.enums.OrderStatus.RETURN_REQUESTED) {
+                    returnReason = h.getNote();
+                    if (i + 1 < sorted.size() && sorted.get(i + 1).getStatus() == com.sportecommerce.enums.OrderStatus.DELIVERED) {
+                        returnRejectedReason = sorted.get(i + 1).getNote();
+                    }
+                }
+            }
         }
 
         String payMethod = null;
@@ -107,10 +125,15 @@ public class MapperUtil {
                     .amount(p.getAmount())
                     .transactionCode(p.getTransactionCode())
                     .paidAt(p.getPaidAt())
+                    .refundedAt(p.getRefundedAt())
+                    .refundTransactionCode(p.getRefundTransactionCode())
+                    .refundBankCode(p.getRefundBankCode())
+                    .refundBankName(p.getRefundBankName())
+                    .refundAccountNumber(p.getRefundAccountNumber())
+                    .refundAccountHolder(p.getRefundAccountHolder())
                     .build();
         }
 
-        // Đơn online còn PENDING mà chưa thanh toán thì có hạn thanh toán = lúc tạo đơn + thời gian giữ đơn
         java.time.Instant paymentExpiresAt = null;
         if (order.getStatus() == com.sportecommerce.enums.OrderStatus.PENDING
                 && order.getPayment() != null
@@ -158,12 +181,17 @@ public class MapperUtil {
             itemSummaries = orderItemsList.stream().map(oi -> {
                 String img = null;
                 Long vId = null;
+                Long pId = null;
                 if (oi.getVariant() != null) {
                     vId = oi.getVariant().getId();
                     img = oi.getVariant().getImageUrl();
+                    if (oi.getVariant().getProduct() != null) {
+                        pId = oi.getVariant().getProduct().getId();
+                    }
                 }
                 return com.sportecommerce.dto.response.OrderDetailResponse.OrderItemSummary.builder()
                         .id(oi.getId())
+                        .productId(pId)
                         .variantId(vId)
                         .productName(oi.getProductNameSnapshot())
                         .productNameSnapshot(oi.getProductNameSnapshot())
@@ -195,6 +223,7 @@ public class MapperUtil {
                 .cancelReason(order.getCancelReason())
                 .placedAt(order.getPlacedAt())
                 .confirmedAt(order.getConfirmedAt())
+                .receivedConfirmedAt(order.getReceivedConfirmedAt())
                 .canceledAt(order.getCanceledAt())
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())
@@ -212,6 +241,8 @@ public class MapperUtil {
                 .payment(paymentSummary)
                 .orderItems(itemSummaries)
                 .statusHistory(historyEntries)
+                .returnReason(returnReason)
+                .returnRejectedReason(returnRejectedReason)
                 .build();
     }
 

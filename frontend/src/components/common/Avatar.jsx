@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../i18n/index.js';
 
 /** Chữ cái đầu của họ và tên (vd "Phan Chí Toàn" → "PT"; một từ → 1 chữ). */
 function getInitials(name = '') {
@@ -36,7 +37,7 @@ export default function Avatar({ user, src, name, size = 40, className = '' }) {
     return (
       <img
         src={url}
-        alt={label || 'Ảnh đại diện'}
+        alt={label || t('Ảnh đại diện')}
         style={dimension}
         className={`rounded-full object-cover shrink-0 bg-surface-2 ${className}`}
         draggable={false}
@@ -48,7 +49,7 @@ export default function Avatar({ user, src, name, size = 40, className = '' }) {
   return (
     <div
       role="img"
-      aria-label={label || 'Ảnh đại diện'}
+      aria-label={label || t('Ảnh đại diện')}
       style={{ ...dimension, fontSize: Math.max(10, Math.round(size * 0.4)) }}
       className={`rounded-full bg-accent text-white font-bold flex items-center justify-center shrink-0 select-none ${className}`}
     >

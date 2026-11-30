@@ -19,6 +19,7 @@ import { reviewService } from '../../services/reviewService.js';
 import { useCatalog, useCart, useWishlist, useUI } from '@/context';
 import { formatCurrency } from '../../utils/formatters.js';
 import { useRequireLogin } from '../../hooks/useRequireLogin.js';
+import { t } from '../../i18n/index.js';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -117,7 +118,7 @@ export default function ProductDetailPage() {
       .catch((err) => {
         if (!isMounted) return;
         setLoading(false);
-        showToast(err.response?.data?.message || 'Không thể tải chi tiết sản phẩm', 'error');
+        showToast(err.response?.data?.message || t('Không thể tải chi tiết sản phẩm'), 'error');
       });
 
     setReviewsLoading(true);
@@ -244,7 +245,7 @@ export default function ProductDetailPage() {
 
   const handleBuyNow = () => {
     if (!product) return;
-    if (!requireLogin('Vui lòng đăng nhập để tiến hành đặt hàng')) return;
+    if (!requireLogin(t('Vui lòng đăng nhập để tiến hành đặt hàng'))) return;
     navigate('/checkout', {
       state: {
         buyNowItem: {
@@ -252,7 +253,7 @@ export default function ProductDetailPage() {
           productId: product.id,
           variantId: currentVariant?.id,
           name: product.name,
-          variant: `${currentVariant?.size || 'Tiêu chuẩn'} - ${currentVariant?.color || 'Mặc định'}`,
+          variant: `${currentVariant?.size || t('Tiêu chuẩn')} - ${currentVariant?.color || t('Mặc định')}`,
           price: currentPrice,
           originalPrice,
           quantity,
@@ -284,13 +285,13 @@ export default function ProductDetailPage() {
   if (!product) {
     return (
       <div className="max-w-[1360px] w-full mx-auto px-4 md:px-6 py-16 text-center space-y-4">
-        <h2 className="text-xl font-bold text-ink">Không tìm thấy sản phẩm</h2>
-        <p className="text-ink-muted text-sm">Sản phẩm này có thể đã ngừng kinh doanh hoặc đường dẫn không đúng.</p>
+        <h2 className="text-xl font-bold text-ink">{t('Không tìm thấy sản phẩm')}</h2>
+        <p className="text-ink-muted text-sm">{t('Sản phẩm này có thể đã ngừng kinh doanh hoặc đường dẫn không đúng.')}</p>
         <Link
           to="/products"
           className="inline-block px-5 py-2.5 rounded-md bg-accent text-white font-bold text-sm shadow-xs hover:bg-accent-hover transition"
         >
-          Khám phá sản phẩm khác
+          {t('Khám phá sản phẩm khác')}
         </Link>
       </div>
     );
@@ -300,12 +301,12 @@ export default function ProductDetailPage() {
     <div className="max-w-[1360px] w-full mx-auto px-4 md:px-6 py-6 space-y-10">
       {/* Breadcrumbs */}
       <div className="flex items-center gap-2 text-[12.5px] text-ink-muted">
-        <Link to="/" className="hover:text-accent">Trang chủ</Link>
+        <Link to="/" className="hover:text-accent">{t('Trang chủ')}</Link>
         <span>/</span>
-        <Link to="/products" className="hover:text-accent">Sản phẩm</Link>
+        <Link to="/products" className="hover:text-accent">{t('Sản phẩm')}</Link>
         <span>/</span>
         <Link to={`/products?category=${product.categoryId || ''}`} className="hover:text-accent">
-          {product.category?.name || 'Thể thao'}
+          {product.category?.name || t('Thể thao')}
         </Link>
         <span>/</span>
         <span className="font-bold text-accent">{product.name}</span>
@@ -331,11 +332,11 @@ export default function ProductDetailPage() {
           {/* Brand, Badges */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-1 rounded-md bg-accent-soft dark:bg-accent/20 text-accent text-[11px] font-bold uppercase tracking-wider">
-              {product.brand?.name || 'Chính hãng'}
+              {product.brand?.name || t('Chính hãng')}
             </span>
             <span className="px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/30 text-success text-[11px] font-bold uppercase tracking-wider flex items-center gap-1">
               <Check className="w-3 h-3 stroke-[3]" />
-              <span>Bảo hành chính hãng 12 tháng</span>
+              <span>{t('Bảo hành chính hãng 12 tháng')}</span>
             </span>
           </div>
 
@@ -361,9 +362,9 @@ export default function ProductDetailPage() {
                 {(product.avgRating ?? 0).toFixed(1)}
               </span>
               <span>·</span>
-              <span>{reviews.length || product.reviewCount || 0} đánh giá</span>
+              <span>{reviews.length || product.reviewCount || 0} {t('đánh giá')}</span>
               <span>·</span>
-              <span className="text-success font-semibold">Đã bán 120+</span>
+              <span className="text-success font-semibold">{t('Đã bán 120+')}</span>
             </div>
           </div>
 
@@ -429,7 +430,7 @@ export default function ProductDetailPage() {
               className="flex-1 min-w-[160px] h-11 rounded-md border border-accent bg-surface hover:bg-accent-soft text-accent text-[13.5px] font-bold flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ShoppingCart className="w-4 h-4" />
-              <span>Thêm Vào Giỏ</span>
+              <span>{t('Thêm Vào Giỏ')}</span>
             </button>
 
             {/* Buy Now Button */}
@@ -440,21 +441,21 @@ export default function ProductDetailPage() {
               className="flex-1 min-w-[160px] h-11 rounded-md bg-accent hover:bg-accent-hover text-white text-[13.5px] font-bold shadow-xs flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Sparkles className="w-4 h-4" />
-              <span>Mua Ngay</span>
+              <span>{t('Mua Ngay')}</span>
             </button>
 
             {/* Wishlist Button */}
             <button
               type="button"
               onClick={() => {
-                if (requireLogin('Vui lòng đăng nhập để lưu sản phẩm yêu thích')) toggleWishlist(product.id);
+                if (requireLogin(t('Vui lòng đăng nhập để lưu sản phẩm yêu thích'))) toggleWishlist(product.id);
               }}
               className={`group/heart w-11 h-11 rounded-md border flex items-center justify-center transition-all duration-200 shrink-0 hover:scale-105 active:scale-95 cursor-pointer ${
                 isWishlisted
                   ? 'border-danger/30 bg-danger-soft text-danger'
                   : 'border-line bg-surface text-ink-muted hover:border-danger hover:text-danger'
               }`}
-              title={isWishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
+              title={isWishlisted ? t('Xóa khỏi yêu thích') : t('Thêm vào yêu thích')}
             >
               <Heart
                 className={`w-4 h-4 transition-all duration-200 group-hover/heart:scale-125 ${isWishlisted ? 'fill-danger text-danger scale-105' : ''}`}
@@ -466,15 +467,15 @@ export default function ProductDetailPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-line text-[12px] text-ink-muted">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-accent shrink-0" />
-              <span>Giao nhanh toàn quốc 2-3 ngày</span>
+              <span>{t('Giao nhanh toàn quốc 2-3 ngày')}</span>
             </div>
             <div className="flex items-center gap-2">
               <RefreshCw className="w-4 h-4 text-accent shrink-0" />
-              <span>Đổi trả miễn phí trong 7 ngày</span>
+              <span>{t('Đổi trả miễn phí trong 7 ngày')}</span>
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-accent shrink-0" />
-              <span>Cam kết 100% chính hãng</span>
+              <span>{t('Cam kết 100% chính hãng')}</span>
             </div>
           </div>
         </div>
@@ -483,17 +484,17 @@ export default function ProductDetailPage() {
       {/* Description & Technical Specifications */}
       <div className="bg-surface rounded-lg border border-line p-6 space-y-4 shadow-2xs">
         <h2 className="text-[17px] font-extrabold text-ink pb-3 border-b border-line">
-          Thông Tin Chi Tiết Sản Phẩm
+          {t('Thông Tin Chi Tiết Sản Phẩm')}
         </h2>
         <div className="prose dark:prose-invert max-w-none text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-300">
-          <p>{product.description || 'Chưa có mô tả chi tiết cho sản phẩm này.'}</p>
+          <p>{product.description || t('Chưa có mô tả chi tiết cho sản phẩm này.')}</p>
         </div>
 
         {/* ProductAttributes Table */}
         {product.attributes && Object.keys(product.attributes).length > 0 && (
           <div className="pt-4 border-t border-line">
             <h3 className="text-[14px] font-bold text-ink mb-3">
-              Thông số kỹ thuật
+              {t('Thông số kỹ thuật')}
             </h3>
             <div className="max-w-xl border border-line rounded-md overflow-hidden text-[12.5px]">
               {Object.entries(product.attributes).map(([k, val], idx) => (
@@ -516,7 +517,7 @@ export default function ProductDetailPage() {
       <section className="bg-surface rounded-lg border border-line p-6 shadow-2xs">
         <div className="flex items-center gap-2 mb-4">
           <MessageSquare className="w-5 h-5 text-accent" />
-          <h2 className="text-[18px] font-bold text-ink">Đánh Giá Từ Khách Hàng</h2>
+          <h2 className="text-[18px] font-bold text-ink">{t('Đánh Giá Từ Khách Hàng')}</h2>
         </div>
         <ReviewList
           reviews={reviews}
@@ -524,7 +525,7 @@ export default function ProductDetailPage() {
           reviewFilterRating={reviewFilterRating}
           setReviewFilterRating={setReviewFilterRating}
           onOpenWriteReview={() => {
-            if (!requireLogin('Vui lòng đăng nhập để viết đánh giá')) return;
+            if (!requireLogin(t('Vui lòng đăng nhập để viết đánh giá'))) return;
             openModal('review_modal', {
               productId: product.id,
               productName: product.name,
@@ -537,7 +538,7 @@ export default function ProductDetailPage() {
       {relatedProducts.length > 0 && (
         <section className="space-y-4">
           <h2 className="text-[18px] font-extrabold text-ink">
-            Sản Phẩm Cùng Danh Mục
+            {t('Sản Phẩm Cùng Danh Mục')}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {relatedProducts.map((p) => (

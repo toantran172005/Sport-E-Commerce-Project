@@ -8,6 +8,7 @@ import com.sportecommerce.security.JwtTokenProvider;
 import com.sportecommerce.service.SessionService;
 import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -27,6 +28,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -48,10 +50,15 @@ public class SecurityConfig {
     private final JwtAccessDeniedHandler accessDeniedHandler;
     private final SessionService sessionService;
 
+    @Value("${app.cors.allowed-origins:http://localhost:*,http://127.0.0.1:*,https://*.vercel.app,https://vercel.app}")
+    private String allowedOrigins;
+
     /** Endpoint public hoàn toàn (đăng nhập/đăng ký/OTP/refresh...). logout-all được chặn riêng ở trên. */
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/auth/**",
-            "/error"
+            "/error",
+            "/api/chat",
+            "/api/chat/**"
     };
 
     /** Catalog: ai cũng được XEM (GET); chỉ ADMIN/STAFF được ghi (POST/PUT/PATCH/DELETE). */
@@ -104,15 +111,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // SSE (SseEmitter) hoàn tất bằng ASYNC dispatch không mang JWT; request gốc đã được xác thực ở lượt đầu.
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
 
-                        // Actuator: chỉ health công khai (healthcheck của Docker/load balancer); metrics/prometheus cần ADMIN.
-                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**", "/api/health").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
 
-                        // Chỉ ADMIN (AdminUserController còn có @PreAuthorize), STAFF được vào các API quản trị khác.
                         .requestMatchers("/api/admin/users/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/settings/**", "/api/admin/audit-logs/**", "/api/admin/system/**").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "STAFF")
 
                         .requestMatchers("/api/auth/logout-all").authenticated()
@@ -120,13 +125,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/users/**", "/api/notifications/**").authenticated()
                         .requestMatchers("/api/orders/**", "/api/payments/create").authenticated()
 
-                        // Webhook VNPay gọi từ server của VNPay -> không có JWT, được xác thực bằng chữ ký bên trong service.
                         .requestMatchers("/api/payments/webhook", "/api/payments/vnpay-ipn").permitAll()
                         .requestMatchers("/api/payments/**").authenticated()
 
+                        .requestMatchers(HttpMethod.GET, "/api/settings/store").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/coupons/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/coupons/apply").permitAll()
-                        .requestMatchers("/api/coupons/**").hasAnyRole("ADMIN", "STAFF")
+                        .requestMatchers("/api/coupons/**").hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.GET, "/api/reviews/**", "/api/products/*/reviews").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/reviews/*/status").hasAnyRole("ADMIN", "STAFF")
@@ -146,15 +151,25 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /** Origin bổ sung, phân tách bằng dấu phẩy (VD tunnel test tạm: https://*.trycloudflare.com). Mặc định rỗng. */
+    @org.springframework.beans.factory.annotation.Value("${app.cors.extra-origins:}")
+    private String extraCorsOrigins;
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of(
+        List<String> origins = new java.util.ArrayList<>(List.of(
                 "http://localhost:*",
                 "http://127.0.0.1:*",
                 "https://*.vercel.app",
                 "https://vercel.app"
         ));
+        for (String o : extraCorsOrigins.split(",")) {
+            if (!o.isBlank()) {
+                origins.add(o.trim());
+            }
+        }
+        configuration.setAllowedOriginPatterns(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);

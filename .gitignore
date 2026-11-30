@@ -13,8 +13,10 @@ _to_delete/
 *.p12
 *.secret
 
-config/
-**/config/
+# AI tooling directory
+frontend/config/
+!backend/**/config/
+!backend/**/config/**
 .agent/
 **/.agent/
 .agents/

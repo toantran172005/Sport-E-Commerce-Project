@@ -12,24 +12,25 @@ import { EmptyState, Pagination } from '../../components/common';
 import { ProductCardSkeleton } from '../../components/common/Skeleton.jsx';
 import { productService } from '../../services/productService.js';
 import { useCatalog } from '@/context';
+import { t } from '../../i18n/index.js';
 
 const PAGE_SIZE = 12;
 
 const PRICE_PRESETS = [
-  { label: 'Tất cả mức giá', min: '', max: '' },
-  { label: 'Dưới 500.000₫', min: '0', max: '500000' },
+  { label: t('Tất cả mức giá'), min: '', max: '' },
+  { label: t('Dưới 500.000₫'), min: '0', max: '500000' },
   { label: '500.000₫ - 1.500.000₫', min: '500000', max: '1500000' },
   { label: '1.500.000₫ - 3.000.000₫', min: '1500000', max: '3000000' },
-  { label: 'Trên 3.000.000₫', min: '3000000', max: '' },
+  { label: t('Trên 3.000.000₫'), min: '3000000', max: '' },
 ];
 
 const SORT_OPTIONS = [
-  { value: 'popular', label: 'Phổ biến nhất' },
-  { value: 'newest', label: 'Mới nhất' },
-  { value: 'best_seller', label: 'Bán chạy nhất' },
-  { value: 'price_asc', label: 'Giá: Thấp đến Cao' },
-  { value: 'price_desc', label: 'Giá: Cao đến Thấp' },
-  { value: 'rating', label: 'Đánh giá cao nhất' },
+  { value: 'popular', label: t('Phổ biến nhất') },
+  { value: 'newest', label: t('Mới nhất') },
+  { value: 'best_seller', label: t('Bán chạy nhất') },
+  { value: 'price_asc', label: t('Giá: Thấp đến Cao') },
+  { value: 'price_desc', label: t('Giá: Cao đến Thấp') },
+  { value: 'rating', label: t('Đánh giá cao nhất') },
 ];
 
 export default function CatalogPage() {
@@ -152,7 +153,7 @@ export default function CatalogPage() {
       <div className="flex items-center justify-between pb-3 border-b border-line">
         <h2 className="text-[15px] font-bold text-ink flex items-center gap-2">
           <Filter className="w-4 h-4 text-accent" />
-          <span>Bộ Lọc Tìm Kiếm</span>
+          <span>{t('Bộ Lọc Tìm Kiếm')}</span>
         </h2>
         <button
           type="button"
@@ -160,14 +161,14 @@ export default function CatalogPage() {
           className="text-[12px] font-semibold text-accent hover:underline flex items-center gap-1 cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span>Thiết lập lại</span>
+          <span>{t('Thiết lập lại')}</span>
         </button>
       </div>
 
       {/* Danh Mục */}
       <div>
         <h3 className="text-[11.5px] font-bold uppercase text-ink-muted tracking-wider mb-2.5">
-          Danh Mục Sản Phẩm
+          {t('Danh Mục Sản Phẩm')}
         </h3>
         <ul className="space-y-1">
           <li>
@@ -180,7 +181,7 @@ export default function CatalogPage() {
                   : 'text-ink dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-surface-2'
               }`}
             >
-              <span>Tất cả danh mục</span>
+              <span>{t('Tất cả danh mục')}</span>
             </button>
           </li>
           {categoriesList.map((cat) => {
@@ -208,7 +209,7 @@ export default function CatalogPage() {
       {/* Thương Hiệu */}
       <div className="pt-4 border-t border-line">
         <h3 className="text-[11.5px] font-bold uppercase text-ink-muted tracking-wider mb-2.5">
-          Thương Hiệu
+          {t('Thương Hiệu')}
         </h3>
         <ul className="space-y-1 max-h-48 overflow-y-auto pr-1">
           <li>
@@ -221,7 +222,7 @@ export default function CatalogPage() {
                   : 'text-ink dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-surface-2'
               }`}
             >
-              <span>Tất cả thương hiệu</span>
+              <span>{t('Tất cả thương hiệu')}</span>
             </button>
           </li>
           {brandsList.map((brand) => {
@@ -249,7 +250,7 @@ export default function CatalogPage() {
       {/* Mức Giá */}
       <div className="pt-4 border-t border-line">
         <h3 className="text-[11.5px] font-bold uppercase text-ink-muted tracking-wider mb-2.5">
-          Mức Giá
+          {t('Mức Giá')}
         </h3>
         <div className="space-y-1">
           {PRICE_PRESETS.map((preset, idx) => {
@@ -276,7 +277,7 @@ export default function CatalogPage() {
       {/* Đánh Giá Tối Thiểu */}
       <div className="pt-4 border-t border-line">
         <h3 className="text-[11.5px] font-bold uppercase text-ink-muted tracking-wider mb-2.5">
-          Đánh Giá Khách Hàng
+          {t('Đánh Giá Khách Hàng')}
         </h3>
         <div className="space-y-1">
           {[5, 4, 3].map((stars) => {
@@ -302,7 +303,7 @@ export default function CatalogPage() {
                     />
                   ))}
                 </div>
-                <span>{stars === 5 ? '5 sao' : `Từ ${stars} sao`}</span>
+                <span>{stars === 5 ? '5 sao' : t('Từ {0} sao', [stars])}</span>
               </button>
             );
           })}
@@ -316,17 +317,17 @@ export default function CatalogPage() {
       {/* Breadcrumb Navigation */}
       <div className="text-[12.5px] text-ink-muted mb-4 flex items-center gap-1.5">
         <Link to="/" className="hover:text-accent">
-          Trang chủ
+          {t('Trang chủ')}
         </Link>
         <span>/</span>
         <span className="font-bold text-accent">
-          {selectedCategoryObj ? selectedCategoryObj.name : 'Tất cả sản phẩm'}
+          {selectedCategoryObj ? selectedCategoryObj.name : t('Tất cả sản phẩm')}
         </span>
         {query && (
           <>
             <span>/</span>
             <span className="text-ink dark:text-slate-200">
-              Tìm kiếm: "{query}"
+              {t('Tìm kiếm: "')}{query}"
             </span>
           </>
         )}
@@ -349,18 +350,18 @@ export default function CatalogPage() {
                 className="lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line text-[13px] font-semibold text-ink bg-page hover:bg-surface-2 cursor-pointer"
               >
                 <Filter className="w-4 h-4 text-accent" />
-                <span>Bộ lọc</span>
+                <span>{t('Bộ lọc')}</span>
               </button>
               <p className="text-[13px] text-ink-muted">
-                Tìm thấy{' '}
+                {t('Tìm thấy')}{' '}
                 <strong className="text-ink font-bold">{totalElements}</strong>{' '}
-                sản phẩm
+                {t('sản phẩm')}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="text-[12.5px] text-ink-muted hidden sm:inline">
-                Sắp xếp theo:
+                {t('Sắp xếp theo:')}
               </span>
               <select
                 value={sortParam}
@@ -403,9 +404,9 @@ export default function CatalogPage() {
           ) : (
             <div className="bg-surface rounded-lg border border-line p-8">
               <EmptyState
-                title="Không tìm thấy sản phẩm phù hợp"
-                description="Hãy thử bỏ chọn bớt bộ lọc hoặc tìm kiếm với từ khóa khác."
-                actionText="Xóa bộ lọc"
+                title={t('Không tìm thấy sản phẩm phù hợp')}
+                description={t('Hãy thử bỏ chọn bớt bộ lọc hoặc tìm kiếm với từ khóa khác.')}
+                actionText={t('Xóa bộ lọc')}
                 onAction={resetAllFilters}
               />
             </div>
@@ -423,7 +424,7 @@ export default function CatalogPage() {
           <div className="relative ml-auto w-full max-w-xs bg-surface h-full shadow-2xl p-5 overflow-y-auto flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-line">
-                <h3 className="text-base font-bold text-ink">Bộ Lọc</h3>
+                <h3 className="text-base font-bold text-ink">{t('Bộ Lọc')}</h3>
                 <button
                   type="button"
                   onClick={() => setIsMobileFilterOpen(false)}
@@ -441,7 +442,7 @@ export default function CatalogPage() {
                 onClick={() => setIsMobileFilterOpen(false)}
                 className="w-full py-2.5 rounded-md bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs transition cursor-pointer"
               >
-                Xem kết quả ({totalElements})
+                {t('Xem kết quả (')}{totalElements})
               </button>
             </div>
           </div>

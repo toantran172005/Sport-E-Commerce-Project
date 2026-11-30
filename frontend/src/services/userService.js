@@ -135,6 +135,26 @@ export const userService = {
     return axiosClient.delete('/users/me/avatar');
   },
 
+  /** POST /api/users/me/change-email/request → gửi mã xác thực (OTP) tới email MỚI */
+  async requestChangeEmail(newEmail) {
+    return axiosClient.post('/users/me/change-email/request', { newEmail });
+  },
+
+  /** POST /api/users/me/change-email/confirm → trả về hồ sơ đã cập nhật */
+  async confirmChangeEmail({ newEmail, otp }) {
+    return axiosClient.post('/users/me/change-email/confirm', { newEmail, otp });
+  },
+
+  /** POST /api/users/me/change-phone/request → gửi mã xác thực (OTP) tới email HIỆN TẠI */
+  async requestChangePhone(newPhoneNumber) {
+    return axiosClient.post('/users/me/change-phone/request', { newPhoneNumber });
+  },
+
+  /** POST /api/users/me/change-phone/confirm → trả về hồ sơ đã cập nhật */
+  async confirmChangePhone({ newPhoneNumber, otp }) {
+    return axiosClient.post('/users/me/change-phone/confirm', { newPhoneNumber, otp });
+  },
+
   /** POST /api/users/me/change-password (backend xác minh mật khẩu cũ, không dùng OTP) */
   async changePassword({ oldPassword, newPassword }) {
     return axiosClient.post('/users/me/change-password', { oldPassword, newPassword });

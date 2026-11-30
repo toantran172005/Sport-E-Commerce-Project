@@ -5,6 +5,7 @@ import BrandLogo from '../../components/common/BrandLogo.jsx';
 import { useAuth, useUI } from '@/context';
 import { authService } from '../../services/authService.js';
 import AuthBanner from '../../components/auth/AuthBanner.jsx';
+import { t } from '../../i18n/index.js';
 
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 const EMPTY_OTP = ['', '', '', '', '', ''];
@@ -77,17 +78,17 @@ export default function VerifyOtpPage() {
     e.preventDefault();
     const fullOtp = otp.join('');
     if (fullOtp.length < 6) {
-      setError('Vui lòng nhập đủ 6 chữ số OTP');
+      setError(t('Vui lòng nhập đủ 6 chữ số của mã xác thực'));
       return;
     }
 
     if (isReset) {
       if (newPassword.length < 8 || !PASSWORD_REGEX.test(newPassword)) {
-        setError('Mật khẩu mới phải từ 8 ký tự và gồm cả chữ và số');
+        setError(t('Mật khẩu mới phải từ 8 ký tự và gồm cả chữ và số'));
         return;
       }
       if (newPassword !== confirmPassword) {
-        setError('Mật khẩu xác nhận không khớp');
+        setError(t('Mật khẩu xác nhận không khớp'));
         return;
       }
     }
@@ -97,16 +98,16 @@ export default function VerifyOtpPage() {
     try {
       if (isReset) {
         await authService.resetPassword({ email, otp: fullOtp, newPassword });
-        showToast('Đổi mật khẩu thành công! Vui lòng đăng nhập lại.', 'success');
+        showToast(t('Đổi mật khẩu thành công! Vui lòng đăng nhập lại.'), 'success');
         navigate('/login');
       } else {
         const res = await authService.verifyOtp({ email, otp: fullOtp, purpose });
         if (res.user) setUser(res.user);
-        showToast('Xác thực thành công! Tài khoản đã được kích hoạt.', 'success');
+        showToast(t('Xác thực thành công! Tài khoản đã được kích hoạt.'), 'success');
         navigate('/');
       }
     } catch (err) {
-      setError(err.message || 'Mã OTP không chính xác');
+      setError(err.message || t('Mã xác thực không đúng, vui lòng kiểm tra lại'));
     } finally {
       setLoading(false);
     }
@@ -121,19 +122,19 @@ export default function VerifyOtpPage() {
       setCountdown(60);
       setOtp(EMPTY_OTP);
       inputRefs.current[0]?.focus();
-      showToast('Đã gửi lại mã OTP mới về email của bạn', 'success');
+      showToast(t('Đã gửi lại mã xác thực mới về email của bạn'), 'success');
     } catch (err) {
-      setError(err.message || 'Không thể gửi lại mã OTP');
+      setError(err.message || t('Không thể gửi lại mã xác thực, vui lòng thử lại sau'));
     } finally {
       setResending(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-page flex flex-col text-ink transition-colors">
+    <div className="min-h-dvh bg-page flex flex-col text-ink transition-colors">
       <header className="bg-surface border-b border-line h-16">
         <div className="max-w-340 mx-auto px-4 md:px-8 h-full flex items-center justify-between">
-          <Link to="/" className="flex items-center" aria-label="Delta Sport - Trang chủ">
+          <Link to="/" className="flex items-center" aria-label={t('Delta Sport - Trang chủ')}>
             <BrandLogo className="h-9 w-auto" />
           </Link>
 
@@ -141,7 +142,7 @@ export default function VerifyOtpPage() {
             to="/login"
             className="text-[12.5px] font-bold text-accent hover:underline"
           >
-            Quay lại đăng nhập
+            {t('Quay lại đăng nhập')}
           </Link>
         </div>
       </header>
@@ -157,14 +158,14 @@ export default function VerifyOtpPage() {
 
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-ink">
-              {isReset ? 'Đặt Lại Mật Khẩu' : 'Xác Thực Mã OTP'}
+              {isReset ? t('Đặt Lại Mật Khẩu') : t('Nhập Mã Xác Thực (OTP)')}
             </h1>
             <p className="text-[13px] text-ink-muted mt-1.5 leading-relaxed">
-              Mã xác thực 6 chữ số đã được gửi tới email <br />
+              {t('Mã xác thực 6 chữ số đã được gửi tới email')} <br />
               <strong className="text-ink dark:text-slate-200">{email}</strong>
             </p>
             <p className="text-[11.5px] text-ink-subtle mt-1">
-              Không thấy email? Hãy kiểm tra cả hộp thư Spam.
+              {t('Không thấy email? Hãy kiểm tra cả hộp thư Spam.')}
             </p>
           </div>
 
@@ -196,25 +197,25 @@ export default function VerifyOtpPage() {
               <div className="space-y-3 text-left">
                 <div>
                   <label className="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Mật khẩu mới
+                    {t('Mật khẩu mới')}
                   </label>
                   <input
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Từ 8 ký tự, gồm chữ và số"
+                    placeholder={t('Từ 8 ký tự, gồm chữ và số')}
                     className="w-full h-10 px-3 rounded-md bg-page dark:bg-surface-2 border border-line text-[13px] focus:outline-none focus:border-accent"
                   />
                 </div>
                 <div>
                   <label className="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Xác nhận mật khẩu mới
+                    {t('Xác nhận mật khẩu mới')}
                   </label>
                   <input
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Nhập lại mật khẩu mới"
+                    placeholder={t('Nhập lại mật khẩu mới')}
                     className="w-full h-10 px-3 rounded-md bg-page dark:bg-surface-2 border border-line text-[13px] focus:outline-none focus:border-accent"
                   />
                 </div>
@@ -228,10 +229,10 @@ export default function VerifyOtpPage() {
             >
               <span>
                 {loading
-                  ? 'Đang xử lý...'
+                  ? t('Đang xử lý...')
                   : isReset
-                    ? 'Đổi Mật Khẩu'
-                    : 'Xác Nhận & Tiếp Tục'}
+                    ? t('Đổi Mật Khẩu')
+                    : t('Xác Nhận & Tiếp Tục')}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -240,7 +241,7 @@ export default function VerifyOtpPage() {
           {/* Resend Timer */}
           <div className="pt-2 text-[12.5px] text-ink-muted">
             {countdown > 0 ? (
-              <span>Gửi lại mã sau <strong>{countdown}s</strong></span>
+              <span>{t('Gửi lại mã sau')} <strong>{countdown}s</strong></span>
             ) : (
               <button
                 type="button"
@@ -249,7 +250,7 @@ export default function VerifyOtpPage() {
                 className="text-accent font-bold hover:underline flex items-center gap-1 mx-auto disabled:opacity-50"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>{resending ? 'Đang gửi...' : 'Gửi lại mã OTP'}</span>
+                <span>{resending ? t('Đang gửi...') : t('Gửi lại mã xác thực')}</span>
               </button>
             )}
           </div>

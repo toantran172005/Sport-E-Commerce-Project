@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import { normalizeText } from '../../utils/address.js';
+import { t } from '../../i18n/index.js';
 
 const MAX_VISIBLE = 100;
 
@@ -13,7 +14,7 @@ export default function LocationSelect({
   value,
   options,
   onChange,
-  placeholder = 'Chọn...',
+  placeholder = t('Chọn...'),
   disabled = false,
   loading = false,
   required = false,
@@ -98,7 +99,7 @@ export default function LocationSelect({
           aria-label={label}
           disabled={disabled}
           value={shownText}
-          placeholder={disabled ? 'Chọn mục phía trước trước' : placeholder}
+          placeholder={disabled ? t('Chọn mục phía trước trước') : placeholder}
           onFocus={() => {
             setOpen(true);
             setActive(0);
@@ -122,9 +123,9 @@ export default function LocationSelect({
           ref={listRef}
           className="absolute z-20 mt-1 w-full max-h-56 overflow-y-auto rounded-md border border-line bg-surface shadow-lg text-[12px]"
         >
-          {loading && <li className="px-3 py-2 text-ink-muted">Đang tải danh sách...</li>}
+          {loading && <li className="px-3 py-2 text-ink-muted">{t('Đang tải danh sách...')}</li>}
           {!loading && filtered.length === 0 && (
-            <li className="px-3 py-2 text-ink-muted">Không tìm thấy kết quả phù hợp</li>
+            <li className="px-3 py-2 text-ink-muted">{t('Không tìm thấy kết quả phù hợp')}</li>
           )}
           {!loading &&
             filtered.map((o, i) => (

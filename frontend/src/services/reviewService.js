@@ -7,7 +7,7 @@ export const reviewService = {
   },
 
   async getAllReviews(params = {}) {
-    const res = await axiosClient.get('/reviews', { params });
+    const res = await axiosClient.get('/admin/reviews', { params });
     return res.data || res;
   },
 

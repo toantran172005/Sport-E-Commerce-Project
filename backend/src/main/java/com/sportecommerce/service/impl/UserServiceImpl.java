@@ -123,7 +123,6 @@ public class UserServiceImpl implements UserService {
         user.setMustChangePassword(false);
         userRepository.save(user);
 
-        // Đổi mật khẩu: đăng xuất mọi thiết bị khác (giữ phiên hiện tại) để kẻ đang giữ mật khẩu cũ bị đá ra
         sessionService.revokeAll(user, sessionService.currentSessionId());
         userDetailsService.evictUser(userId);
     }
@@ -156,7 +155,9 @@ public class UserServiceImpl implements UserService {
         user.setEmail(request.getNewEmail());
         user.setEmailVerifiedAt(OffsetDateTime.now());
 
-        return mapperUtil.mapToUserResponse(userRepository.save(user));
+        User saved = userRepository.save(user);
+        userDetailsService.evictUser(userId);
+        return mapperUtil.mapToUserResponse(saved);
     }
 
     @Override
@@ -187,7 +188,9 @@ public class UserServiceImpl implements UserService {
         user.setPhoneNumber(request.getNewPhoneNumber());
         user.setPhoneVerifiedAt(OffsetDateTime.now());
 
-        return mapperUtil.mapToUserResponse(userRepository.save(user));
+        User saved = userRepository.save(user);
+        userDetailsService.evictUser(userId);
+        return mapperUtil.mapToUserResponse(saved);
     }
 
     private User getUserOrThrow(Long userId) {

@@ -29,7 +29,7 @@ public class AuthController {
     @PostMapping("/register")
     public ApiResponse<Void> register(@Valid @RequestBody RegisterRequest request) {
         authService.register(request);
-        return ApiResponse.success("Đăng ký thành công, vui lòng kiểm tra email để nhận mã OTP xác thực", null);
+        return ApiResponse.success("Đăng ký thành công, vui lòng kiểm tra email để nhận mã xác thực (OTP)", null);
     }
 
     @PostMapping("/verify-otp")
@@ -41,7 +41,7 @@ public class AuthController {
     @PostMapping("/resend-otp")
     public ApiResponse<Void> resendOtp(@Valid @RequestBody ResendOtpRequest request) {
         authService.resendOtp(request);
-        return ApiResponse.success("Đã gửi lại mã OTP, vui lòng kiểm tra email", null);
+        return ApiResponse.success("Đã gửi lại mã xác thực (OTP), vui lòng kiểm tra email", null);
     }
 
     @PostMapping("/login")
@@ -53,7 +53,7 @@ public class AuthController {
     @PostMapping("/refresh-token")
     public ApiResponse<AuthResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
         AuthResponse response = authService.refreshToken(request.getRefreshToken());
-        return ApiResponse.success("Làm mới token thành công", response);
+        return ApiResponse.success("Đã gia hạn phiên đăng nhập", response);
     }
 
     @PostMapping("/logout")
@@ -71,7 +71,7 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public ApiResponse<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.forgotPassword(request);
-        return ApiResponse.success("Nếu email tồn tại trong hệ thống, mã OTP đã được gửi", null);
+        return ApiResponse.success("Nếu email tồn tại trong hệ thống, mã xác thực (OTP) đã được gửi tới email đó", null);
     }
 
     @PostMapping("/reset-password")

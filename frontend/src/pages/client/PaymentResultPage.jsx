@@ -5,6 +5,7 @@ import { useOrder, useCatalog, useUI } from '@/context';
 import { orderService } from '../../services/orderService.js';
 import { paymentService } from '../../services/paymentService.js';
 import { formatCurrency, formatDateTime } from '../../utils/formatters.js';
+import { t } from '../../i18n/index.js';
 
 export default function PaymentResultPage() {
   const [searchParams] = useSearchParams();
@@ -77,7 +78,7 @@ export default function PaymentResultPage() {
         }
       })
       .catch((err) => {
-        setVerifyError(err.message || 'Không thể xác thực chữ ký giao dịch VNPay');
+        setVerifyError(err.message || t('Không thể xác thực chữ ký giao dịch VNPay'));
       })
       .finally(() => {
         setVerifying(false);
@@ -176,11 +177,11 @@ export default function PaymentResultPage() {
         return;
       }
       if (typeof showToast === 'function') {
-        showToast('Không thể tạo liên kết thanh toán VNPay mới', 'error');
+        showToast(t('Không thể tạo liên kết thanh toán VNPay mới'), 'error');
       }
     } catch (err) {
       if (typeof showToast === 'function') {
-        showToast(err.message || 'Không thể khởi tạo lại giao dịch thanh toán', 'error');
+        showToast(err.message || t('Không thể khởi tạo lại giao dịch thanh toán'), 'error');
       }
     } finally {
       setRetrying(false);
@@ -190,13 +191,13 @@ export default function PaymentResultPage() {
   if (verifying) {
     return (
       <div className="max-w-[1360px] w-full mx-auto px-4 md:px-6 py-16 flex items-center justify-center text-ink">
-        <div className="bg-surface rounded-lg border border-line w-full max-w-[480px] p-8 text-center space-y-3 shadow-xs">
+        <div className="bg-surface rounded-lg border border-line w-full max-w-[480px] p-5 sm:p-8 text-center space-y-3 shadow-xs">
           <Loader2 className="w-10 h-10 text-accent animate-spin mx-auto" />
           <h2 className="text-lg font-extrabold text-ink">
-            Đang xác thực giao dịch VNPay...
+            {t('Đang xác thực giao dịch VNPay...')}
           </h2>
           <p className="text-[13px] text-ink-muted">
-            Hệ thống đang kiểm tra chữ ký bảo mật và cập nhật trạng thái đơn hàng.
+            {t('Hệ thống đang kiểm tra chữ ký bảo mật và cập nhật trạng thái đơn hàng.')}
           </p>
         </div>
       </div>
@@ -205,7 +206,7 @@ export default function PaymentResultPage() {
 
   return (
     <div className="max-w-[1360px] w-full mx-auto px-4 md:px-6 py-12 flex items-center justify-center text-ink">
-      <div className="bg-surface rounded-lg border border-line w-full max-w-[520px] p-8 text-center shadow-xs">
+      <div className="bg-surface rounded-lg border border-line w-full max-w-[520px] p-5 sm:p-8 text-center shadow-xs">
         {/* Status Icon */}
         {isFailed ? (
           <div className="w-16 h-16 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 mx-auto flex items-center justify-center mb-4">
@@ -219,24 +220,24 @@ export default function PaymentResultPage() {
 
         <h1 className="text-xl md:text-2xl font-extrabold text-ink">
           {isFailed
-            ? 'Thanh Toán Không Thành Công!'
+            ? t('Thanh Toán Không Thành Công!')
             : isOnline
-              ? 'Thanh Toán Thành Công!'
-              : 'Đặt Hàng Thành Công!'}
+              ? t('Thanh Toán Thành Công!')
+              : t('Đặt Hàng Thành Công!')}
         </h1>
         <p className="text-[13px] text-ink-muted mt-1.5 leading-relaxed">
           {isFailed
             ? verifyError ||
-              `Giao dịch qua cổng VNPay đã bị hủy hoặc không thành công (Mã phản hồi: ${vnpResponseCode || 'FAILED'}). Đơn hàng vẫn được giữ trong 24 giờ để bạn thanh toán lại; quá hạn đơn sẽ tự động bị hủy.`
+              t('Giao dịch qua cổng VNPay đã bị hủy hoặc không thành công. Đơn hàng vẫn được giữ trong 24 giờ để bạn thanh toán lại; quá hạn đơn sẽ tự động bị hủy.')
             : isOnline
-              ? 'Giao dịch qua cổng VNPay đã được xác nhận. Đơn hàng đang được chuẩn bị đóng gói.'
-              : 'Đơn hàng COD của bạn đã được ghi nhận. Bạn sẽ thanh toán khi nhận hàng.'}
+              ? t('Giao dịch qua cổng VNPay đã được xác nhận. Đơn hàng đang được chuẩn bị đóng gói.')
+              : t('Đơn hàng của bạn đã được ghi nhận. Bạn sẽ thanh toán khi nhận hàng.')}
         </p>
 
         {/* Order ID Box */}
         <div className="mt-5 py-3.5 px-4 rounded-md bg-page border border-line">
           <p className="text-[11px] font-bold uppercase text-ink-muted tracking-wider">
-            MÃ ĐƠN HÀNG CỦA BẠN
+            {t('MÃ ĐƠN HÀNG CỦA BẠN')}
           </p>
           <p className="text-2xl font-extrabold text-accent mt-1 font-mono">
             {displayOrderCode}
@@ -246,31 +247,31 @@ export default function PaymentResultPage() {
         {/* Transaction Info Table */}
         <div className="mt-4 p-4 rounded-md border border-line text-[12.5px] space-y-2.5 text-left bg-surface-2/40">
           <div className="flex items-center justify-between">
-            <span className="text-ink-muted">Tổng thanh toán:</span>
+            <span className="text-ink-muted">{t('Tổng thanh toán:')}</span>
             <span className="font-extrabold text-ink">
               {formatCurrency(displayTotal)}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-ink-muted">Hình thức thanh toán:</span>
+            <span className="text-ink-muted">{t('Hình thức thanh toán:')}</span>
             <span className="font-bold text-ink">
               {isOnline
                 ? isFailed
-                  ? 'VNPay (Giao dịch thất bại)'
-                  : 'VNPay QR (Đã thanh toán)'
-                : 'Thanh toán tiền mặt khi nhận hàng (COD)'}
+                  ? t('VNPay (Giao dịch thất bại)')
+                  : t('VNPay QR (Đã thanh toán)')
+                : t('Thanh toán tiền mặt khi nhận hàng')}
             </span>
           </div>
           {displayTransactionCode && (
             <div className="flex items-center justify-between">
-              <span className="text-ink-muted">Mã giao dịch:</span>
+              <span className="text-ink-muted">{t('Mã giao dịch:')}</span>
               <span className="font-mono font-bold text-accent">
                 {displayTransactionCode}
               </span>
             </div>
           )}
           <div className="flex items-center justify-between">
-            <span className="text-ink-muted">Thời gian:</span>
+            <span className="text-ink-muted">{t('Thời gian:')}</span>
             <span className="text-ink">{formatDateTime(displayCreatedAt)}</span>
           </div>
         </div>
@@ -288,7 +289,7 @@ export default function PaymentResultPage() {
             ) : (
               <RefreshCw className="w-4 h-4" />
             )}
-            <span>{retrying ? 'Đang chuyển tới VNPay...' : 'Thử Lại Thanh Toán VNPay'}</span>
+            <span>{retrying ? t('Đang chuyển tới VNPay...') : t('Thử Lại Thanh Toán VNPay')}</span>
           </button>
         )}
 
@@ -298,19 +299,19 @@ export default function PaymentResultPage() {
             className="py-2.5 rounded-md bg-accent hover:bg-accent/90 text-white text-[13px] font-bold flex items-center justify-center gap-2 shadow-xs transition"
           >
             <Package className="w-4 h-4" />
-            <span>Xem Đơn Hàng</span>
+            <span>{t('Xem Đơn Hàng')}</span>
           </Link>
           <Link
             to="/"
             className="py-2.5 rounded-md bg-surface border border-line hover:bg-surface-2 text-ink text-[13px] font-bold flex items-center justify-center gap-2 transition"
           >
             <Home className="w-4 h-4" />
-            <span>Về Trang Chủ</span>
+            <span>{t('Về Trang Chủ')}</span>
           </Link>
         </div>
 
         <p className="text-[11.5px] text-ink-muted mt-5">
-          Hotline hỗ trợ đơn hàng: <strong className="text-accent">1900 6868</strong> (8h00 - 21h00)
+          {t('Tổng đài hỗ trợ đơn hàng:')} <strong className="text-accent">1900 6868</strong> {t('(8h00 - 21h00)')}
         </p>
       </div>
     </div>

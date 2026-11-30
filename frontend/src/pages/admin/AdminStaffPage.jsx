@@ -5,14 +5,16 @@ import Pagination from '../../components/common/Pagination';
 import { useUI } from '../../context/UIContext.jsx';
 import { userService } from '../../services/userService';
 import { formatDate } from '../../utils/formatters';
+import ResponsiveTable from '../../components/common/ResponsiveTable.jsx';
+import { t } from '../../i18n/index.js';
 
 const PAGE_SIZE = 10;
 const EMPTY_FORM = { fullName: '', email: '', phoneNumber: '' };
 
 const STATUS_LABEL = {
-  ACTIVE: { text: 'Hoạt động', cls: 'bg-emerald-500/15 text-emerald-600' },
-  LOCKED: { text: 'Đã khóa', cls: 'bg-danger/15 text-danger' },
-  PENDING: { text: 'Chờ xác thực', cls: 'bg-amber-500/15 text-amber-600' },
+  ACTIVE: { text: t('Đang hoạt động'), cls: 'bg-emerald-500/15 text-emerald-600' },
+  LOCKED: { text: t('Đã khóa'), cls: 'bg-danger/15 text-danger' },
+  PENDING: { text: t('Chờ xác thực'), cls: 'bg-amber-500/15 text-amber-600' },
 };
 
 function CreateStaffModal({ onClose, onCreated }) {
@@ -35,19 +37,19 @@ function CreateStaffModal({ onClose, onCreated }) {
       setResult(res);
       onCreated();
     } catch (err) {
-      showToast(err.message || 'Không thể tạo tài khoản nhân viên', 'error');
+      showToast(err.message || t('Không thể tạo tài khoản nhân viên'), 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   const copyCredentials = async () => {
-    const text = `Email: ${result.user.email}\nMật khẩu tạm: ${result.temporaryPassword}`;
+    const text = t('Email: {0}\nMật khẩu tạm: {1}', [result.user.email, result.temporaryPassword]);
     try {
       await navigator.clipboard.writeText(text);
-      showToast('Đã sao chép thông tin đăng nhập', 'success');
+      showToast(t('Đã sao chép thông tin đăng nhập'), 'success');
     } catch {
-      showToast('Không thể sao chép, vui lòng chép thủ công', 'error');
+      showToast(t('Không thể sao chép, vui lòng chép thủ công'), 'error');
     }
   };
 
@@ -60,7 +62,7 @@ function CreateStaffModal({ onClose, onCreated }) {
         <div className="flex items-center justify-between px-5 py-4 border-b border-line">
           <h2 className="text-[15px] font-bold text-ink flex items-center gap-2">
             <UserCog className="w-4.5 h-4.5 text-accent" />
-            <span>{result ? 'Đã tạo tài khoản nhân viên' : 'Tạo tài khoản nhân viên'}</span>
+            <span>{result ? t('Đã tạo tài khoản nhân viên') : t('Tạo tài khoản nhân viên')}</span>
           </h2>
           <button type="button" onClick={onClose} className="text-ink-subtle hover:text-ink cursor-pointer">
             <X className="w-4 h-4" />
@@ -71,22 +73,21 @@ function CreateStaffModal({ onClose, onCreated }) {
           <div className="p-5 space-y-4">
             <div className="flex items-start gap-2 text-emerald-600 text-[13px] font-semibold">
               <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>Tài khoản STAFF cho {result.user.fullName} đã được tạo.</span>
+              <span>{t('Tài khoản STAFF cho')} {result.user.fullName} {t('đã được tạo.')}</span>
             </div>
             <div className="rounded-md bg-page border border-line p-3.5 space-y-1.5 text-[13px]">
               <div>
-                <span className="text-ink-muted">Email đăng nhập: </span>
+                <span className="text-ink-muted">{t('Email đăng nhập:')} </span>
                 <b className="text-ink">{result.user.email}</b>
               </div>
               <div className="flex items-center gap-1.5">
                 <KeyRound className="w-3.5 h-3.5 text-accent" />
-                <span className="text-ink-muted">Mật khẩu mặc định: </span>
+                <span className="text-ink-muted">{t('Mật khẩu mặc định:')} </span>
                 <b className="text-ink font-mono">{result.temporaryPassword}</b>
               </div>
             </div>
             <p className="text-[12px] text-ink-muted">
-              Hãy gửi thông tin này cho nhân viên. Ở lần đăng nhập đầu tiên, nhân viên bắt buộc phải đổi mật khẩu.
-              Mật khẩu mặc định sẽ không hiển thị lại sau khi đóng cửa sổ này.
+              {t('Hãy gửi thông tin này cho nhân viên. Ở lần đăng nhập đầu tiên, nhân viên bắt buộc phải đổi mật khẩu. Mật khẩu mặc định sẽ không hiển thị lại sau khi đóng cửa sổ này.')}
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -95,14 +96,14 @@ function CreateStaffModal({ onClose, onCreated }) {
                 className="px-4 py-2 rounded-md border border-line text-[13px] font-bold text-ink hover:bg-surface-2 flex items-center gap-1.5 cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5" />
-                <span>Sao chép</span>
+                <span>{t('Sao chép')}</span>
               </button>
               <button
                 type="button"
                 onClick={onClose}
                 className="px-4 py-2 rounded-md bg-accent hover:bg-accent-hover text-white text-[13px] font-bold cursor-pointer"
               >
-                Hoàn tất
+                {t('Hoàn tất')}
               </button>
             </div>
           </div>
@@ -110,9 +111,9 @@ function CreateStaffModal({ onClose, onCreated }) {
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
             <div>
               <label className="block text-[12.5px] font-bold text-ink mb-1.5">
-                Họ và tên <span className="text-danger">*</span>
+                {t('Họ và tên')} <span className="text-danger">*</span>
               </label>
-              <input required maxLength={150} value={form.fullName} onChange={setField('fullName')} className={inputCls} placeholder="Nguyễn Văn A" />
+              <input required maxLength={150} value={form.fullName} onChange={setField('fullName')} className={inputCls} placeholder={t('Nguyễn Văn A')} />
             </div>
             <div>
               <label className="block text-[12.5px] font-bold text-ink mb-1.5">
@@ -121,12 +122,11 @@ function CreateStaffModal({ onClose, onCreated }) {
               <input required type="email" value={form.email} onChange={setField('email')} className={inputCls} placeholder="nhanvien@deltasport.vn" />
             </div>
             <div>
-              <label className="block text-[12.5px] font-bold text-ink mb-1.5">Số điện thoại</label>
-              <input value={form.phoneNumber} onChange={setField('phoneNumber')} className={inputCls} placeholder="0901234567 (không bắt buộc)" />
+              <label className="block text-[12.5px] font-bold text-ink mb-1.5">{t('Số điện thoại')}</label>
+              <input value={form.phoneNumber} onChange={setField('phoneNumber')} className={inputCls} placeholder={t('0901234567 (không bắt buộc)')} />
             </div>
             <p className="text-[12px] text-ink-muted">
-              Tài khoản được tạo với vai trò <b>STAFF</b> và mật khẩu mặc định của hệ thống. Nhân viên sẽ phải đổi mật
-              khẩu ở lần đăng nhập đầu tiên.
+              {t('Tài khoản được tạo với vai trò')} <b>STAFF</b> {t('và mật khẩu mặc định của hệ thống. Nhân viên sẽ phải đổi mật khẩu ở lần đăng nhập đầu tiên.')}
             </p>
             <div className="flex justify-end gap-2 pt-1">
               <button
@@ -134,7 +134,7 @@ function CreateStaffModal({ onClose, onCreated }) {
                 onClick={onClose}
                 className="px-4 py-2 rounded-md border border-line text-[13px] font-bold text-ink hover:bg-surface-2 cursor-pointer"
               >
-                Hủy
+                {t('Hủy')}
               </button>
               <button
                 type="submit"
@@ -142,7 +142,7 @@ function CreateStaffModal({ onClose, onCreated }) {
                 className="px-4 py-2 rounded-md bg-accent hover:bg-accent-hover text-white text-[13px] font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 {submitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                <span>{submitting ? 'Đang tạo...' : 'Tạo tài khoản'}</span>
+                <span>{submitting ? t('Đang tạo...') : t('Tạo tài khoản')}</span>
               </button>
             </div>
           </form>
@@ -176,7 +176,7 @@ export default function AdminStaffPage() {
       const res = await userService.getStaff({ keyword: debouncedKeyword, page, size: PAGE_SIZE });
       setData(res);
     } catch (err) {
-      showToast(err.message || 'Không thể tải danh sách nhân viên', 'error');
+      showToast(err.message || t('Không thể tải danh sách nhân viên'), 'error');
     } finally {
       setLoading(false);
     }
@@ -190,11 +190,11 @@ export default function AdminStaffPage() {
   const handleToggleLock = (u) => {
     const willLock = u.status !== 'LOCKED';
     showConfirmModal({
-      title: willLock ? 'Khóa tài khoản nhân viên' : 'Mở khóa tài khoản nhân viên',
+      title: willLock ? t('Khóa tài khoản nhân viên') : t('Mở khóa tài khoản nhân viên'),
       message: willLock
-        ? `Khóa tài khoản của "${u.fullName}" (${u.email})? Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị và không thể đăng nhập cho đến khi được mở khóa.`
-        : `Mở khóa tài khoản của "${u.fullName}" (${u.email})? Nhân viên sẽ đăng nhập lại được bình thường.`,
-      confirmText: willLock ? 'Khóa tài khoản' : 'Mở khóa',
+        ? t('Khóa tài khoản của "{0}" ({1})? Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị và không thể đăng nhập cho đến khi được mở khóa.', [u.fullName, u.email])
+        : t('Mở khóa tài khoản của "{0}" ({1})? Nhân viên sẽ đăng nhập lại được bình thường.', [u.fullName, u.email]),
+      confirmText: willLock ? t('Khóa tài khoản') : t('Mở khóa'),
       confirmVariant: willLock ? 'danger' : 'primary',
       onConfirm: async () => {
         setBusyId(u.id);
@@ -204,9 +204,9 @@ export default function AdminStaffPage() {
             ...prev,
             content: prev.content.map((row) => (row.id === u.id ? { ...row, ...updated } : row)),
           }));
-          showToast(willLock ? 'Đã khóa tài khoản nhân viên' : 'Đã mở khóa tài khoản nhân viên', 'success');
+          showToast(willLock ? t('Đã khóa tài khoản nhân viên') : t('Đã mở khóa tài khoản nhân viên'), 'success');
         } catch (err) {
-          showToast(err.message || 'Không thể cập nhật trạng thái tài khoản', 'error');
+          showToast(err.message || t('Không thể cập nhật trạng thái tài khoản'), 'error');
           loadStaff();
         } finally {
           setBusyId(null);
@@ -216,16 +216,16 @@ export default function AdminStaffPage() {
   };
 
   return (
-    <AdminLayout searchPlaceholder="Tìm nhân viên theo tên, email, SĐT..." onSearchChange={setKeyword}>
+    <AdminLayout searchPlaceholder={t('Tìm nhân viên theo tên, email, SĐT...')} onSearchChange={setKeyword}>
       <div className="space-y-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[22px] font-extrabold text-ink flex items-center gap-2">
               <UserCog className="w-5 h-5 text-accent" />
-              <span>Tài Khoản Nhân Viên</span>
+              <span>{t('Tài Khoản Nhân Viên')}</span>
             </h1>
             <p className="text-[12.5px] text-ink-muted mt-0.5">
-              {data.totalElements} nhân viên · Tài khoản mới dùng mật khẩu mặc định và phải đổi ở lần đăng nhập đầu
+              {data.totalElements} {t('nhân viên · Tài khoản mới dùng mật khẩu mặc định và phải đổi ở lần đăng nhập đầu')}
             </p>
           </div>
           <button
@@ -234,7 +234,7 @@ export default function AdminStaffPage() {
             className="px-4 py-2.5 rounded-md bg-accent hover:bg-accent-hover text-white text-[13px] font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Tạo Nhân Viên</span>
+            <span>{t('Tạo Nhân Viên')}</span>
           </button>
         </div>
 
@@ -243,21 +243,21 @@ export default function AdminStaffPage() {
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Tìm theo tên, email, số điện thoại..."
+            placeholder={t('Tìm theo tên, email, số điện thoại...')}
             className="w-full h-10 pl-9 pr-3 rounded-md bg-surface border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
           />
         </div>
 
         <div className="bg-surface rounded-lg border border-line overflow-hidden">
-          <table className="w-full text-left text-[13px]">
+          <ResponsiveTable className="w-full text-left text-[13px]">
             <thead className="bg-surface-2 text-ink-muted text-[12px] uppercase tracking-wide">
               <tr>
-                <th className="px-4 py-3 font-bold">Họ tên</th>
+                <th className="px-4 py-3 font-bold">{t('Họ tên')}</th>
                 <th className="px-4 py-3 font-bold">Email</th>
-                <th className="px-4 py-3 font-bold">SĐT</th>
-                <th className="px-4 py-3 font-bold">Trạng thái</th>
-                <th className="px-4 py-3 font-bold">Ngày tạo</th>
-                <th className="px-4 py-3 font-bold text-right">Thao tác</th>
+                <th className="px-4 py-3 font-bold">{t('SĐT')}</th>
+                <th className="px-4 py-3 font-bold">{t('Trạng thái')}</th>
+                <th className="px-4 py-3 font-bold">{t('Ngày tạo')}</th>
+                <th className="px-4 py-3 font-bold text-right">{t('Thao tác')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -266,14 +266,14 @@ export default function AdminStaffPage() {
                   <td colSpan={6} className="py-12 text-center text-ink-muted">
                     <div className="inline-flex items-center gap-2">
                       <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-                      <span>Đang tải danh sách nhân viên...</span>
+                      <span>{t('Đang tải danh sách nhân viên...')}</span>
                     </div>
                   </td>
                 </tr>
               ) : data.content.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-ink-muted">
-                    Chưa có nhân viên nào. Nhấn "Tạo Nhân Viên" để thêm tài khoản mới.
+                    {t('Chưa có nhân viên nào. Nhấn "Tạo Nhân Viên" để thêm tài khoản mới.')}
                   </td>
                 </tr>
               ) : (
@@ -289,7 +289,7 @@ export default function AdminStaffPage() {
                           <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${st.cls}`}>{st.text}</span>
                           {u.mustChangePassword && (
                             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600">
-                              Chờ đổi mật khẩu
+                              {t('Chờ đổi mật khẩu')}
                             </span>
                           )}
                         </div>
@@ -304,7 +304,7 @@ export default function AdminStaffPage() {
                             className="px-3 py-1.5 rounded-md border border-line text-[12px] font-bold text-emerald-600 hover:bg-emerald-500/10 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                           >
                             <LockOpen className="w-3.5 h-3.5" />
-                            <span>Mở khóa</span>
+                            <span>{t('Mở khóa')}</span>
                           </button>
                         ) : (
                           <button
@@ -314,7 +314,7 @@ export default function AdminStaffPage() {
                             className="px-3 py-1.5 rounded-md border border-line text-[12px] font-bold text-danger hover:bg-danger/10 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                           >
                             <Lock className="w-3.5 h-3.5" />
-                            <span>Khóa</span>
+                            <span>{t('Khóa')}</span>
                           </button>
                         )}
                       </td>
@@ -323,7 +323,7 @@ export default function AdminStaffPage() {
                 })
               )}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
 
         {data.totalPages > 1 && (

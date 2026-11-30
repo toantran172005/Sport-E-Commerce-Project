@@ -8,6 +8,7 @@ import { useAuth, useCart, useCatalog, useAddress, useUI } from '@/context';
 import { useRequireLogin } from '../../hooks/useRequireLogin.js';
 import { buildLineNumberMap, getItemKey } from '../../utils/cartNumbering.js';
 import { getShippingQuotes } from '../../services/shippingService.js';
+import { t } from '../../i18n/index.js';
 
 export default function CartPage() {
   const { user } = useAuth();
@@ -80,10 +81,10 @@ export default function CartPage() {
 
   const handleProceedToCheckout = () => {
     if (selectedCartItems.length === 0) {
-      showToast('Vui lòng chọn ít nhất 1 sản phẩm để thanh toán!', 'error');
+      showToast(t('Vui lòng chọn ít nhất 1 sản phẩm để thanh toán!'), 'error');
       return;
     }
-    if (!requireLogin('Vui lòng đăng nhập để tiến hành đặt hàng', { redirect: '/checkout' })) return;
+    if (!requireLogin(t('Vui lòng đăng nhập để tiến hành đặt hàng'), { redirect: '/checkout' })) return;
     navigate('/checkout');
   };
 
@@ -96,9 +97,9 @@ export default function CartPage() {
       <div className="max-w-[1360px] w-full mx-auto px-4 md:px-6 py-10 space-y-12">
         <div className="bg-surface rounded-lg border border-line p-10 shadow-2xs">
           <EmptyState
-            title="Giỏ hàng của bạn còn trống"
-            description="Hãy khám phá hàng trăm trang thiết bị thể thao chính hãng và lấp đầy giỏ hàng ngay hôm nay!"
-            actionText="Mua sắm ngay"
+            title={t('Giỏ hàng của bạn còn trống')}
+            description={t('Hãy khám phá hàng trăm trang thiết bị thể thao chính hãng và lấp đầy giỏ hàng ngay hôm nay!')}
+            actionText={t('Mua sắm ngay')}
             actionLink="/products"
           />
         </div>
@@ -107,7 +108,7 @@ export default function CartPage() {
           <section className="space-y-4">
             <h2 className="text-[17px] font-extrabold text-ink flex items-center gap-2">
               <ShoppingBag className="w-5 h-5 text-accent" />
-              <span>Gợi ý cho bạn</span>
+              <span>{t('Gợi ý cho bạn')}</span>
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {recommendedProducts.map((p) => (
@@ -126,13 +127,13 @@ export default function CartPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] md:text-[22px] font-black text-ink flex items-center gap-2">
-            <span>Giỏ Hàng Của Bạn</span>
+            <span>{t('Giỏ Hàng Của Bạn')}</span>
             <span className="text-[14px] font-bold text-accent px-2 py-0.5 rounded-full bg-accent-soft">
-              {cart.length} sản phẩm
+              {cart.length} {t('sản phẩm')}
             </span>
           </h1>
           <p className="text-[12.5px] text-ink-muted mt-0.5">
-            Chọn các sản phẩm bạn muốn đặt hàng và tiến hành thanh toán
+            {t('Chọn các sản phẩm bạn muốn đặt hàng và tiến hành thanh toán')}
           </p>
         </div>
       </div>
@@ -148,16 +149,16 @@ export default function CartPage() {
               checked={isAllSelected}
               onChange={handleToggleSelectAll}
               className="w-4 h-4 rounded text-accent accent-accent cursor-pointer"
-              title="Chọn tất cả sản phẩm"
+              title={t('Chọn tất cả sản phẩm')}
             />
             <label htmlFor="select-all-cart-header" className="cursor-pointer select-none">
-              Sản phẩm
+              {t('Sản phẩm')}
             </label>
           </div>
-          <div className="col-span-2 text-center">Đơn giá</div>
-          <div className="col-span-2 text-center">Số lượng</div>
-          <div className="col-span-2 text-right">Số tiền</div>
-          <div className="col-span-1 text-center">Thao tác</div>
+          <div className="col-span-2 text-center">{t('Đơn giá')}</div>
+          <div className="col-span-2 text-center">{t('Số lượng')}</div>
+          <div className="col-span-2 text-right">{t('Số tiền')}</div>
+          <div className="col-span-1 text-center">{t('Thao tác')}</div>
         </div>
 
         {/* Cart Groups & Items */}
@@ -168,7 +169,7 @@ export default function CartPage() {
               <div className="px-5 py-2.5 bg-surface-muted/30 border-b border-line/60 flex items-center gap-2">
                 <span className="text-[13px] font-black text-ink">{brandName}</span>
                 <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-accent-soft text-accent uppercase tracking-wider">
-                  Chính hãng
+                  {t('Chính hãng')}
                 </span>
               </div>
 
@@ -205,7 +206,7 @@ export default function CartPage() {
         <section className="space-y-4 pt-6">
           <h2 className="text-[17px] font-extrabold text-ink flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-accent" />
-            <span>Có thể bạn cũng thích</span>
+            <span>{t('Có thể bạn cũng thích')}</span>
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {recommendedProducts.map((p) => (

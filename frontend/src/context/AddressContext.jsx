@@ -4,6 +4,7 @@ import { userService } from '../services/userService.js';
 import { useAuth } from './AuthContext.jsx';
 import { invalidateShippingCache } from '../services/shippingService.js';
 import { useUI } from './UIContext.jsx';
+import { t } from '../i18n/index.js';
 
 const AddressContext = createContext(null);
 
@@ -69,7 +70,7 @@ export function AddressProvider({ children }) {
         setSelectedAddressId(created.id);
       }
       invalidateShippingCache();
-      showToast('Đã thêm địa chỉ nhận hàng mới', 'success');
+      showToast(t('Đã thêm địa chỉ nhận hàng mới'), 'success');
       return created;
     },
     [showToast]
@@ -86,7 +87,7 @@ export function AddressProvider({ children }) {
         })
       );
       invalidateShippingCache();
-      showToast('Đã cập nhật địa chỉ nhận hàng', 'success');
+      showToast(t('Đã cập nhật địa chỉ nhận hàng'), 'success');
       return updated;
     },
     [showToast]
@@ -103,10 +104,10 @@ export function AddressProvider({ children }) {
       try {
         await userService.deleteAddress(id);
         invalidateShippingCache();
-        showToast('Đã xóa địa chỉ nhận hàng', 'success');
+        showToast(t('Đã xóa địa chỉ nhận hàng'), 'success');
       } catch (err) {
         if (rollbackList) setAddresses(rollbackList);
-        showToast(err.message || 'Không thể xóa địa chỉ', 'error');
+        showToast(err.message || t('Không thể xóa địa chỉ'), 'error');
         throw err;
       }
     },
@@ -124,10 +125,10 @@ export function AddressProvider({ children }) {
       try {
         await userService.setDefaultAddress(id);
         invalidateShippingCache();
-        showToast('Đã thiết lập làm địa chỉ mặc định', 'success');
+        showToast(t('Đã thiết lập làm địa chỉ mặc định'), 'success');
       } catch (err) {
         if (rollbackList) setAddresses(rollbackList);
-        showToast(err.message || 'Không thể đặt địa chỉ mặc định', 'error');
+        showToast(err.message || t('Không thể đặt địa chỉ mặc định'), 'error');
       }
     },
     [showToast]
@@ -175,7 +176,7 @@ export function AddressProvider({ children }) {
 export function useAddress() {
   const ctx = useContext(AddressContext);
   if (!ctx) {
-    throw new Error('useAddress phải được sử dụng bên trong AddressProvider');
+    throw new Error(t('useAddress phải được sử dụng bên trong AddressProvider'));
   }
   return ctx;
 }

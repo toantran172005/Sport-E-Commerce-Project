@@ -5,6 +5,7 @@ import BrandLogo from '../../components/common/BrandLogo.jsx';
 import { useUI } from '@/context';
 import { authService } from '../../services/authService.js';
 import AuthBanner from '../../components/auth/AuthBanner.jsx';
+import { t } from '../../i18n/index.js';
 
 export default function ForgotPasswordPage() {
   const { showToast } = useUI();
@@ -22,20 +23,20 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     try {
       await authService.forgotPassword(email.trim());
-      showToast('Mã OTP xác thực đã được gửi về email của bạn!', 'success');
+      showToast(t('Mã xác thực đã được gửi về email của bạn!'), 'success');
       navigate(`/verify-otp?email=${encodeURIComponent(email.trim())}&purpose=RESET_PASSWORD`);
     } catch (err) {
-      setError(err.message || 'Lỗi khi gửi yêu cầu');
+      setError(err.message || t('Lỗi khi gửi yêu cầu'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-page flex flex-col text-ink transition-colors">
+    <div className="min-h-dvh bg-page flex flex-col text-ink transition-colors">
       <header className="bg-surface border-b border-line h-16">
         <div className="max-w-[1360px] mx-auto px-4 md:px-8 h-full flex items-center justify-between">
-          <Link to="/" className="flex items-center" aria-label="Delta Sport - Trang chủ">
+          <Link to="/" className="flex items-center" aria-label={t('Delta Sport - Trang chủ')}>
             <BrandLogo className="h-9 w-auto" />
           </Link>
 
@@ -44,7 +45,7 @@ export default function ForgotPasswordPage() {
             className="text-[12.5px] font-bold text-accent hover:underline flex items-center gap-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Quay lại đăng nhập</span>
+            <span>{t('Quay lại đăng nhập')}</span>
           </Link>
         </div>
       </header>
@@ -56,10 +57,10 @@ export default function ForgotPasswordPage() {
           <div className="w-full max-w-md mx-auto space-y-5">
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-ink">
-              Quên Mật Khẩu?
+              {t('Quên Mật Khẩu?')}
             </h1>
             <p className="text-[13px] text-ink-muted mt-1">
-              Nhập email đã đăng ký của bạn. Chúng tôi sẽ gửi mã xác thực OTP để thiết lập mật khẩu mới.
+              {t('Nhập email đã đăng ký của bạn. Chúng tôi sẽ gửi mã xác thực (OTP) để thiết lập mật khẩu mới.')}
             </p>
           </div>
 
@@ -72,7 +73,7 @@ export default function ForgotPasswordPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Email nhận mã OTP
+                {t('Email nhận mã OTP')}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -92,7 +93,7 @@ export default function ForgotPasswordPage() {
               disabled={loading || !email.trim()}
               className="w-full h-10 rounded-md bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
             >
-              <span>{loading ? 'Đang gửi mã...' : 'Gửi Mã Xác Thực OTP'}</span>
+              <span>{loading ? t('Đang gửi mã...') : t('Gửi Mã Xác Thực')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
@@ -102,7 +103,7 @@ export default function ForgotPasswordPage() {
               to="/login"
               className="text-[12.5px] text-ink-muted hover:text-accent"
             >
-              Nhớ mật khẩu? <span className="font-bold text-accent">Đăng nhập ngay</span>
+              {t('Nhớ mật khẩu?')} <span className="font-bold text-accent">{t('Đăng nhập ngay')}</span>
             </Link>
           </div>
         </div>

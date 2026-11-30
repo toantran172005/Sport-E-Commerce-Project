@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { X, Upload, Tag, Loader2 } from 'lucide-react';
 import { useUI, useCatalog } from '@/context';
 import { productService } from '../../services/productService.js';
+import { t } from '../../i18n/index.js';
 
 function generateSlug(text) {
   return (text || '')
@@ -73,11 +74,11 @@ export default function AdminBrandModal() {
     if (!file) return;
 
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      showToast('Logo phải có định dạng JPG, PNG hoặc WebP', 'error');
+      showToast(t('Logo phải có định dạng JPG, PNG hoặc WebP'), 'error');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      showToast('Logo tối đa 5 MB', 'error');
+      showToast(t('Logo tối đa 5 MB'), 'error');
       return;
     }
 
@@ -86,9 +87,9 @@ export default function AdminBrandModal() {
       setErrorMsg('');
       const uploadedUrl = await productService.uploadProductImage(file);
       setLogoUrl(uploadedUrl);
-      showToast('Tải logo lên Cloudinary thành công', 'success');
+      showToast(t('Tải logo lên Cloudinary thành công'), 'success');
     } catch (err) {
-      showToast('Lỗi khi tải logo lên: ' + (err.message || 'Thất bại'), 'error');
+      showToast(t('Lỗi khi tải logo lên: ') + (err.message || t('Thất bại')), 'error');
     } finally {
       setUploadingLogo(false);
     }
@@ -109,12 +110,12 @@ export default function AdminBrandModal() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name.trim()) {
-      setErrorMsg('Vui lòng nhập tên thương hiệu');
+      setErrorMsg(t('Vui lòng nhập tên thương hiệu'));
       return;
     }
 
     if (uploadingLogo) {
-      setErrorMsg('Vui lòng đợi logo tải lên hoàn tất');
+      setErrorMsg(t('Vui lòng đợi logo tải lên hoàn tất'));
       return;
     }
 
@@ -139,14 +140,14 @@ export default function AdminBrandModal() {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs overflow-y-auto">
       <div className="bg-surface rounded-2xl w-full max-w-[540px] shadow-2xl border border-line overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-150 text-ink">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2/30">
+        <div className="px-4 sm:px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2/30">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-accent-soft text-accent flex items-center justify-center">
               <Tag className="w-4 h-4" />
             </div>
             <div>
               <h2 className="text-[16px] font-bold text-ink">
-                {isEditing ? 'Chỉnh Sửa Thương Hiệu' : 'Thêm Thương Hiệu'}
+                {isEditing ? t('Chỉnh Sửa Thương Hiệu') : t('Thêm Thương Hiệu')}
               </h2>
             </div>
           </div>
@@ -160,7 +161,7 @@ export default function AdminBrandModal() {
         </div>
 
         {/* Body Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           {errorMsg && (
             <div className="p-3 rounded-lg bg-danger/10 border border-danger/20 text-danger text-[12.5px] font-medium">
               {errorMsg}
@@ -170,25 +171,25 @@ export default function AdminBrandModal() {
           {/* Tên thương hiệu */}
           <div>
             <label className="block text-[12.5px] font-bold text-ink mb-1.5">
-              Tên thương hiệu <span className="text-danger">*</span>
+              {t('Tên thương hiệu')} <span className="text-danger">*</span>
             </label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="Ví dụ: Asics"
+              placeholder={t('Ví dụ: Asics')}
               className="w-full h-10 px-3.5 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
             />
             <p className="mt-1 text-[11.5px] text-ink-subtle">
-              Không được trùng với thương hiệu đã có.
+              {t('Không được trùng với thương hiệu đã có.')}
             </p>
           </div>
 
           {/* Logo */}
           <div>
             <label className="block text-[12.5px] font-bold text-ink mb-1.5">
-              Logo thương hiệu
+              {t('Logo thương hiệu')}
             </label>
             <div
               onDragOver={(e) => e.preventDefault()}
@@ -222,10 +223,10 @@ export default function AdminBrandModal() {
                   ) : (
                     <Upload className="w-3.5 h-3.5" />
                   )}
-                  <span>{uploadingLogo ? 'Đang tải lên...' : 'Chọn ảnh từ máy'}</span>
+                  <span>{uploadingLogo ? t('Đang tải lên...') : t('Chọn ảnh từ máy')}</span>
                 </button>
                 <p className="mt-1 text-[11px] text-ink-subtle">
-                  JPG, PNG, WebP · tối đa 5 MB. Chưa có logo thì hiện chữ cái đầu của tên.
+                  {t('JPG, PNG, WebP · tối đa 5 MB. Chưa có logo thì hiện chữ cái đầu của tên.')}
                 </p>
               </div>
               <input
@@ -241,13 +242,13 @@ export default function AdminBrandModal() {
           {/* Mô tả */}
           <div>
             <label className="block text-[12.5px] font-bold text-ink mb-1.5">
-              Mô tả
+              {t('Mô tả')}
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              placeholder="Ví dụ: Giày chạy bộ và dụng cụ thể thao Nhật Bản"
+              placeholder={t('Ví dụ: Giày chạy bộ và dụng cụ thể thao Nhật Bản')}
               className="w-full p-3 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent resize-none"
             />
           </div>
@@ -259,7 +260,7 @@ export default function AdminBrandModal() {
               onClick={closeModal}
               className="px-4 py-2 rounded-lg border border-line hover:bg-surface-2 text-[13px] font-bold text-ink transition cursor-pointer"
             >
-              Hủy
+              {t('Hủy')}
             </button>
             <button
               type="submit"
@@ -267,7 +268,7 @@ export default function AdminBrandModal() {
               className="px-5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs transition cursor-pointer disabled:opacity-50 flex items-center gap-2"
             >
               {uploadingLogo && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>{isEditing ? 'Lưu Thay Đổi' : 'Thêm Thương Hiệu'}</span>
+              <span>{isEditing ? t('Lưu Thay Đổi') : t('Thêm Thương Hiệu')}</span>
             </button>
           </div>
         </form>

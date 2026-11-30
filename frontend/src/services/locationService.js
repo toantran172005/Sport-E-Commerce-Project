@@ -10,7 +10,7 @@ const memo = new Map();
 async function cached(key, loader) {
   if (memo.has(key)) return memo.get(key);
   const promise = loader().catch((err) => {
-    memo.delete(key); // không nhớ lỗi để lần sau thử lại
+    memo.delete(key);
     throw err;
   });
   memo.set(key, promise);

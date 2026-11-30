@@ -3,6 +3,7 @@ package com.sportecommerce.event;
 import com.sportecommerce.enums.OrderStatus;
 import com.sportecommerce.service.NotificationService;
 import com.sportecommerce.service.NotificationStreamService;
+import com.sportecommerce.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,7 @@ public class OrderEventListener {
 
     private final NotificationService notificationService;
     private final NotificationStreamService streamService;
+    private final PaymentService paymentService;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onOrderPlaced(OrderPlacedEvent event) {
@@ -50,9 +52,32 @@ public class OrderEventListener {
         } catch (Exception e) {
             log.error("Loi khi gui thong bao cap nhat trang thai don hang, orderId={}", event.orderId(), e);
         }
-        // Huy/hoan tra co the tao muc cho hoan tien cua staff
+        if (event.newStatus() == OrderStatus.RETURN_REQUESTED) {
+            try {
+                notificationService.notifyStaffReturnRequested(event.orderId(), event.orderCode());
+            } catch (Exception e) {
+                log.error("Loi khi gui thong bao yeu cau tra hang cho staff, orderId={}", event.orderId(), e);
+            }
+        }
         boolean refundMayChange = event.newStatus() == OrderStatus.CANCELED || event.newStatus() == OrderStatus.RETURNED;
+        if (refundMayChange) {
+            try {
+                paymentService.autoRefundVnPayForOrder(event.orderId());
+            } catch (Exception e) {
+                log.error("Loi khi kich hoat hoan tien tu dong, orderId={}", event.orderId(), e);
+            }
+        }
         refreshOrders(event.customerId(), refundMayChange);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onRefundRequested(RefundRequestedEvent event) {
+        try {
+            paymentService.autoRefundVnPayForOrder(event.orderId());
+        } catch (Exception e) {
+            log.error("Loi khi kich hoat hoan tien tu dong, orderId={}", event.orderId(), e);
+        }
+        refreshOrders(event.customerId(), true);
     }
 
     /**

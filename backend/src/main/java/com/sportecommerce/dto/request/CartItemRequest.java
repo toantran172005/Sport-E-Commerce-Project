@@ -12,7 +12,7 @@ import lombok.*;
 public class CartItemRequest {
     private Long productId;
 
-    @NotNull(message = "variantId không được để trống")
+    @NotNull(message = "Vui lòng chọn phân loại sản phẩm")
     private Long variantId;
 
     @NotNull(message = "Số lượng không được để trống")

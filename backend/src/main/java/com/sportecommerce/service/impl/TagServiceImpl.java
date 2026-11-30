@@ -28,7 +28,7 @@ public class TagServiceImpl implements TagService {
     public TagResponse create(TagRequest request) {
         String name = request.getName().trim();
         if (tagRepository.existsByName(name)) {
-            throw new AppException("Tag đã tồn tại: " + name);
+            throw new AppException("Nhãn '" + name + "' đã tồn tại");
         }
 
         Tag tag = Tag.builder()
@@ -43,12 +43,12 @@ public class TagServiceImpl implements TagService {
     @Transactional
     public TagResponse update(Long id, TagRequest request) {
         Tag tag = tagRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tag_id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy nhãn này"));
 
         String newName = request.getName().trim();
         if (!tag.getName().equals(newName)) {
             if (tagRepository.existsByName(newName)) {
-                throw new AppException("Tag đã tồn tại: " + newName);
+                throw new AppException("Nhãn '" + newName + "' đã tồn tại");
             }
             tag.setName(newName);
             tag.setSlug(generateUniqueSlug(SlugUtil.toSlug(newName)));
@@ -61,10 +61,10 @@ public class TagServiceImpl implements TagService {
     @Transactional
     public void delete(Long id) {
         Tag tag = tagRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tag_id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy nhãn này"));
 
         if (productTagRepository.existsByTag_Id(id)) {
-            throw new AppException("Không thể xóa: tag đang được gắn vào sản phẩm");
+            throw new AppException("Không thể xóa: nhãn đang được gắn vào sản phẩm");
         }
 
         tagRepository.delete(tag);
@@ -82,7 +82,7 @@ public class TagServiceImpl implements TagService {
     @Transactional(readOnly = true)
     public TagResponse getById(Long id) {
         Tag tag = tagRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tag_id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy nhãn này"));
         return toResponse(tag);
     }
 

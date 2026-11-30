@@ -1,4 +1,5 @@
 import axiosClient from '../api/axiosClient.js';
+import { t } from '../i18n/index.js';
 
 export function normalizeProductItem(p) {
   if (!p) return p;
@@ -27,7 +28,7 @@ export function normalizeProductItem(p) {
     },
     category: p.category || {
       id: categoryId,
-      name: p.categoryName || 'Đồ thể thao',
+      name: p.categoryName || t('Đồ thể thao'),
     },
   };
 }
@@ -77,6 +78,7 @@ export const productService = {
       minPrice,
       maxPrice,
       rating,
+      lowStock,
     } = params;
 
     const queryParams = {
@@ -103,6 +105,7 @@ export const productService = {
     if (status && status !== 'ALL') {
       queryParams.status = status;
     }
+    if (lowStock) queryParams.lowStock = true;
 
     switch (sort) {
       case 'price_asc':
@@ -149,7 +152,7 @@ export const productService = {
   },
 
   async getProductById(id) {
-    if (!id) throw new Error('ID sản phẩm không hợp lệ');
+    if (!id) throw new Error(t('ID sản phẩm không hợp lệ'));
     const numId = Number(id);
 
     const cached = productDetailCache.get(numId);
@@ -274,31 +277,20 @@ export const productService = {
     });
   },
 
+  /** Số liệu kho tính trực tiếp trên DB (thay cho việc tự cộng từ 500 sản phẩm đầu tiên). */
   async getCatalogStats() {
     try {
-      const res = await this.getProducts({ page: 0, size: 500 });
-      const items = res.items || res.content || [];
-      const totalProducts = res.totalElements ?? items.length;
-      let totalVariants = 0;
-      let lowStockCount = 0;
-
-      items.forEach((p) => {
-        totalVariants += p.variantCount ?? p.variants?.length ?? 1;
-        const rawStock =
-          p.totalStock !== undefined
-            ? p.totalStock
-            : p.stock !== undefined
-            ? p.stock
-            : p.variants?.reduce((s, v) => s + (v.stock || 0), 0);
-        if (rawStock !== undefined ? rawStock < 10 : p.status === 'OUT_OF_STOCK') {
-          lowStockCount += 1;
-        }
-      });
-
-      return { totalProducts, totalVariants, lowStockCount };
+      const stats = await axiosClient.get('/admin/statistics/catalog');
+      return {
+        totalProducts: stats?.totalProducts ?? 0,
+        totalVariants: stats?.totalVariants ?? 0,
+        lowStockCount: stats?.lowStockProducts ?? 0,
+        lowStockVariants: stats?.lowStockVariants ?? 0,
+        outOfStockVariants: stats?.outOfStockVariants ?? 0,
+      };
     } catch (err) {
       console.warn('Lỗi getCatalogStats:', err);
-      return { totalProducts: 0, totalVariants: 0, lowStockCount: 0 };
+      return { totalProducts: 0, totalVariants: 0, lowStockCount: 0, lowStockVariants: 0, outOfStockVariants: 0 };
     }
   },
 };

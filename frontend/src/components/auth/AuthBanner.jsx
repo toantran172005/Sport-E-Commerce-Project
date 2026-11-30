@@ -1,36 +1,37 @@
 import { Truck, BadgeCheck, RotateCcw, ShieldCheck } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo.jsx';
+import { t } from '../../i18n/index.js';
 
 const HERO_IMAGE = 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1200';
 
 const BENEFITS = [
-  { icon: BadgeCheck, title: 'Hàng chính hãng', desc: 'Giày, trang phục, dụng cụ từ thương hiệu uy tín' },
-  { icon: Truck, title: 'Giao nhanh toàn quốc', desc: 'Theo dõi đơn hàng từng bước ngay trên web' },
-  { icon: RotateCcw, title: 'Đổi trả dễ dàng', desc: 'Hỗ trợ đổi size, đổi mẫu khi chưa ưng ý' },
-  { icon: ShieldCheck, title: 'Thanh toán an toàn', desc: 'COD hoặc chuyển khoản qua cổng VNPay' },
+  { icon: BadgeCheck, title: t('Hàng chính hãng'), desc: t('Giày, trang phục, dụng cụ từ thương hiệu uy tín') },
+  { icon: Truck, title: t('Giao nhanh toàn quốc'), desc: t('Theo dõi đơn hàng từng bước ngay trên web') },
+  { icon: RotateCcw, title: t('Đổi trả dễ dàng'), desc: t('Hỗ trợ đổi size, đổi mẫu khi chưa ưng ý') },
+  { icon: ShieldCheck, title: t('Thanh toán an toàn'), desc: t('Thanh toán khi nhận hàng hoặc qua cổng VNPay') },
 ];
 
 const CONTENT = {
   login: {
-    eyebrow: 'Chào mừng bạn quay lại',
-    heading: 'Sẵn sàng cho',
-    highlight: 'trận đấu tiếp theo?',
+    eyebrow: t('Chào mừng bạn quay lại'),
+    heading: t('Sẵn sàng cho'),
+    highlight: t('trận đấu tiếp theo?'),
     description:
-      'Đăng nhập để xem giỏ hàng, theo dõi đơn hàng và nhận ưu đãi dành riêng cho thành viên Delta Sport.',
+      t('Đăng nhập để xem giỏ hàng, theo dõi đơn hàng và nhận ưu đãi dành riêng cho thành viên Delta Sport.'),
   },
   register: {
-    eyebrow: 'Thành viên mới',
-    heading: 'Gia nhập cộng đồng',
+    eyebrow: t('Thành viên mới'),
+    heading: t('Gia nhập cộng đồng'),
     highlight: 'Delta Sport',
     description:
-      'Tạo tài khoản chỉ trong một phút để mua sắm nhanh hơn, lưu sản phẩm yêu thích và nhận ưu đãi độc quyền.',
+      t('Tạo tài khoản chỉ trong một phút để mua sắm nhanh hơn, lưu sản phẩm yêu thích và nhận ưu đãi độc quyền.'),
   },
   recovery: {
-    eyebrow: 'Bảo mật tài khoản',
-    heading: 'Tài khoản của bạn',
-    highlight: 'luôn được bảo vệ',
+    eyebrow: t('Bảo mật tài khoản'),
+    heading: t('Tài khoản của bạn'),
+    highlight: t('luôn được bảo vệ'),
     description:
-      'Chúng tôi xác thực qua email để đảm bảo chỉ bạn mới truy cập được tài khoản và đơn hàng của mình.',
+      t('Chúng tôi xác thực qua email để đảm bảo chỉ bạn mới truy cập được tài khoản và đơn hàng của mình.'),
   },
 };
 
@@ -97,7 +98,7 @@ export default function AuthBanner({ variant = 'login', className = '' }) {
           ))}
         </div>
 
-        <p className="mt-6 text-[11px] text-blue-200">© 2026 Delta Sport · Mua sắm thể thao trực tuyến</p>
+        <p className="mt-6 text-[11px] text-blue-200">{t('© 2026 Delta Sport · Mua sắm thể thao trực tuyến')}</p>
       </div>
     </div>
   );

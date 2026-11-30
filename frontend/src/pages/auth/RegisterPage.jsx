@@ -11,6 +11,7 @@ import { useUI } from '@/context';
 import { authService } from '../../services/authService.js';
 import AuthBanner from '../../components/auth/AuthBanner.jsx';
 import BrandLogo from '../../components/common/BrandLogo.jsx';
+import { t } from '../../i18n/index.js';
 
 export default function RegisterPage() {
   const { showToast } = useUI();
@@ -29,32 +30,32 @@ export default function RegisterPage() {
     setError('');
 
     if (password !== confirmPassword) {
-      setError('Mật khẩu xác nhận không khớp');
+      setError(t('Mật khẩu xác nhận không khớp'));
       return;
     }
 
     if (password.length < 8 || !/^(?=.*[A-Za-z])(?=.*\d).+$/.test(password)) {
-      setError('Mật khẩu phải từ 8 ký tự và gồm cả chữ và số');
+      setError(t('Mật khẩu phải từ 8 ký tự và gồm cả chữ và số'));
       return;
     }
 
     setLoading(true);
     try {
       await authService.register({ fullName: fullName.trim(), email: email.trim(), phoneNumber: phoneNumber.trim(), password });
-      showToast('Đã gửi mã OTP tới email của bạn. Nhập mã để kích hoạt tài khoản.', 'success');
+      showToast(t('Đã gửi mã xác thực tới email của bạn. Nhập mã để kích hoạt tài khoản.'), 'success');
       navigate(`/verify-otp?email=${encodeURIComponent(email.trim())}&purpose=REGISTER`);
     } catch (err) {
-      setError(err.message || 'Lỗi khi đăng ký tài khoản');
+      setError(err.message || t('Lỗi khi đăng ký tài khoản'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-page flex flex-col text-ink transition-colors">
+    <div className="min-h-dvh bg-page flex flex-col text-ink transition-colors">
       <header className="bg-surface border-b border-line h-16">
         <div className="max-w-[1360px] mx-auto px-4 md:px-8 h-full flex items-center justify-between">
-          <Link to="/" className="flex items-center" aria-label="Delta Sport - Trang chủ">
+          <Link to="/" className="flex items-center" aria-label={t('Delta Sport - Trang chủ')}>
             <BrandLogo className="h-9 w-auto" />
           </Link>
         </div>
@@ -67,10 +68,10 @@ export default function RegisterPage() {
           <div className="w-full max-w-md mx-auto space-y-5">
           <div>
             <h1 className="text-2xl font-bold text-ink">
-              Đăng Ký Tài Khoản Mới
+              {t('Đăng Ký Tài Khoản Mới')}
             </h1>
             <p className="text-[13px] text-ink-muted mt-1">
-              Trở thành thành viên để tích lũy điểm và nhận ưu đãi độc quyền
+              {t('Trở thành thành viên để tích lũy điểm và nhận ưu đãi độc quyền')}
             </p>
           </div>
 
@@ -83,7 +84,7 @@ export default function RegisterPage() {
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
               <label className="block text-[12px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Họ và tên *
+                {t('Họ và tên *')}
               </label>
               <div className="relative">
                 <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -92,7 +93,7 @@ export default function RegisterPage() {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nguyễn Văn A"
+                  placeholder={t('Nguyễn Văn A')}
                   className="w-full h-9.5 pl-9 pr-3 rounded-md bg-page dark:bg-surface-2 border border-line dark:border-line text-[13px] focus:outline-none focus:border-accent"
                 />
               </div>
@@ -118,7 +119,7 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-[12px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Số điện thoại *
+                  {t('Số điện thoại *')}
                 </label>
                 <div className="relative">
                   <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -137,7 +138,7 @@ export default function RegisterPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[12px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Mật khẩu *
+                  {t('Mật khẩu *')}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -146,7 +147,7 @@ export default function RegisterPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Từ 8 ký tự, gồm chữ và số"
+                    placeholder={t('Từ 8 ký tự, gồm chữ và số')}
                     className="w-full h-9.5 pl-9 pr-3 rounded-md bg-page dark:bg-surface-2 border border-line dark:border-line text-[13px] focus:outline-none focus:border-accent"
                   />
                 </div>
@@ -154,7 +155,7 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-[12px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Xác nhận mật khẩu *
+                  {t('Xác nhận mật khẩu *')}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -163,7 +164,7 @@ export default function RegisterPage() {
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Nhập lại mật khẩu"
+                    placeholder={t('Nhập lại mật khẩu')}
                     className="w-full h-9.5 pl-9 pr-3 rounded-md bg-page dark:bg-surface-2 border border-line dark:border-line text-[13px] focus:outline-none focus:border-accent"
                   />
                 </div>
@@ -176,21 +177,21 @@ export default function RegisterPage() {
                 disabled={loading}
                 className="w-full h-10 rounded-md bg-accent hover:bg-accent-hover text-white text-[13.5px] font-bold shadow-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
               >
-                <span>{loading ? 'Đang khởi tạo tài khoản...' : 'Đăng Ký & Nhận Mã OTP'}</span>
+                <span>{loading ? t('Đang khởi tạo tài khoản...') : t('Đăng Ký & Nhận Mã Xác Thực')}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </form>
 
           <p className="text-[12.5px] text-center text-ink-muted">
-            Đã có tài khoản?{' '}
+            {t('Đã có tài khoản?')}{' '}
             <Link to="/login" className="font-bold text-accent hover:underline">
-              Đăng nhập
+              {t('Đăng nhập')}
             </Link>
           </p>
 
           <p className="text-[12px] text-center text-ink-subtle">
-            Bằng việc đăng ký, bạn đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của Delta Sport.
+            {t('Bằng việc đăng ký, bạn đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của Delta Sport.')}
           </p>
         </div>
         </div>

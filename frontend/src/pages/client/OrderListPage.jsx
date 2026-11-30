@@ -14,24 +14,45 @@ import { useOrder, useCart, useUI } from '@/context';
 import { formatCurrency } from '../../utils/formatters.js';
 import { paymentService } from '../../services/paymentService.js';
 import { isAwaitingPayment } from '../../utils/orderPayment.js';
+import { describeReorderResult } from '../../utils/reorder.js';
+import { t } from '../../i18n/index.js';
 
 const STATUS_TABS = [
-  { key: 'ALL', label: 'Tất cả' },
-  { key: 'PENDING', label: 'Chờ xác nhận' },
-  { key: 'CONFIRMED', label: 'Đã xác nhận' },
-  { key: 'PROCESSING', label: 'Đang đóng gói' },
-  { key: 'SHIPPED', label: 'Đang vận chuyển' },
-  { key: 'DELIVERED', label: 'Đã giao hàng' },
-  { key: 'CANCELED', label: 'Đã hủy' },
+  { key: 'ALL', label: t('Tất cả') },
+  { key: 'PENDING', label: t('Chờ xác nhận') },
+  { key: 'CONFIRMED', label: t('Đã xác nhận') },
+  { key: 'PROCESSING', label: t('Đang đóng gói') },
+  { key: 'SHIPPED', label: t('Đang giao hàng') },
+  { key: 'DELIVERED', label: t('Đã giao hàng') },
+  { key: 'RETURN', label: t('Trả hàng') },
+  { key: 'CANCELED', label: t('Đã hủy') },
 ];
+
+function matchesTab(order, tabKey) {
+  const status = String(order?.status || '').toUpperCase();
+  switch (tabKey) {
+    case 'ALL':
+      return true;
+    case 'CANCELED':
+      return status === 'CANCELED' || status === 'CANCELLED';
+    case 'SHIPPED':
+      return status === 'SHIPPED' || status === 'SHIPPING';
+    case 'DELIVERED':
+      return status === 'DELIVERED' || status === 'COMPLETED';
+    case 'RETURN':
+      return status === 'RETURN_REQUESTED' || status === 'RETURNED';
+    default:
+      return status === tabKey;
+  }
+}
 
 export default function OrderListPage() {
   const { orders, fetchOrders } = useOrder();
-  const { addToCart } = useCart();
+  const { reorderOrder } = useCart();
   const { openModal, showToast, showErrorModal } = useUI();
   const [activeTab, setActiveTab] = useState('ALL');
   const [payingOrderId, setPayingOrderId] = useState(null);
-  const payingLockRef = useRef(false); // khoá đồng bộ: chặn nhiều cú bấm trước khi React kịp render lại
+  const payingLockRef = useRef(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -39,13 +60,7 @@ export default function OrderListPage() {
   }, [fetchOrders]);
 
   const filteredOrders = useMemo(() => {
-    if (activeTab === 'ALL') return orders;
-    return orders.filter((o) => {
-      if (activeTab === 'CANCELED') return o.status === 'CANCELED' || o.status === 'CANCELLED';
-      if (activeTab === 'SHIPPED') return o.status === 'SHIPPED' || o.status === 'SHIPPING';
-      if (activeTab === 'DELIVERED') return o.status === 'DELIVERED' || o.status === 'COMPLETED';
-      return o.status === activeTab;
-    });
+    return orders.filter((o) => matchesTab(o, activeTab));
   }, [orders, activeTab]);
 
   const renderStatusBadge = (status, awaitingPayment = false) => {
@@ -54,21 +69,21 @@ export default function OrderListPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-warning-soft text-warning text-[11px] font-bold">
             <Clock className="w-3.5 h-3.5" />
-            <span>{awaitingPayment ? 'Chờ thanh toán' : 'Chờ xác nhận'}</span>
+            <span>{awaitingPayment ? t('Chờ thanh toán') : t('Chờ xác nhận')}</span>
           </span>
         );
       case 'CONFIRMED':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-accent-soft text-accent text-[11px] font-bold">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Đã xác nhận</span>
+            <span>{t('Đã xác nhận')}</span>
           </span>
         );
       case 'PROCESSING':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 text-[11px] font-bold">
             <Package className="w-3.5 h-3.5" />
-            <span>Đang đóng gói</span>
+            <span>{t('Đang đóng gói')}</span>
           </span>
         );
       case 'SHIPPED':
@@ -76,7 +91,7 @@ export default function OrderListPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold">
             <Truck className="w-3.5 h-3.5" />
-            <span>Đang vận chuyển</span>
+            <span>{t('Đang giao hàng')}</span>
           </span>
         );
       case 'DELIVERED':
@@ -84,7 +99,7 @@ export default function OrderListPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-success-soft text-success text-[11px] font-bold">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Đã giao thành công</span>
+            <span>{t('Đã giao hàng')}</span>
           </span>
         );
       case 'CANCELED':
@@ -92,7 +107,7 @@ export default function OrderListPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-danger-soft text-danger text-[11px] font-bold">
             <XCircle className="w-3.5 h-3.5" />
-            <span>Đã hủy</span>
+            <span>{t('Đã hủy')}</span>
           </span>
         );
       case 'RETURN_REQUESTED':
@@ -100,54 +115,51 @@ export default function OrderListPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 text-[11px] font-bold">
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Trả hàng / Hoàn tiền</span>
+            <span>{status === 'RETURNED' ? t('Đã trả hàng') : t('Đã gửi yêu cầu trả hàng')}</span>
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-2 text-ink-muted text-[11px] font-bold">
-            <span>{status}</span>
+            <span>{t('Đang cập nhật')}</span>
           </span>
         );
     }
   };
 
-  // Đơn chờ thanh toán: lấy link VNPay mới và chuyển sang cổng thanh toán
   const handleContinuePayment = async (order) => {
-    if (payingLockRef.current) return; // đang xử lý một đơn -> bỏ qua bấm lặp
+    if (payingLockRef.current) return;
     payingLockRef.current = true;
     setPayingOrderId(order.id);
     try {
       const url = await paymentService.getVnpayPaymentUrl(order.id);
       window.location.assign(url);
     } catch (err) {
-      showErrorModal(err, { title: 'Không Thể Chuyển Tới VNPay' });
+      showErrorModal(err, { title: t('Không Thể Chuyển Tới VNPay') });
       payingLockRef.current = false;
       setPayingOrderId(null);
     }
   };
 
-  // Chỉ cho mua lại khi đơn đã giao hoặc đã hủy
   const canReorder = (order) =>
     ['DELIVERED', 'COMPLETED', 'CANCELED', 'CANCELLED'].includes(String(order?.status || '').toUpperCase());
 
-  const handleReorder = (order) => {
-    if (!canReorder(order)) return;
-    if (order.items && order.items.length > 0) {
-      order.items.forEach((item) => {
-        addToCart(
-          {
-            id: item.variantId || item.id,
-            name: item.name || item.productName,
-            basePrice: item.price,
-            salePrice: null,
-            images: [],
-          },
-          item.quantity || 1
-        );
-      });
-      showToast('Đã thêm các sản phẩm vào lại giỏ hàng', 'success');
-      navigate('/cart');
+  const [reorderingId, setReorderingId] = useState(null);
+
+  const handleReorder = async (order) => {
+    if (!canReorder(order) || reorderingId !== null) return;
+    setReorderingId(order.id);
+    try {
+      const res = await reorderOrder(order.id);
+      const { type, message } = describeReorderResult(res);
+      showToast(message, type);
+      if ((res?.addedItems || []).length > 0) {
+        navigate('/cart');
+      }
+    } catch (err) {
+      showToast(err?.message || t('Không thể mua lại đơn hàng này'), 'error');
+    } finally {
+      setReorderingId(null);
     }
   };
 
@@ -156,13 +168,13 @@ export default function OrderListPage() {
       {/* Heading */}
       <div className="flex items-center justify-between pb-1">
         <div>
-          <h2 className="text-[17px] font-bold text-ink">Đơn Hàng Của Tôi</h2>
+          <h2 className="text-[17px] font-bold text-ink">{t('Đơn Hàng Của Tôi')}</h2>
           <p className="text-[12.5px] text-ink-muted">
-            Theo dõi trạng thái và lịch sử tất cả các đơn mua của bạn
+            {t('Theo dõi trạng thái và lịch sử tất cả các đơn mua của bạn')}
           </p>
         </div>
         <span className="text-[12.5px] font-bold text-ink-subtle">
-          {orders.length} đơn hàng
+          {orders.length} {t('đơn hàng')}
         </span>
       </div>
 
@@ -170,15 +182,7 @@ export default function OrderListPage() {
       <div className="bg-surface rounded-lg border border-line p-1.5 flex items-center gap-1 overflow-x-auto scrollbar-none shadow-2xs">
         {STATUS_TABS.map((tab) => {
           const isActive = activeTab === tab.key;
-          const count =
-            tab.key === 'ALL'
-              ? orders.length
-              : orders.filter((o) => {
-                  if (tab.key === 'CANCELED') return o.status === 'CANCELED' || o.status === 'CANCELLED';
-                  if (tab.key === 'SHIPPED') return o.status === 'SHIPPED' || o.status === 'SHIPPING';
-                  if (tab.key === 'DELIVERED') return o.status === 'DELIVERED' || o.status === 'COMPLETED';
-                  return o.status === tab.key;
-                }).length;
+          const count = orders.filter((o) => matchesTab(o, tab.key)).length;
 
           return (
             <button
@@ -250,14 +254,14 @@ export default function OrderListPage() {
 
                     <div className="flex-1 min-w-0">
                       <h4 className="text-[14px] font-bold text-ink line-clamp-1">
-                        {firstItem.name || firstItem.productName || firstItem.productNameSnapshot || 'Sản phẩm thể thao'}
+                        {firstItem.name || firstItem.productName || firstItem.productNameSnapshot || t('Sản phẩm thể thao')}
                       </h4>
                       <p className="text-[12px] text-ink-muted mt-0.5">
-                        Phân loại: {firstItem.variant || firstItem.variantName || firstItem.variantSnapshot || 'Tiêu chuẩn'} · Số lượng: x{firstItem.quantity || 1}
+                        {t('Phân loại:')} {firstItem.variant || firstItem.variantName || firstItem.variantSnapshot || t('Tiêu chuẩn')} {t('· Số lượng: x')}{firstItem.quantity || 1}
                       </p>
                       {rawItems.length > 1 && (
                         <p className="text-[11.5px] text-ink-subtle mt-1">
-                          và {rawItems.length - 1} sản phẩm khác trong kiện hàng...
+                          {t('và')} {rawItems.length - 1} {t('sản phẩm khác trong kiện hàng...')}
                         </p>
                       )}
                     </div>
@@ -273,10 +277,10 @@ export default function OrderListPage() {
                 {/* Order Card Footer */}
                 <div className="px-5 py-3 border-t border-line bg-page/30 flex flex-wrap items-center justify-between gap-3">
                   <div className="text-[12.5px] text-ink-muted">
-                    <span>Tổng số lượng: </span>
-                    <strong className="text-ink">{totalItemsCount} món</strong>
+                    <span>{t('Tổng số lượng:')} </span>
+                    <strong className="text-ink">{totalItemsCount} {t('món')}</strong>
                     <span className="mx-2">·</span>
-                    <span>Thành tiền: </span>
+                    <span>{t('Thành tiền:')} </span>
                     <strong className="text-[15px] text-accent font-extrabold">
                       {formatCurrency(order.total || order.totalAmount || 0)}
                     </strong>
@@ -289,7 +293,7 @@ export default function OrderListPage() {
                         onClick={() => openModal('cancel_order_modal', { orderId: order.id, orderCode: order.orderCode || order.code })}
                         className="px-3 py-1.5 rounded-md border border-line text-danger hover:bg-danger-soft text-[12px] font-bold transition"
                       >
-                        Hủy đơn
+                        {t('Hủy đơn')}
                       </button>
                     )}
 
@@ -298,13 +302,13 @@ export default function OrderListPage() {
                         type="button"
                         onClick={() =>
                           openModal('review_modal', {
-                            productId: firstItem.productId || 1,
+                            productId: firstItem.productId,
                             productName: firstItem.name || firstItem.productName,
                           })
                         }
                         className="px-3 py-1.5 rounded-md border border-line text-amber-600 hover:bg-amber-50 text-[12px] font-bold transition"
                       >
-                        Đánh giá
+                        {t('Đánh giá')}
                       </button>
                     )}
 
@@ -315,15 +319,16 @@ export default function OrderListPage() {
                         disabled={payingOrderId !== null}
                         className="px-3 py-1.5 rounded-md bg-surface border border-accent text-accent text-[12px] font-bold hover:bg-accent-soft transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        {payingOrderId === order.id ? 'Đang chuyển tới VNPay...' : 'Tiếp tục thanh toán'}
+                        {payingOrderId === order.id ? t('Đang chuyển tới VNPay...') : t('Tiếp tục thanh toán')}
                       </button>
                     ) : canReorder(order) ? (
                       <button
                         type="button"
                         onClick={() => handleReorder(order)}
-                        className="px-3 py-1.5 rounded-md bg-surface border border-line text-ink text-[12px] font-bold hover:bg-surface-2 transition"
+                        disabled={reorderingId !== null}
+                        className="px-3 py-1.5 rounded-md bg-surface border border-line text-ink text-[12px] font-bold hover:bg-surface-2 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        Mua lại
+                        {reorderingId === order.id ? t('Đang thêm...') : t('Mua lại')}
                       </button>
                     ) : null}
 
@@ -332,7 +337,7 @@ export default function OrderListPage() {
                       className="px-3.5 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-white text-[12px] font-bold flex items-center gap-1 shadow-2xs transition"
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      <span>Xem chi tiết</span>
+                      <span>{t('Xem chi tiết')}</span>
                     </Link>
                   </div>
                 </div>
@@ -343,9 +348,9 @@ export default function OrderListPage() {
       ) : (
         <div className="bg-surface rounded-lg border border-line p-8 shadow-2xs">
           <EmptyState
-            title="Không có đơn hàng nào"
-            description="Bạn chưa có đơn hàng nào ở trạng thái này."
-            actionText="Khám phá sản phẩm ngay"
+            title={t('Không có đơn hàng nào')}
+            description={t('Bạn chưa có đơn hàng nào ở trạng thái này.')}
+            actionText={t('Khám phá sản phẩm ngay')}
             actionLink="/products"
           />
         </div>

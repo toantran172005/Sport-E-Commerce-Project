@@ -109,10 +109,10 @@ public class CouponServiceImpl implements CouponService {
 
         Instant now = Instant.now();
         if (coupon.getStartDate() != null && now.isBefore(coupon.getStartDate())) {
-            throw new AppException("Mã khuyến mãi chưa đến thời gian áp dụng");
+            throw new AppException("Mã giảm giá chưa đến thời gian áp dụng");
         }
         if (coupon.getEndDate() != null && now.isAfter(coupon.getEndDate())) {
-            throw new AppException("Mã khuyến mãi đã hết hạn");
+            throw new AppException("Mã giảm giá đã hết hạn");
         }
 
         if (coupon.getUsageLimit() != null && coupon.getUsedCount() != null && coupon.getUsedCount() >= coupon.getUsageLimit()) {
@@ -143,7 +143,6 @@ public class CouponServiceImpl implements CouponService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đơn hàng!"));
 
-        // Tăng lượt dùng nguyên tử: chỉ thành công khi chưa chạm giới hạn (chống vượt lượt khi nhiều người dùng cùng lúc)
         if (couponRepository.increaseUsedCountIfAvailable(coupon.getId()) == 0) {
             throw new AppException("Mã đã hết lượt sử dụng");
         }
@@ -165,7 +164,6 @@ public class CouponServiceImpl implements CouponService {
             try {
                 couponUsageRepository.save(couponUsage);
             } catch (DataIntegrityViolationException ex) {
-                // Chỉ mục duy nhất (coupon_id, user_id): cùng một khách dùng 1 mã ở 2 đơn đồng thời
                 throw new AppException("Bạn đã sử dụng mã giảm giá này rồi!");
             }
         }
@@ -173,7 +171,7 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable("coupons")
+    @Cacheable(cacheNames = "coupons", sync = true)
     public List<CouponResponse> getAvailableCoupons() {
         Instant now = Instant.now();
         return couponRepository.findByIsActiveTrue().stream()
@@ -185,6 +183,7 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "coupons", key = "'all|' + #p0", sync = true)
     public List<CouponResponse> getAllCoupons(boolean activeOnly) {
         if (activeOnly) {
             return getAvailableCoupons();
@@ -262,7 +261,7 @@ public class CouponServiceImpl implements CouponService {
     @CacheEvict(cacheNames = "coupons", allEntries = true)
     public CouponResponse updateCoupon(Long id, CouponRequest request) {
         Coupon coupon = couponRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá này"));
 
         if (request.getCode() != null && !request.getCode().trim().isEmpty()) {
             String cleanCode = request.getCode().trim().toUpperCase();
@@ -356,9 +355,9 @@ public class CouponServiceImpl implements CouponService {
     @CacheEvict(cacheNames = "coupons", allEntries = true)
     public CouponResponse toggleCouponStatus(Long id) {
         Coupon coupon = couponRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá này"));
         if (coupon.getEndDate() != null && Instant.now().isAfter(coupon.getEndDate())) {
-            throw new BadRequestException("Mã khuyến mãi đã hết hạn, không thể thay đổi trạng thái!");
+            throw new BadRequestException("Mã giảm giá đã hết hạn, không thể thay đổi trạng thái!");
         }
         coupon.setIsActive(!Boolean.TRUE.equals(coupon.getIsActive()));
         Coupon saved = couponRepository.save(coupon);
@@ -370,7 +369,7 @@ public class CouponServiceImpl implements CouponService {
     @CacheEvict(cacheNames = "coupons", allEntries = true)
     public void deleteCoupon(Long id) {
         Coupon coupon = couponRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã giảm giá này"));
 
         if (coupon.getOrders() != null && !coupon.getOrders().isEmpty()) {
             for (Order order : coupon.getOrders()) {

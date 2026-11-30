@@ -1,4 +1,6 @@
 import axiosClient from '../api/axiosClient.js';
+import { paymentMethodService } from './paymentMethodService.js';
+import { t } from '../i18n/index.js';
 
 export const paymentService = {
   /**
@@ -19,10 +21,17 @@ export const paymentService = {
    * còn đơn được giữ 24 giờ). Trả về URL cổng VNPay để chuyển hướng.
    */
   async getVnpayPaymentUrl(orderId) {
-    const res = await this.createPayment({ orderId, method: 'BANK_TRANSFER', bankCode: 'NCB' });
+    let bankCode = 'NCB';
+    try {
+      const saved = await paymentMethodService.list();
+      bankCode = (saved.find((m) => m.isDefault) || saved[0])?.bankCode || 'NCB';
+    } catch {
+      /* dùng NCB */
+    }
+    const res = await this.createPayment({ orderId, method: 'BANK_TRANSFER', bankCode });
     const url = res?.paymentUrl || res?.data?.paymentUrl;
     if (!url) {
-      throw new Error('Không nhận được liên kết cổng thanh toán VNPay.');
+      throw new Error(t('Không nhận được liên kết cổng thanh toán VNPay.'));
     }
     return url;
   },
@@ -41,6 +50,15 @@ export const paymentService = {
    * Xác thực kết quả trả về từ cổng VNPay Sandbox (kiểm tra chữ ký vnp_SecureHash & cập nhật trạng thái)
    * GET /api/payments/webhook
    */
+  /**
+   * Cổng giả lập (chỉ dev, backend bật PAYMENT_MOCK_ENABLED): lấy chuỗi query đã ký như VNPay trả về.
+   * POST /api/payments/mock/complete → { query }
+   */
+  async completeMockPayment(orderId, success) {
+    const response = await axiosClient.post('/payments/mock/complete', { orderId: Number(orderId), success: Boolean(success) });
+    return response?.data ?? response;
+  },
+
   async verifyVnPayReturn(vnpParams = {}) {
     const response = await axiosClient.get('/payments/webhook', {
       params: vnpParams,

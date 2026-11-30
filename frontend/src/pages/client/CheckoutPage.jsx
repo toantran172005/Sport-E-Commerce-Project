@@ -11,15 +11,19 @@ import {
 import { useAuth, useCart, useAddress, useOrder, useUI } from '@/context';
 import { formatCurrency } from '../../utils/formatters.js';
 import { formatFullAddress } from '../../utils/address.js';
-import { calculateDiscount } from '../../utils/pricing.js';
+import { calculateDiscount, isFreeShipSubtotal } from '../../utils/pricing.js';
+import useStoreSettings from '../../hooks/useStoreSettings.js';
 import { orderService } from '../../services/orderService.js';
 import { paymentService } from '../../services/paymentService.js';
+import { paymentMethodService } from '../../services/paymentMethodService.js';
 import { useShippingQuotes } from '../../hooks/useShippingQuotes.js';
 import LineNumberBadge from '../../components/common/LineNumberBadge.jsx';
 import { VoucherDropdown } from '../../components/promotion';
 import { PaymentMethodSelector } from '../../components/payment';
+import { t } from '../../i18n/index.js';
 
 export default function CheckoutPage() {
+  useStoreSettings();
   const { user } = useAuth();
   const { cart, selectedCartItems, removeFromCart, appliedCoupon, setAppliedCoupon } = useCart();
   const { selectedAddress } = useAddress();
@@ -29,7 +33,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (!user) {
-      showToast('Vui lòng đăng nhập để tiến hành đặt hàng', 'warning');
+      showToast(t('Vui lòng đăng nhập để tiến hành đặt hàng'), 'warning');
       navigate('/login?redirect=/checkout', { replace: true });
     }
   }, [user, navigate, showToast]);
@@ -71,9 +75,26 @@ export default function CheckoutPage() {
 
   const [selectedProviderCode, setSelectedProviderCode] = useState('GHN');
   const [paymentMethod, setPaymentMethod] = useState('BANK_TRANSFER');
+  const [savedMethods, setSavedMethods] = useState([]);
+  const [selectedBankCode, setSelectedBankCode] = useState('NCB');
+
+  useEffect(() => {
+    let cancelled = false;
+    paymentMethodService
+      .list()
+      .then((list) => {
+        if (cancelled) return;
+        setSavedMethods(list);
+        const def = list.find((m) => m.isDefault) || list[0];
+        if (def) setSelectedBankCode(def.bankCode);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [shippingNote, setShippingNote] = useState('Giao giờ hành chính');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Khóa chống đặt trùng: giữ nguyên khi thử lại cùng một lần thanh toán
   const idempotencyKeyRef = useRef(null);
 
   const { providers, quotes, loading: shippingLoading } = useShippingQuotes({
@@ -84,7 +105,7 @@ export default function CheckoutPage() {
 
   const currentQuote = quotes[selectedProviderCode];
   const shippingFee =
-    currentQuote?.shippingFee ?? (checkoutSubtotal >= 1000000 ? 0 : 30000);
+    currentQuote?.shippingFee ?? (isFreeShipSubtotal(checkoutSubtotal) ? 0 : 30000);
   const estimatedDeliveryDate = currentQuote?.formattedDeliveryDate || '';
   const isFreeShip = shippingFee === 0;
 
@@ -99,13 +120,13 @@ export default function CheckoutPage() {
 
   const handlePlaceOrder = async () => {
     if (checkoutItems.length === 0) {
-      showToast('Không có sản phẩm nào để đặt hàng!', 'error');
+      showToast(t('Không có sản phẩm nào để đặt hàng!'), 'error');
       navigate('/cart');
       return;
     }
 
     if (!selectedAddress) {
-      showToast('Vui lòng chọn hoặc thêm địa chỉ nhận hàng!', 'error');
+      showToast(t('Vui lòng chọn hoặc thêm địa chỉ nhận hàng!'), 'error');
       openModal('address_modal');
       return;
     }
@@ -118,7 +139,7 @@ export default function CheckoutPage() {
         .map((id) => Number(id));
       const hasRealCartItemIds = validCartItemIds.length > 0 && validCartItemIds.length === checkoutItems.length;
 
-      const fullAddressSnapshot = `${selectedAddress.recipientName || 'Khách hàng'} - ${selectedAddress.phoneNumber || '0901234567'} - ${formatFullAddress(selectedAddress)}`;
+      const fullAddressSnapshot = `${selectedAddress.recipientName || t('Khách hàng')} - ${selectedAddress.phoneNumber || '0901234567'} - ${formatFullAddress(selectedAddress)}`;
 
       const orderPayload = {
         userId: user?.id ? Number(user.id) : null,
@@ -179,7 +200,7 @@ export default function CheckoutPage() {
         shipment: {
           provider: {
             code: selectedProviderCode,
-            name: selectedProviderCode === 'GHTK' ? 'Giao Hàng Tiết Kiệm' : 'Giao Hàng Nhanh',
+            name: selectedProviderCode === 'GHTK' ? t('Giao Hàng Tiết Kiệm') : t('Giao Hàng Nhanh'),
           },
           trackingNumber: null,
           status: 'PENDING',
@@ -187,11 +208,11 @@ export default function CheckoutPage() {
         shippingAddress: `${formatFullAddress(selectedAddress)}`,
         shippingAddressSnapshot: fullAddressSnapshot,
         address: `${formatFullAddress(selectedAddress)}`,
-        receiverName: selectedAddress.recipientName || 'Khách hàng',
-        recipientName: selectedAddress.recipientName || 'Khách hàng',
-        customerName: selectedAddress.recipientName || user?.fullName || 'Khách hàng',
-        adminCustomerName: selectedAddress.recipientName || user?.fullName || 'Khách hàng',
-        userFullName: user?.fullName || selectedAddress.recipientName || 'Khách hàng',
+        receiverName: selectedAddress.recipientName || t('Khách hàng'),
+        recipientName: selectedAddress.recipientName || t('Khách hàng'),
+        customerName: selectedAddress.recipientName || user?.fullName || t('Khách hàng'),
+        adminCustomerName: selectedAddress.recipientName || user?.fullName || t('Khách hàng'),
+        userFullName: user?.fullName || selectedAddress.recipientName || t('Khách hàng'),
         receiverPhone: selectedAddress.phoneNumber || '0901234567',
         phoneNumber: selectedAddress.phoneNumber || '0901234567',
         items: checkoutItems.map((it) => ({
@@ -223,11 +244,11 @@ export default function CheckoutPage() {
         const paymentRes = await paymentService.createPayment({
           orderId,
           method: 'BANK_TRANSFER',
-          bankCode: 'NCB',
+          bankCode: selectedBankCode || 'NCB',
         });
         const paymentUrl = paymentRes?.paymentUrl || paymentRes?.data?.paymentUrl;
         if (!paymentUrl) {
-          throw new Error('Không nhận được liên kết cổng thanh toán VNPay.');
+          throw new Error(t('Không nhận được liên kết cổng thanh toán VNPay.'));
         }
         if (typeof setAppliedCoupon === 'function') {
           setAppliedCoupon(null);
@@ -239,17 +260,15 @@ export default function CheckoutPage() {
           orderId,
           method: 'COD',
         });
-        showToast('Đặt hàng thành công!', 'success');
+        showToast(t('Đặt hàng thành công!'), 'success');
         navigate(
           `/payment-result?orderId=${orderId}&orderCode=${orderCode}&method=COD`
         );
       }
     } catch (err) {
       console.error('Lỗi khi đặt hàng:', err);
-      // Server đã trả lời lỗi (hết hàng, sai dữ liệu...) → lần bấm sau là một lần đặt mới, cần khóa mới.
-      // Lỗi mạng/timeout (không có status) → giữ khóa để gửi lại không tạo đơn trùng.
       if (err?.status) idempotencyKeyRef.current = null;
-      showErrorModal(err, { title: 'Đặt Hàng Không Thành Công' });
+      showErrorModal(err, { title: t('Đặt Hàng Không Thành Công') });
     } finally {
       setIsSubmitting(false);
     }
@@ -262,15 +281,15 @@ export default function CheckoutPage() {
         <div className="flex items-center gap-2 text-[13px] text-ink-muted">
           <Link to="/cart" className="hover:text-accent flex items-center gap-1 transition">
             <ArrowLeft className="w-4 h-4" />
-            <span>Quay lại giỏ hàng</span>
+            <span>{t('Quay lại giỏ hàng')}</span>
           </Link>
           <span>/</span>
-          <span className="font-semibold text-ink">Thanh toán</span>
+          <span className="font-semibold text-ink">{t('Thanh toán')}</span>
         </div>
 
         <div className="flex items-center gap-2 text-[12px] font-semibold text-ink-muted bg-surface px-3 py-1 rounded-full border border-line">
           <ShieldCheck className="w-4 h-4 text-emerald-500" />
-          <span>Thanh toán an toàn &amp; Bảo mật SSL</span>
+          <span>{t('Thanh toán an toàn & Bảo mật SSL')}</span>
         </div>
       </div>
 
@@ -282,7 +301,7 @@ export default function CheckoutPage() {
             <div className="flex items-center justify-between mb-3 pb-2 border-b border-line">
               <h2 className="text-[15px] font-bold text-accent flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-accent" />
-                <span>Địa Chỉ Nhận Hàng</span>
+                <span>{t('Địa Chỉ Nhận Hàng')}</span>
               </h2>
               <button
                 type="button"
@@ -290,7 +309,7 @@ export default function CheckoutPage() {
                 className="text-[12.5px] font-bold text-accent hover:underline flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Thay đổi / Thêm mới</span>
+                <span>{t('Thay đổi / Thêm mới')}</span>
               </button>
             </div>
 
@@ -305,7 +324,7 @@ export default function CheckoutPage() {
                   </span>
                   {selectedAddress.isDefault && (
                     <span className="px-2 py-0.5 rounded-md bg-accent-soft text-accent text-[10.5px] font-bold">
-                      Mặc định
+                      {t('Mặc định')}
                     </span>
                   )}
                 </div>
@@ -315,13 +334,13 @@ export default function CheckoutPage() {
               </div>
             ) : (
               <div className="py-4 text-center">
-                <p className="text-[13px] text-ink-muted mb-2">Chưa có địa chỉ nhận hàng</p>
+                <p className="text-[13px] text-ink-muted mb-2">{t('Chưa có địa chỉ nhận hàng')}</p>
                 <button
                   type="button"
                   onClick={() => openModal('address_modal')}
                   className="px-3.5 py-1.5 rounded-md bg-accent hover:bg-accent/90 text-white text-[12px] font-bold transition"
                 >
-                  Thêm địa chỉ ngay
+                  {t('Thêm địa chỉ ngay')}
                 </button>
               </div>
             )}
@@ -332,11 +351,11 @@ export default function CheckoutPage() {
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-[15px] font-bold text-ink flex items-center gap-2">
                 <Truck className="w-4 h-4 text-accent" />
-                <span>Đơn Vị Vận Chuyển</span>
+                <span>{t('Đơn Vị Vận Chuyển')}</span>
               </h2>
               {shippingLoading && (
                 <span className="text-[11px] text-ink-subtle animate-pulse">
-                  Đang cập nhật biểu phí...
+                  {t('Đang cập nhật biểu phí...')}
                 </span>
               )}
             </div>
@@ -347,7 +366,7 @@ export default function CheckoutPage() {
                 const isSelected = selectedProviderCode === code;
                 const quote = quotes[code];
                 const providerFee =
-                  quote?.shippingFee ?? (checkoutSubtotal >= 1000000 ? 0 : 30000);
+                  quote?.shippingFee ?? (isFreeShipSubtotal(checkoutSubtotal) ? 0 : 30000);
                 const providerDate = quote?.formattedDeliveryDate;
 
                 return (
@@ -378,10 +397,10 @@ export default function CheckoutPage() {
                         <p className="text-[11px] text-ink-muted mt-0.5">
                           {providerDate ? (
                             <>
-                              Dự kiến giao hàng: <strong className="text-accent">{providerDate}</strong>
+                              {t('Dự kiến giao hàng:')} <strong className="text-accent">{providerDate}</strong>
                             </>
                           ) : (
-                            'Thời gian giao hàng: 2-3 ngày làm việc'
+                            t('Thời gian giao hàng: 2-3 ngày làm việc')
                           )}
                         </p>
                       </div>
@@ -390,7 +409,7 @@ export default function CheckoutPage() {
                     <span className="text-[13px] font-bold text-ink">
                       {providerFee === 0 ? (
                         <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">
-                          Miễn phí (Freeship)
+                          {t('Miễn phí (Freeship)')}
                         </span>
                       ) : (
                         formatCurrency(providerFee)
@@ -404,13 +423,13 @@ export default function CheckoutPage() {
             {/* Note input */}
             <div className="mt-4 pt-3 border-t border-line">
               <label className="block text-[12px] font-semibold text-ink-muted mb-1">
-                Ghi chú cho shipper:
+                {t('Ghi chú cho shipper:')}
               </label>
               <input
                 type="text"
                 value={shippingNote}
                 onChange={(e) => setShippingNote(e.target.value)}
-                placeholder="Ví dụ: Gọi trước khi giao 15 phút, giao giờ hành chính..."
+                placeholder={t('Ví dụ: Gọi trước khi giao 15 phút, giao giờ hành chính...')}
                 className="w-full h-9 px-3 rounded-md bg-page border border-line text-[12.5px] text-ink focus:outline-none focus:border-accent"
               />
             </div>
@@ -420,16 +439,19 @@ export default function CheckoutPage() {
           <PaymentMethodSelector
             paymentMethod={paymentMethod}
             setPaymentMethod={setPaymentMethod}
+            savedMethods={savedMethods}
+            selectedBankCode={selectedBankCode}
+            setSelectedBankCode={setSelectedBankCode}
           />
         </div>
 
         {/* Right Column: Order Summary (5 cols) */}
-        <div className="lg:col-span-5 space-y-4 sticky top-[84px]">
+        <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-[84px]">
           <div className="bg-surface rounded-lg border border-line p-5 space-y-4 shadow-xs">
             <h2 className="text-[15px] font-bold text-ink pb-2 border-b border-line flex items-center justify-between">
-              <span>Đơn Hàng ({checkoutItems.length} sản phẩm)</span>
+              <span>{t('Đơn Hàng (')}{checkoutItems.length} {t('sản phẩm)')}</span>
               <Link to="/cart" className="text-[12px] font-normal text-accent hover:underline">
-                Sửa giỏ hàng
+                {t('Sửa giỏ hàng')}
               </Link>
             </h2>
 
@@ -468,7 +490,7 @@ export default function CheckoutPage() {
             {/* Voucher Dropdown integration */}
             <div className="pt-3 border-t border-line">
               <label className="block text-[12px] font-semibold text-ink-muted mb-1.5">
-                Mã giảm giá / Voucher:
+                {t('Mã giảm giá:')}
               </label>
               <VoucherDropdown orderSubtotal={checkoutSubtotal} direction="down" />
             </div>
@@ -476,18 +498,18 @@ export default function CheckoutPage() {
             {/* Price Calculation breakdown */}
             <div className="pt-3 border-t border-line space-y-2 text-[12.5px]">
               <div className="flex justify-between text-ink-muted">
-                <span>Tạm tính hàng hóa:</span>
+                <span>{t('Tạm tính hàng hóa:')}</span>
                 <span className="font-bold text-ink">
                   {formatCurrency(checkoutSubtotal)}
                 </span>
               </div>
 
               <div className="flex justify-between text-ink-muted">
-                <span>Phí vận chuyển ({selectedProviderCode}):</span>
+                <span>{t('Phí vận chuyển (')}{selectedProviderCode}):</span>
                 <span className="font-bold text-ink">
                   {isFreeShip ? (
                     <span className="text-emerald-600 dark:text-emerald-400">
-                      0 ₫ (Miễn phí)
+                      {t('0 ₫ (Miễn phí)')}
                     </span>
                   ) : (
                     formatCurrency(shippingFee)
@@ -497,20 +519,20 @@ export default function CheckoutPage() {
 
               {estimatedDeliveryDate && (
                 <div className="flex justify-between text-[11.5px] text-ink-subtle">
-                  <span>Dự kiến giao hàng:</span>
+                  <span>{t('Dự kiến giao hàng:')}</span>
                   <span className="font-semibold text-accent">{estimatedDeliveryDate}</span>
                 </div>
               )}
 
               {discountAmount > 0 && (
                 <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-bold">
-                  <span>Giảm giá Voucher:</span>
+                  <span>{t('Giảm giá từ mã:')}</span>
                   <span>-{formatCurrency(discountAmount)}</span>
                 </div>
               )}
 
               <div className="flex justify-between items-baseline pt-2.5 border-t border-line">
-                <span className="text-[14px] font-bold text-ink">Tổng thanh toán:</span>
+                <span className="text-[14px] font-bold text-ink">{t('Tổng thanh toán:')}</span>
                 <span className="text-2xl font-extrabold text-accent">
                   {formatCurrency(totalAmount)}
                 </span>
@@ -524,13 +546,13 @@ export default function CheckoutPage() {
               onClick={handlePlaceOrder}
               className="w-full h-11 rounded-md bg-accent hover:bg-accent/90 text-white text-[14px] font-bold shadow-xs flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
             >
-              <span>{isSubmitting ? 'Đang xử lý...' : 'Xác Nhận Đặt Hàng'}</span>
+              <span>{isSubmitting ? t('Đang xử lý...') : t('Xác Nhận Đặt Hàng')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
             <div className="text-center text-[11px] text-ink-muted flex items-center justify-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Bảo mật thông tin giao dịch 100%</span>
+              <span>{t('Bảo mật thông tin giao dịch 100%')}</span>
             </div>
           </div>
         </div>

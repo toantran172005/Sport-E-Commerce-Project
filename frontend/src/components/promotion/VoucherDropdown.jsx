@@ -3,8 +3,8 @@ import { Ticket, ChevronRight, X, Check, AlertCircle, Clock } from 'lucide-react
 import { useCart, useCatalog, useUI } from '@/context';
 import { couponService } from '../../services/couponService';
 import { formatCurrency } from '../../utils/formatters';
+import { t } from '../../i18n/index.js';
 
-// Voucher đã quá ngày kết thúc (so với thời điểm `nowMs`)
 const isCouponExpired = (coupon, nowMs) => {
   if (!coupon?.endDate) return false;
   const end = new Date(coupon.endDate);
@@ -17,20 +17,15 @@ export default function VoucherDropdown({
   className = '',
 }) {
   const { coupons = [], refreshCoupons } = useCatalog();
-  // appliedCoupon nằm trong CartContext (không phải Catalog)
   const { appliedCoupon, setAppliedCoupon } = useCart();
   const { showToast } = useUI();
   const [isOpen, setIsOpen] = useState(false);
   const [inputCode, setInputCode] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [isApplying, setIsApplying] = useState(false);
-  // Mốc thời gian dùng để xét hạn voucher; cập nhật mỗi lần mở panel
   const [nowMs, setNowMs] = useState(() => Date.now());
   const panelRef = useRef(null);
 
-  // Danh sách hiển thị: mã đang bật và đã đến ngày bắt đầu.
-  // - Mã còn hạn + còn lượt: dùng được.
-  // - Mã đã hết hạn: vẫn hiện nhưng gắn nhãn "Hết hạn" và không chọn được (xếp cuối danh sách).
   const { availableCoupons, voucherList } = useMemo(() => {
     const usable = [];
     const expiredList = [];
@@ -82,7 +77,7 @@ export default function VoucherDropdown({
       const fresh = coupons.find((c) => c.code === appliedCoupon.code);
       if (fresh && isCouponExpired(fresh, nowMs)) {
         setAppliedCoupon(null);
-        showToast?.(`Mã ${appliedCoupon.code} đã hết hạn nên được bỏ chọn`, 'error');
+        showToast?.(t('Mã {0} đã hết hạn nên được bỏ chọn', [appliedCoupon.code]), 'error');
         return;
       }
       const minReq = appliedCoupon.minOrderAmount || appliedCoupon.minOrder || 0;
@@ -94,7 +89,6 @@ export default function VoucherDropdown({
 
   const handleTogglePanel = () => {
     if (!isOpen) {
-      // Mỗi lần mở: cập nhật mốc thời gian + tải lại danh sách để không dùng dữ liệu cũ
       setNowMs(Date.now());
       if (typeof refreshCoupons === 'function') refreshCoupons();
     }
@@ -122,9 +116,9 @@ export default function VoucherDropdown({
       setAppliedCoupon(validCoupon);
       setInputCode('');
       setIsOpen(false);
-      showToast(res?.message || `Đã áp dụng mã giảm giá ${validCoupon.code} thành công!`, 'success');
+      showToast(res?.message || t('Đã áp dụng mã giảm giá {0} thành công!', [validCoupon.code]), 'success');
     } catch (err) {
-      const msg = err.message || 'Mã giảm giá không hợp lệ hoặc đã hết hạn.';
+      const msg = err.message || t('Mã giảm giá không hợp lệ hoặc đã hết hạn.');
       setErrorMsg(msg);
       showToast(msg, 'error');
     } finally {
@@ -139,13 +133,13 @@ export default function VoucherDropdown({
 
   const handleSelectCoupon = async (coupon) => {
     if (isCouponExpired(coupon, nowMs)) {
-      showToast('Mã khuyến mãi đã hết hạn', 'error');
+      showToast(t('Mã khuyến mãi đã hết hạn'), 'error');
       return;
     }
     const minReq = coupon.minOrderAmount || coupon.minOrder || 0;
     if (orderSubtotal < minReq) {
       showToast(
-        `Cần mua thêm ${formatCurrency(minReq - orderSubtotal)} để áp dụng voucher này`,
+        t('Cần mua thêm {0} để dùng mã này', [formatCurrency(minReq - orderSubtotal)]),
         'error'
       );
       return;
@@ -194,7 +188,7 @@ export default function VoucherDropdown({
         <div className="flex items-center gap-2.5 min-w-0">
           <Ticket className="w-4 h-4 text-accent shrink-0" />
           <span className="text-[13px] font-bold text-ink shrink-0">
-            Delta Voucher
+            {t('Mã giảm giá Delta Sport')}
           </span>
           {appliedCoupon ? (
             <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-accent-soft text-accent truncate border border-accent/30">
@@ -205,7 +199,7 @@ export default function VoucherDropdown({
             </span>
           ) : (
             <span className="text-[12px] text-ink-muted truncate">
-              Chọn hoặc nhập mã giảm giá
+              {t('Chọn hoặc nhập mã giảm giá')}
             </span>
           )}
         </div>
@@ -215,9 +209,9 @@ export default function VoucherDropdown({
             <span
               onClick={handleRemoveCoupon}
               className="text-[11.5px] font-bold text-danger hover:underline p-1"
-              title="Bỏ chọn mã"
+              title={t('Bỏ chọn mã')}
             >
-              Bỏ chọn
+              {t('Bỏ chọn')}
             </span>
           )}
           <ChevronRight
@@ -242,7 +236,7 @@ export default function VoucherDropdown({
             <div className="flex items-center gap-2">
               <Ticket className="w-4 h-4 text-accent" />
               <h3 className="text-[14px] font-extrabold text-ink">
-                Chọn Delta Voucher
+                {t('Chọn mã giảm giá')}
               </h3>
             </div>
             <button
@@ -264,7 +258,7 @@ export default function VoucherDropdown({
                   setInputCode(e.target.value.toUpperCase());
                   setErrorMsg('');
                 }}
-                placeholder="Nhập mã ưu đãi..."
+                placeholder={t('Nhập mã ưu đãi...')}
                 className="flex-1 h-9 px-3 rounded-md bg-page border border-line text-[12.5px] font-mono text-ink placeholder:text-ink-subtle focus:outline-none focus:border-accent"
               />
               <button
@@ -272,7 +266,7 @@ export default function VoucherDropdown({
                 disabled={isApplying}
                 className="px-3.5 h-9 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs transition disabled:opacity-50"
               >
-                {isApplying ? 'Đang kiểm tra...' : 'Áp dụng'}
+                {isApplying ? t('Đang kiểm tra...') : t('Áp dụng')}
               </button>
             </div>
             {errorMsg && (
@@ -286,12 +280,12 @@ export default function VoucherDropdown({
           {/* Danh sách Voucher từ kho */}
           <div className="space-y-2.5 max-h-70 overflow-y-auto pr-1">
             <p className="text-[11px] font-extrabold text-ink-subtle uppercase tracking-wider">
-              Mã giảm giá khả dụng ({availableCoupons.length})
+              {t('Mã giảm giá khả dụng (')}{availableCoupons.length})
             </p>
 
             {voucherList.length === 0 ? (
               <p className="text-[12px] text-ink-muted py-4 text-center">
-                Hiện chưa có mã giảm giá nào đang hoạt động.
+                {t('Hiện chưa có mã giảm giá nào đang hoạt động.')}
               </p>
             ) : (
               voucherList.map(({ coupon: c, expired }) => {
@@ -304,7 +298,7 @@ export default function VoucherDropdown({
                     {expired && (
                       <p className="mb-1 flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wide text-danger">
                         <Clock className="w-3 h-3" />
-                        Hết hạn
+                        {t('Hết hạn')}
                       </p>
                     )}
                   <div
@@ -329,24 +323,22 @@ export default function VoucherDropdown({
 
                       <p className="text-[12px] font-bold text-ink">
                         {c.discountType === 'PERCENTAGE'
-                          ? `Giảm ${c.discountValue || c.discount}%${
-                              c.maxDiscountAmount
-                                ? ` (Tối đa ${formatCurrency(c.maxDiscountAmount)})`
-                                : ''
-                            }`
+                          ? t('Giảm {0}%{1}', [c.discountValue || c.discount, c.maxDiscountAmount
+                                ? t(' (Tối đa {0})', [formatCurrency(c.maxDiscountAmount)])
+                                : ''])
                           : c.discountType === 'FREE_SHIPPING'
-                            ? 'Miễn phí vận chuyển'
-                            : `Giảm ${formatCurrency(c.discountValue || c.discount)}`}
+                            ? t('Miễn phí vận chuyển')
+                            : t('Giảm {0}', [formatCurrency(c.discountValue || c.discount)])}
                       </p>
 
                       <p className="text-[11px] text-ink-muted">
-                        Đơn tối thiểu: {formatCurrency(minReq)}
+                        {t('Đơn tối thiểu:')} {formatCurrency(minReq)}
                       </p>
 
                       {!expired && !isEligible && (
                         <p className="text-[10.5px] font-medium text-danger flex items-center gap-1">
                           <span>
-                            Mua thêm {formatCurrency(minReq - orderSubtotal)} để dùng
+                            {t('Mua thêm')} {formatCurrency(minReq - orderSubtotal)} {t('để dùng')}
                           </span>
                         </p>
                       )}

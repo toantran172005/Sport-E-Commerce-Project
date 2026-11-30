@@ -15,19 +15,19 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class UpdateProductRequest {
-    @NotNull(message = "category_id không được để trống")
+    @NotNull(message = "Vui lòng chọn danh mục")
     private Long categoryId;
 
     private Long brandId;
 
-    @NotBlank(message = "name không được để trống")
+    @NotBlank(message = "Tên không được để trống")
     private String name;
 
     private String description;
     private String sportType;
 
-    @NotNull(message = "base_price không được để trống")
-    @Positive(message = "base_price phải lớn hơn 0")
+    @NotNull(message = "Giá gốc không được để trống")
+    @Positive(message = "Giá gốc phải lớn hơn 0")
     private Double basePrice;
 
     private Double salePrice;
