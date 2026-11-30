@@ -13,12 +13,16 @@ RUN mvn -B -q -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
+# Cai dat tzdata de dong bo mui gio Viet Nam (GMT+7)
+RUN apt-get update && apt-get install -y --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/*
+ENV TZ=Asia/Ho_Chi_Minh
+
 # Chay bang user thuong, khong dung root
 RUN useradd --system --uid 1001 appuser
 COPY --from=build /build/target/*.jar app.jar
 USER appuser
 
 EXPOSE 8080
-# Gioi han heap theo RAM cua container
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+# Gioi han heap theo RAM cua container va dam bao mui gio JVM la Asia/Ho_Chi_Minh
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -Duser.timezone=Asia/Ho_Chi_Minh"
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
