@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Mail,
@@ -14,10 +14,12 @@ import { authService } from '../../services/authService.js';
 import { ROLES, getDefaultAdminPath, isAdminPathAllowed } from '../../utils/permissions.js';
 import AuthBanner from '../../components/auth/AuthBanner.jsx';
 import BrandLogo from '../../components/common/BrandLogo.jsx';
+import { clearLoggingOut } from '../../utils/logoutFlag.js';
+import { t } from '../../i18n/index.js';
 
 export default function LoginPage() {
   const { setUser } = useAuth();
-  const { showToast } = useUI();
+  const { showToast, activeModal, closeModal } = useUI();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectUrl = searchParams.get('redirect') || '/';
@@ -28,13 +30,19 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // Vào trang đăng nhập: xong việc đăng xuất, và không để sót hộp thoại "Yêu cầu đăng nhập" của trang trước
+  useEffect(() => {
+    clearLoggingOut();
+    if (activeModal === 'login_required_modal') closeModal();
+  }, [activeModal, closeModal]);
+
   const executeLogin = async (loginEmail, loginPassword) => {
     setError('');
     setLoading(true);
     try {
       const res = await authService.login({ email: loginEmail, password: loginPassword });
       setUser(res.user);
-      showToast(`Đăng nhập thành công! Xin chào ${res.user.fullName || res.user.name}`, 'success');
+      showToast(t('Đăng nhập thành công! Xin chào {0}', [res.user.fullName || res.user.name]), 'success');
       
       if (res.user.mustChangePassword) {
         navigate('/force-change-password', { replace: true });
@@ -54,11 +62,11 @@ export default function LoginPage() {
       }
     } catch (err) {
       if (err.status === 403 && /xác thực/i.test(err.message || '')) {
-        showToast('Tài khoản chưa xác thực email. Vui lòng nhập mã xác thực đã gửi tới email của bạn.', 'warning');
+        showToast(t('Tài khoản chưa xác thực email. Vui lòng nhập mã xác thực đã gửi tới email của bạn.'), 'warning');
         navigate(`/verify-otp?email=${encodeURIComponent(loginEmail.trim())}&purpose=REGISTER&resend=1`);
         return;
       }
-      setError(err.message || 'Email hoặc mật khẩu không chính xác');
+      setError(err.message || t('Email hoặc mật khẩu không chính xác'));
     } finally {
       setLoading(false);
     }
@@ -74,16 +82,16 @@ export default function LoginPage() {
     localStorage.removeItem('token');
     localStorage.removeItem('refreshToken');
     setUser(null);
-    showToast('Đang duyệt web với tư cách Khách vãng lai (Guest)', 'info');
+    showToast(t('Đang duyệt web với tư cách Khách vãng lai (Guest)'), 'info');
     navigate('/');
   };
 
   return (
-    <div className="min-h-screen bg-page flex flex-col text-ink transition-colors">
+    <div className="min-h-dvh bg-page flex flex-col text-ink transition-colors">
       {/* Top Header */}
       <header className="bg-surface border-b border-line h-16">
         <div className="max-w-[1360px] mx-auto px-4 md:px-8 h-full flex items-center justify-between">
-          <Link to="/" className="flex items-center" aria-label="Delta Sport - Trang chủ">
+          <Link to="/" className="flex items-center" aria-label={t('Delta Sport - Trang chủ')}>
             <BrandLogo className="h-9 w-auto" />
           </Link>
 
@@ -91,7 +99,7 @@ export default function LoginPage() {
             to="/"
             className="text-[12.5px] font-bold text-accent hover:underline flex items-center gap-1"
           >
-            <span>Duyệt cửa hàng</span>
+            <span>{t('Duyệt cửa hàng')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -108,10 +116,10 @@ export default function LoginPage() {
             <div className="max-w-md w-full mx-auto space-y-6">
               <div>
                 <h1 className="text-2xl font-bold text-ink">
-                  Đăng Nhập Tài Khoản
+                  {t('Đăng Nhập Tài Khoản')}
                 </h1>
                 <p className="text-[13px] text-ink-muted mt-1">
-                  Nhập email và mật khẩu để tiếp tục mua sắm
+                  {t('Nhập email và mật khẩu để tiếp tục mua sắm')}
                 </p>
               </div>
 
@@ -125,7 +133,7 @@ export default function LoginPage() {
               <div className="space-y-2">
                 <p className="text-[11.5px] font-bold text-ink-subtle uppercase tracking-wider flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-accent" />
-                  <span>Hoặc duyệt web không cần đăng nhập:</span>
+                  <span>{t('Hoặc duyệt web không cần đăng nhập:')}</span>
                 </p>
 
                 <div className="grid grid-cols-1 gap-2">
@@ -141,15 +149,15 @@ export default function LoginPage() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-[12.5px] font-bold text-ink truncate">
-                          Duyệt web với tư cách Khách (Guest)
+                          {t('Duyệt web với tư cách Khách (Guest)')}
                         </p>
                         <p className="text-[11px] text-ink-muted truncate">
-                          Chưa đăng nhập • Xem hàng, khi đặt đơn sẽ yêu cầu đăng nhập
+                          {t('Chưa đăng nhập • Xem hàng, khi đặt đơn sẽ yêu cầu đăng nhập')}
                         </p>
                       </div>
                     </div>
                     <span className="text-[11.5px] font-bold text-ink-muted group-hover:text-ink shrink-0 ml-2">
-                      Vào xem →
+                      {t('Vào xem →')}
                     </span>
                   </button>
                 </div>
@@ -158,14 +166,14 @@ export default function LoginPage() {
               <div className="relative flex items-center justify-center">
                 <div className="border-t border-line w-full" />
                 <span className="bg-surface px-3 text-[11px] font-bold text-ink-subtle uppercase tracking-wider absolute">
-                  Hoặc đăng nhập thủ công
+                  {t('Hoặc đăng nhập thủ công')}
                 </span>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Email đăng nhập
+                    {t('Email đăng nhập')}
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -174,7 +182,7 @@ export default function LoginPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Nhập email đăng nhập"
+                      placeholder={t('Nhập email đăng nhập')}
                       className="w-full h-10 pl-9 pr-3 rounded-md bg-page dark:bg-surface-2 border border-line dark:border-line text-[13px] focus:outline-none focus:border-accent"
                     />
                   </div>
@@ -183,13 +191,13 @@ export default function LoginPage() {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300">
-                      Mật khẩu
+                      {t('Mật khẩu')}
                     </label>
                     <Link
                       to="/forgot-password"
                       className="text-[11.5px] text-accent font-bold hover:underline"
                     >
-                      Quên mật khẩu?
+                      {t('Quên mật khẩu?')}
                     </Link>
                   </div>
                   <div className="relative">
@@ -217,15 +225,15 @@ export default function LoginPage() {
                   disabled={loading}
                   className="w-full h-10.5 rounded-md bg-accent hover:bg-accent-hover text-white text-[13.5px] font-bold shadow-xs flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
                 >
-                  <span>{loading ? 'Đang xác thực...' : 'Đăng Nhập'}</span>
+                  <span>{loading ? t('Đang xác thực...') : t('Đăng Nhập')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
 
               <div className="text-center text-[12.5px] text-ink-muted">
-                Chưa có tài khoản?{' '}
+                {t('Chưa có tài khoản?')}{' '}
                 <Link to="/register" className="text-accent font-bold hover:underline">
-                  Đăng ký tài khoản mới
+                  {t('Đăng ký tài khoản mới')}
                 </Link>
               </div>
             </div>

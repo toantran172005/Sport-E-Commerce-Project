@@ -1,11 +1,14 @@
+
+import { t, locale } from '../i18n/index.js';
+
 /**
  * Utility functions for Vietnamese localization, currency, dates and phone formatting.
  * Uses memoized Intl singletons for high performance.
  */
 
-const currencyFormatter = new Intl.NumberFormat('vi-VN');
+const currencyFormatter = new Intl.NumberFormat(locale);
 
-const deliveryDateFormatter = new Intl.DateTimeFormat('vi-VN', {
+const deliveryDateFormatter = new Intl.DateTimeFormat(locale, {
   weekday: 'long',
   day: '2-digit',
   month: '2-digit',
@@ -28,7 +31,7 @@ export function formatDateTime(isoString) {
   if (!isoString) return '';
   const d = new Date(isoString);
   if (Number.isNaN(d.getTime())) return isoString;
-  return d.toLocaleString('vi-VN', {
+  return d.toLocaleString(locale, {
     timeZone: 'Asia/Ho_Chi_Minh',
     day: '2-digit',
     month: '2-digit',
@@ -45,7 +48,7 @@ export function formatDate(isoString) {
   if (!isoString) return '';
   const d = new Date(isoString);
   if (Number.isNaN(d.getTime())) return isoString;
-  return d.toLocaleDateString('vi-VN', {
+  return d.toLocaleDateString(locale, {
     timeZone: 'Asia/Ho_Chi_Minh',
     day: '2-digit',
     month: '2-digit',
@@ -78,9 +81,9 @@ export function formatPhone(phone) {
 /** Rút gọn tiền VND cho nhãn biểu đồ: 1,2 tỷ / 35 tr / 800 k */
 export function formatCompactMoney(v) {
   const n = Number(v) || 0;
-  const trim = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
-  if (n >= 1e9) return `${trim(n / 1e9)} tỷ`;
-  if (n >= 1e6) return `${trim(n / 1e6)} tr`;
-  if (n >= 1e3) return `${trim(n / 1e3)} k`;
+  const trim = (x) => String(Math.round(x * 10) / 10).replace('.', locale === 'vi-VN' ? ',' : '.');
+  if (n >= 1e9) return t('{0} tỷ', [trim(n / 1e9)]);
+  if (n >= 1e6) return t('{0} tr', [trim(n / 1e6)]);
+  if (n >= 1e3) return t('{0} k', [trim(n / 1e3)]);
   return String(Math.round(n));
 }

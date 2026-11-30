@@ -6,6 +6,7 @@ import { hasPermission, isBackOfficeRole, ROLES } from '../utils/permissions.js'
 import { invalidateShippingCache } from '../services/shippingService.js';
 import { getCookie } from '../utils/cookie.js';
 import { cleanMultiUserStorage } from '../utils/storageCleanup.js';
+import { t } from '../i18n/index.js';
 
 const AuthContext = createContext(null);
 
@@ -94,7 +95,7 @@ export function AuthProvider({ children }) {
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    throw new Error('useAuth phải được sử dụng bên trong AuthProvider');
+    throw new Error(t('useAuth phải được sử dụng bên trong AuthProvider'));
   }
   return ctx;
 }

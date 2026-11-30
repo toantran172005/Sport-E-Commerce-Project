@@ -5,6 +5,7 @@ import { useUI } from './UIContext.jsx';
 import { orderService } from '../services/orderService.js';
 import { useLiveRefresh } from '../hooks/useLiveRefresh.js';
 import { getCookie } from '../utils/cookie.js';
+import { t } from '../i18n/index.js';
 
 const OrderContext = createContext(null);
 
@@ -140,15 +141,15 @@ export function OrderProvider({ children }) {
               {
                 id: Date.now(),
                 status: 'CANCELED',
-                note: `Hủy đơn: ${reason}${isPaid ? ' (chờ hoàn tiền)' : ''}`,
+                note: t('Hủy đơn: {0}{1}', [reason, isPaid ? t(' (chờ hoàn tiền)') : '']),
                 createdAt: new Date().toISOString(),
-                changedBy: { id: user?.id || 1, fullName: user?.fullName || 'Khách hàng' },
+                changedBy: { id: user?.id || 1, fullName: user?.fullName || t('Khách hàng') },
               },
             ],
           };
         })
       );
-      showToast(`Đã hủy đơn hàng #${String(orderId).replace('ORD-', '')}`, 'success');
+      showToast(t('Đã hủy đơn hàng #{0}', [String(orderId).replace('ORD-', '')]), 'success');
     },
     [setOrders, showToast, user]
   );
@@ -167,7 +168,7 @@ export function OrderProvider({ children }) {
       } catch (err) {
         const errorMsg = err.response?.data?.message || err.message;
         console.error('Lỗi gọi API cập nhật trạng thái đơn:', errorMsg);
-        showToast(errorMsg || 'Không thể cập nhật trạng thái đơn hàng', 'error');
+        showToast(errorMsg || t('Không thể cập nhật trạng thái đơn hàng'), 'error');
         throw err;
       }
 
@@ -209,7 +210,7 @@ export function OrderProvider({ children }) {
               {
                 id: Date.now(),
                 status: nextStatus,
-                note: note || `Cập nhật trạng thái sang ${nextStatus}`,
+                note: note || t('Cập nhật trạng thái sang {0}', [nextStatus]),
                 createdAt: new Date().toISOString(),
                 changedBy: { id: user?.id || 99, fullName: user?.fullName || 'Admin' },
               },
@@ -274,7 +275,7 @@ export function OrderProvider({ children }) {
 export function useOrder() {
   const ctx = useContext(OrderContext);
   if (!ctx) {
-    throw new Error('useOrder phải được sử dụng bên trong OrderProvider');
+    throw new Error(t('useOrder phải được sử dụng bên trong OrderProvider'));
   }
   return ctx;
 }

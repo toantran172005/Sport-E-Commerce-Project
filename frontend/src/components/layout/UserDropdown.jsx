@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   User,
   Package,
@@ -10,29 +10,28 @@ import {
   Moon,
 } from "lucide-react";
 import { useAuth, useOrder, useWishlist, useUI, useTheme } from '@/context';
-import { authService } from "../../services/authService.js";
+import { useLogout } from "../../hooks/useLogout.js";
 import Avatar from "../common/Avatar.jsx";
+import LanguageSwitcher from "../common/LanguageSwitcher.jsx";
 import { getDefaultAdminPath, ROLE_LABELS_VI } from "../../utils/permissions.js";
+import { t } from '../../i18n/index.js';
 
 export default function UserDropdown() {
-  const { user, setUser } = useAuth();
+  const { user } = useAuth();
   const { orders } = useOrder();
   const { wishlistIds } = useWishlist();
-  const { isUserMenuOpen, setIsUserMenuOpen, showToast } = useUI();
+  const { isUserMenuOpen, setIsUserMenuOpen } = useUI();
   const { isDarkMode, toggleDarkMode } = useTheme();
-  const navigate = useNavigate();
+  const logout = useLogout();
 
   if (!isUserMenuOpen) return null;
 
   const handleLogout = () => {
     setIsUserMenuOpen(false);
-    authService.logout();
-    setUser(null);
-    showToast("Đã đăng xuất thành công", 'success');
-    navigate("/login");
+    logout();
   };
 
-  const displayName = user?.fullName || user?.name || "Khách hàng";
+  const displayName = user?.fullName || user?.name || t('Khách hàng');
   const displayEmail = user?.email || "khach@deltasport.vn";
   const isAdmin = user?.role === "ADMIN" || user?.role === "STAFF";
 
@@ -55,7 +54,7 @@ export default function UserDropdown() {
               {displayEmail}
             </p>
             <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-accent-soft text-accent text-[10.5px] font-bold">
-              {isAdmin ? (ROLE_LABELS_VI[user?.role] || "Quản trị viên") : "Khách hàng thân thiết"}
+              {isAdmin ? (ROLE_LABELS_VI[user?.role] || t('Quản trị viên')) : t('Khách hàng thân thiết')}
             </span>
           </div>
         </div>
@@ -69,7 +68,7 @@ export default function UserDropdown() {
           >
             <span className="flex items-center gap-2.5">
               <User className="w-4 h-4 text-ink-muted" />
-              <span>Hồ sơ cá nhân</span>
+              <span>{t('Hồ sơ cá nhân')}</span>
             </span>
           </Link>
 
@@ -81,7 +80,7 @@ export default function UserDropdown() {
           >
             <span className="flex items-center gap-2.5">
               <Package className="w-4 h-4 text-ink-muted" />
-              <span>Đơn hàng của tôi</span>
+              <span>{t('Đơn hàng của tôi')}</span>
             </span>
             <span className="bg-accent text-white text-[10.5px] font-bold px-2 py-0.5 rounded-full">
               {orders.length}
@@ -95,7 +94,7 @@ export default function UserDropdown() {
           >
             <span className="flex items-center gap-2.5">
               <MapPin className="w-4 h-4 text-ink-muted" />
-              <span>Sổ địa chỉ nhận hàng</span>
+              <span>{t('Sổ địa chỉ nhận hàng')}</span>
             </span>
           </Link>
 
@@ -106,7 +105,7 @@ export default function UserDropdown() {
           >
             <span className="flex items-center gap-2.5">
               <Heart className="w-4 h-4 text-ink-muted" />
-              <span>Danh sách yêu thích</span>
+              <span>{t('Danh sách yêu thích')}</span>
             </span>
             <span className="text-[11px] font-bold text-ink-muted">
               {wishlistIds.length}
@@ -123,7 +122,7 @@ export default function UserDropdown() {
             >
               <span className="flex items-center gap-2.5">
                 <Store className="w-4 h-4" />
-                <span>Trang quản trị</span>
+                <span>{t('Trang quản trị')}</span>
               </span>
               <span className="text-[10.5px] font-bold">{ROLE_LABELS_VI[user?.role] || ""}</span>
             </Link>
@@ -143,9 +142,11 @@ export default function UserDropdown() {
               ) : (
                 <Moon className="w-4 h-4" />
               )}
-              <span>{isDarkMode ? "Chế độ Sáng" : "Chế độ Tối"}</span>
+              <span>{isDarkMode ? t('Chế độ Sáng') : t('Chế độ Tối')}</span>
             </span>
           </button>
+
+          <LanguageSwitcher className="w-full flex items-center justify-between px-3 py-2 rounded-md text-[12.5px] font-semibold text-ink-muted hover:bg-surface-2 transition cursor-pointer" />
 
           <button
             type="button"
@@ -153,7 +154,7 @@ export default function UserDropdown() {
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-[12.5px] font-semibold text-danger hover:bg-danger-soft transition cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
-            <span>Đăng xuất</span>
+            <span>{t('Đăng xuất')}</span>
           </button>
         </div>
       </div>

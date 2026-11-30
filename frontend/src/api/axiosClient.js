@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getCookie, setCookie, removeCookie } from "../utils/cookie.js";
+import { t } from '../i18n/index.js';
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 
@@ -37,13 +38,13 @@ let refreshPromise = null;
 function refreshAccessToken() {
   if (!refreshPromise) {
     const refreshToken = getCookie("refreshToken") || localStorage.getItem("refreshToken");
-    if (!refreshToken) return Promise.reject(new Error("Không có refresh token"));
+    if (!refreshToken) return Promise.reject(new Error(t('Không có refresh token')));
 
     refreshPromise = axios
       .post(`${API_URL}/auth/refresh-token`, { refreshToken })
       .then((res) => {
         const data = res.data?.data ?? res.data;
-        if (!data?.accessToken) throw new Error("Phản hồi refresh token không hợp lệ");
+        if (!data?.accessToken) throw new Error(t('Phản hồi refresh token không hợp lệ'));
         setCookie("token", data.accessToken, 1);
         if (data.refreshToken) setCookie("refreshToken", data.refreshToken, 7);
         localStorage.removeItem("token");
@@ -64,8 +65,8 @@ function buildError(error) {
 
   let message = body?.message;
   if (!message) {
-    if (error.code === "ECONNABORTED") message = "Máy chủ phản hồi quá lâu, vui lòng thử lại sau!";
-    else if (!error.response) message = "Không kết nối được máy chủ, vui lòng thử lại sau!";
+    if (error.code === "ECONNABORTED") message = t('Máy chủ phản hồi quá lâu, vui lòng thử lại sau!');
+    else if (!error.response) message = t('Không kết nối được máy chủ, vui lòng thử lại sau!');
     else message = error.message;
   }
 
@@ -96,7 +97,7 @@ axiosClient.interceptors.response.use(
     const body = response.data;
     if (body && typeof body === "object" && "success" in body) {
       if (body.success === false) {
-        return Promise.reject(new Error(body.message || "Có lỗi xảy ra"));
+        return Promise.reject(new Error(body.message || t('Có lỗi xảy ra')));
       }
       return body.data;
     }

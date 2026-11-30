@@ -4,6 +4,7 @@ import { QrCode, X, Check, Copy, Clock, ExternalLink } from 'lucide-react';
 import { useUI, useCatalog } from '@/context';
 import { paymentService } from '../../services/paymentService.js';
 import { formatCurrency } from '../../utils/formatters.js';
+import { t } from '../../i18n/index.js';
 
 export default function VnpayQrModal() {
   const { activeModal, modalPayload, closeModal, showToast } = useUI();
@@ -39,7 +40,7 @@ export default function VnpayQrModal() {
       const payment = await paymentService.getPaymentByOrderId(orderId);
       if (payment?.status !== 'PAID') {
         showToast(
-          'Chưa nhận được kết quả thanh toán từ VNPay. Vui lòng hoàn tất thanh toán trên cổng VNPay rồi kiểm tra lại.',
+          t('Chưa nhận được kết quả thanh toán từ VNPay. Vui lòng hoàn tất thanh toán trên cổng VNPay rồi kiểm tra lại.'),
           'error'
         );
         return;
@@ -47,10 +48,10 @@ export default function VnpayQrModal() {
       if (typeof setAppliedCoupon === 'function') setAppliedCoupon(null);
       if (typeof refreshCoupons === 'function') refreshCoupons();
       closeModal();
-      showToast('Thanh toán VNPay thành công!', 'success');
+      showToast(t('Thanh toán VNPay thành công!'), 'success');
       navigate(`/payment-result?orderId=${orderId}&orderCode=${orderCode}&method=BANK_TRANSFER`);
     } catch (err) {
-      showToast(err.message || 'Không thể kiểm tra trạng thái thanh toán!', 'error');
+      showToast(err.message || t('Không thể kiểm tra trạng thái thanh toán!'), 'error');
     } finally {
       setIsConfirming(false);
     }
@@ -65,7 +66,7 @@ export default function VnpayQrModal() {
 
   const handleCopy = (text, label) => {
     navigator.clipboard?.writeText(text);
-    showToast(`Đã sao chép ${label}!`, 'success');
+    showToast(t('Đã sao chép {0}!', [label]), 'success');
   };
 
   return (
@@ -79,10 +80,10 @@ export default function VnpayQrModal() {
             </div>
             <div>
               <h3 className="text-[15px] font-bold leading-tight">
-                Cổng Thanh Toán VNPay QR
+                {t('Cổng Thanh Toán VNPay QR')}
               </h3>
               <p className="text-[11px] text-blue-100">
-                Quét mã qua ứng dụng Mobile Banking hoặc mở VNPay Sandbox
+                {t('Quét mã qua ứng dụng Mobile Banking hoặc mở VNPay Sandbox')}
               </p>
             </div>
           </div>
@@ -101,14 +102,14 @@ export default function VnpayQrModal() {
           <div className="p-3 rounded-md bg-page dark:bg-surface-2/60 border border-line flex items-center justify-between text-left text-[12.5px]">
             <div>
               <p className="text-ink-muted">
-                Đơn hàng: <strong className="text-ink font-mono">{orderCode}</strong>
+                {t('Đơn hàng:')} <strong className="text-ink font-mono">{orderCode}</strong>
               </p>
               <p className="text-ink-muted">
-                Đơn vị nhận: <strong>DELTA SPORT</strong>
+                {t('Đơn vị nhận:')} <strong>DELTA SPORT</strong>
               </p>
             </div>
             <div className="text-right">
-              <p className="text-[11px] text-ink-subtle">Số tiền cần thanh toán</p>
+              <p className="text-[11px] text-ink-subtle">{t('Số tiền cần thanh toán')}</p>
               <p className="text-[17px] font-extrabold text-accent">
                 {formatCurrency(amount)}
               </p>
@@ -147,21 +148,21 @@ export default function VnpayQrModal() {
 
             <div className="flex items-center gap-1.5 mt-2 text-[12px] text-amber-600 dark:text-amber-400 font-bold">
               <Clock className="w-3.5 h-3.5" />
-              <span>Mã QR sẽ hết hiệu lực sau: {timeFormatted}</span>
+              <span>{t('Mã QR sẽ hết hiệu lực sau:')} {timeFormatted}</span>
             </div>
           </div>
 
           {/* Bank Transfer Details Box */}
           <div className="p-3 rounded-md border border-line text-left text-[12px] space-y-1.5">
             <div className="flex justify-between items-center">
-              <span className="text-ink-muted">Ngân hàng:</span>
+              <span className="text-ink-muted">{t('Ngân hàng:')}</span>
               <span className="font-bold">Vietcombank (VCB) / VNPay Sandbox</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-ink-muted">Số tài khoản:</span>
+              <span className="text-ink-muted">{t('Số tài khoản:')}</span>
               <button
                 type="button"
-                onClick={() => handleCopy('1024888899', 'Số tài khoản')}
+                onClick={() => handleCopy('1024888899', t('Số tài khoản'))}
                 className="font-mono font-bold text-accent flex items-center gap-1 hover:underline"
               >
                 <span>1024888899</span>
@@ -169,10 +170,10 @@ export default function VnpayQrModal() {
               </button>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-ink-muted">Nội dung chuyển khoản:</span>
+              <span className="text-ink-muted">{t('Nội dung chuyển khoản:')}</span>
               <button
                 type="button"
-                onClick={() => handleCopy(orderCode, 'Nội dung CK')}
+                onClick={() => handleCopy(orderCode, t('Nội dung CK'))}
                 className="font-mono font-bold text-accent flex items-center gap-1 hover:underline"
               >
                 <span>{orderCode}</span>
@@ -189,7 +190,7 @@ export default function VnpayQrModal() {
               className="w-full h-10 rounded-md bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs flex items-center justify-center gap-2 transition cursor-pointer"
             >
               <ExternalLink className="w-4 h-4" />
-              <span>Mở Cổng Thanh Toán VNPay Sandbox</span>
+              <span>{t('Mở Cổng Thanh Toán VNPay Sandbox')}</span>
             </button>
           )}
 
@@ -202,7 +203,7 @@ export default function VnpayQrModal() {
           >
             <Check className="w-4 h-4 stroke-[3]" />
             <span>
-              {isConfirming ? 'Đang kiểm tra...' : 'Kiểm Tra Trạng Thái Thanh Toán'}
+              {isConfirming ? t('Đang kiểm tra...') : t('Kiểm Tra Trạng Thái Thanh Toán')}
             </span>
           </button>
         </div>

@@ -148,15 +148,25 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /** Origin bổ sung, phân tách bằng dấu phẩy (VD tunnel test tạm: https://*.trycloudflare.com). Mặc định rỗng. */
+    @org.springframework.beans.factory.annotation.Value("${app.cors.extra-origins:}")
+    private String extraCorsOrigins;
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of(
+        List<String> origins = new java.util.ArrayList<>(List.of(
                 "http://localhost:*",
                 "http://127.0.0.1:*",
                 "https://*.vercel.app",
                 "https://vercel.app"
         ));
+        for (String o : extraCorsOrigins.split(",")) {
+            if (!o.isBlank()) {
+                origins.add(o.trim());
+            }
+        }
+        configuration.setAllowedOriginPatterns(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);

@@ -1,29 +1,27 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ChevronDown, LogOut, Moon, Settings, Store, Sun, User } from 'lucide-react';
-import { useAuth, useUI, useTheme } from '@/context';
-import { authService } from '../../services/authService.js';
+import { useAuth, useTheme } from '@/context';
+import { useLogout } from '../../hooks/useLogout.js';
 import Avatar from '../common/Avatar.jsx';
+import LanguageSwitcher from '../common/LanguageSwitcher.jsx';
 import { ROLE_LABELS_VI, ADMIN_PERMISSIONS } from '../../utils/permissions.js';
+import { t } from '../../i18n/index.js';
 
 /** Card thông tin ở thanh trên của trang quản trị: bấm để mở menu (hồ sơ, xem cửa hàng, giao diện, đăng xuất). */
 export default function AdminUserMenu() {
-  const { user, setUser, can } = useAuth();
-  const { showToast } = useUI();
+  const { user, can } = useAuth();
   const { isDarkMode, toggleDarkMode } = useTheme();
-  const navigate = useNavigate();
+  const logout = useLogout();
   const [open, setOpen] = useState(false);
 
-  const displayName = user?.fullName || user?.name || 'Quản trị viên';
-  const roleLabel = (user?.role && ROLE_LABELS_VI[user.role]) || 'Quản trị viên';
+  const displayName = user?.fullName || user?.name || t('Quản trị viên');
+  const roleLabel = (user?.role && ROLE_LABELS_VI[user.role]) || t('Quản trị viên');
   const canSettings = !can || can(ADMIN_PERMISSIONS.SETTINGS);
 
   const handleLogout = () => {
     setOpen(false);
-    authService.logout();
-    setUser(null);
-    showToast('Đã đăng xuất thành công', 'success');
-    navigate('/login');
+    logout();
   };
 
   const itemClass =
@@ -67,32 +65,33 @@ export default function AdminUserMenu() {
             <div className="p-2 space-y-1">
               <Link to="/account/profile" onClick={() => setOpen(false)} className={itemClass}>
                 <User className="w-4 h-4 text-ink-muted" />
-                <span>Hồ sơ cá nhân</span>
+                <span>{t('Hồ sơ cá nhân')}</span>
               </Link>
               {canSettings && (
                 <Link to="/admin/settings" onClick={() => setOpen(false)} className={itemClass}>
                   <Settings className="w-4 h-4 text-ink-muted" />
-                  <span>Cài đặt cửa hàng</span>
+                  <span>{t('Cài đặt cửa hàng')}</span>
                 </Link>
               )}
               <Link to="/" onClick={() => setOpen(false)} className={itemClass}>
                 <Store className="w-4 h-4 text-ink-muted" />
-                <span>Xem trang cửa hàng</span>
+                <span>{t('Xem trang cửa hàng')}</span>
               </Link>
             </div>
 
             <div className="p-2 border-t border-line space-y-1">
               <button type="button" onClick={toggleDarkMode} className={`${itemClass} text-ink-muted`}>
                 {isDarkMode ? <Sun className="w-4 h-4 text-warning" /> : <Moon className="w-4 h-4" />}
-                <span>{isDarkMode ? 'Chế độ Sáng' : 'Chế độ Tối'}</span>
+                <span>{isDarkMode ? t('Chế độ Sáng') : t('Chế độ Tối')}</span>
               </button>
+              <LanguageSwitcher className={`${itemClass} justify-between text-ink-muted`} />
               <button
                 type="button"
                 onClick={handleLogout}
                 className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-[13px] font-semibold text-danger hover:bg-danger-soft transition cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Đăng xuất</span>
+                <span>{t('Đăng xuất')}</span>
               </button>
             </div>
           </div>

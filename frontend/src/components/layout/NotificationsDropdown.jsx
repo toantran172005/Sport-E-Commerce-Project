@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useNotification, useUI } from '../../context';
 import { formatDateTime } from '../../utils/formatters.js';
+import { t } from '../../i18n/index.js';
 
 export default function NotificationsDropdown() {
   const { notifications, markAllNotificationsRead, markNotificationAsRead } = useNotification();
@@ -66,25 +67,25 @@ export default function NotificationsDropdown() {
       case 'ORDER_UPDATE':
       case 'NEW_ORDER':
         return {
-          label: 'Đơn hàng',
+          label: t('Đơn hàng'),
           badge: 'bg-accent-soft text-accent border border-accent/20',
           iconBox: 'bg-accent-soft text-accent',
         };
       case 'PROMOTION':
         return {
-          label: 'Khuyến mãi',
+          label: t('Khuyến mãi'),
           badge: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20',
           iconBox: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
         };
       case 'REVIEW_REPLY':
         return {
-          label: 'Đánh giá',
+          label: t('Đánh giá'),
           badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
           iconBox: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
         };
       default:
         return {
-          label: 'Hệ thống',
+          label: t('Hệ thống'),
           badge: 'bg-surface-2 text-ink-muted border border-line',
           iconBox: 'bg-surface-2 text-ink-muted',
         };
@@ -121,14 +122,14 @@ export default function NotificationsDropdown() {
             onClick={() => setIsNotificationsOpen(false)}
           />
 
-          <div className="absolute right-0 top-[calc(100%+8px)] w-[380px] max-w-[92vw] bg-surface rounded-lg shadow-xl border border-line z-50 overflow-hidden animate-in fade-in duration-150 text-ink">
+          <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-[68px] sm:top-[calc(100%+8px)] sm:w-[380px] bg-surface rounded-lg shadow-xl border border-line z-50 overflow-hidden animate-in fade-in duration-150 text-ink">
             {/* Header */}
             <div className="px-4 py-3 border-b border-line flex items-center justify-between bg-surface-2/30">
               <div className="flex items-center gap-2">
-                <h3 className="text-[15px] font-bold text-ink">Thông Báo</h3>
+                <h3 className="text-[15px] font-bold text-ink">{t('Thông Báo')}</h3>
                 {unreadCount > 0 && (
                   <span className="bg-accent text-white text-[11px] font-bold px-2 py-0.5 rounded-full">
-                    {unreadCount} mới
+                    {unreadCount} {t('mới')}
                   </span>
                 )}
               </div>
@@ -138,7 +139,7 @@ export default function NotificationsDropdown() {
                 className="text-[12px] font-semibold text-accent hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
-                <span>Đã đọc tất cả</span>
+                <span>{t('Đã đọc tất cả')}</span>
               </button>
             </div>
 
@@ -188,7 +189,7 @@ export default function NotificationsDropdown() {
                           </span>
                           {isUnread && (
                             <span className="text-[10px] font-extrabold text-danger bg-danger/10 px-1.5 py-0.2 rounded-full">
-                              Mới
+                              {t('Mới')}
                             </span>
                           )}
                         </div>
@@ -198,7 +199,7 @@ export default function NotificationsDropdown() {
                 })
               ) : (
                 <div className="py-8 text-center text-[13px] text-ink-subtle">
-                  Không có thông báo nào
+                  {t('Không có thông báo nào')}
                 </div>
               )}
             </div>
@@ -217,7 +218,7 @@ export default function NotificationsDropdown() {
             <div
               role="dialog"
               aria-modal="true"
-              aria-label="Chi tiết thông báo"
+              aria-label={t('Chi tiết thông báo')}
               onClick={(e) => e.stopPropagation()}
               className="bg-surface rounded-lg shadow-2xl border border-line w-full max-w-md overflow-hidden text-ink animate-in zoom-in-95 duration-150"
             >
@@ -261,9 +262,9 @@ export default function NotificationsDropdown() {
               </div>
 
               {/* Modal Body */}
-              <div className="p-5 max-h-[50vh] overflow-y-auto">
+              <div className="p-5 max-h-[50dvh] overflow-y-auto">
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-ink-subtle mb-2">
-                  Nội dung chi tiết
+                  {t('Nội dung chi tiết')}
                 </p>
                 <div className="p-4 rounded-md bg-page border border-line text-[13px] leading-relaxed text-ink whitespace-pre-line">
                   {selectedNotification.content}
@@ -278,7 +279,7 @@ export default function NotificationsDropdown() {
                     onClick={handleViewOrder}
                     className="px-4 py-2 rounded-md border border-line bg-surface hover:bg-surface-2 text-ink text-[13px] font-bold transition cursor-pointer"
                   >
-                    Xem đơn hàng
+                    {t('Xem đơn hàng')}
                   </button>
                 )}
                 <button
@@ -287,7 +288,7 @@ export default function NotificationsDropdown() {
                   className="px-5 py-2 rounded-md bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
-                  <span>Xác nhận</span>
+                  <span>{t('Xác nhận')}</span>
                 </button>
               </div>
             </div>

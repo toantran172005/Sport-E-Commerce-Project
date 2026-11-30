@@ -11,14 +11,15 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { formatDateTime, formatDate } from '../../utils/formatters.js';
+import { t } from '../../i18n/index.js';
 
 // Thứ tự các chặng của một đơn giao thành công
 const STAGES = [
-  { key: 'PLACED', title: 'Đặt hàng thành công', desc: 'Đơn hàng đã được ghi nhận.', icon: ClipboardCheck },
-  { key: 'CONFIRMED', title: 'Đơn hàng đã được xác nhận', desc: 'Cửa hàng đã tiếp nhận và đang chuẩn bị hàng cho bạn.', icon: CheckCircle2 },
-  { key: 'PROCESSING', title: 'Đang đóng gói', desc: 'Đơn hàng đang được đóng gói và chuẩn bị bàn giao cho đơn vị vận chuyển.', icon: Package },
-  { key: 'SHIPPED', title: 'Đang giao hàng', desc: 'Đơn hàng đã được bàn giao cho đơn vị vận chuyển và đang trên đường giao đến bạn.', icon: Truck },
-  { key: 'DELIVERED', title: 'Đã giao hàng thành công', desc: 'Bạn đã nhận được hàng. Hãy để lại đánh giá sản phẩm nhé!', icon: PackageCheck },
+  { key: 'PLACED', title: t('Đặt hàng thành công'), desc: t('Đơn hàng đã được ghi nhận.'), icon: ClipboardCheck },
+  { key: 'CONFIRMED', title: t('Đơn hàng đã được xác nhận'), desc: t('Cửa hàng đã tiếp nhận và đang chuẩn bị hàng cho bạn.'), icon: CheckCircle2 },
+  { key: 'PROCESSING', title: t('Đang đóng gói'), desc: t('Đơn hàng đang được đóng gói và chuẩn bị bàn giao cho đơn vị vận chuyển.'), icon: Package },
+  { key: 'SHIPPED', title: t('Đang giao hàng'), desc: t('Đơn hàng đã được bàn giao cho đơn vị vận chuyển và đang trên đường giao đến bạn.'), icon: Truck },
+  { key: 'DELIVERED', title: t('Đã giao hàng thành công'), desc: t('Bạn đã nhận được hàng. Hãy để lại đánh giá sản phẩm nhé!'), icon: PackageCheck },
 ];
 
 const RANK = { PENDING: 0, CONFIRMED: 1, PROCESSING: 2, SHIPPED: 3, SHIPPING: 3, DELIVERED: 4, COMPLETED: 4 };
@@ -75,8 +76,8 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
   if (order.payment?.paidAt && order.paymentMethod !== 'COD') {
     events.push({
       key: 'PAID',
-      title: 'Thanh toán thành công',
-      desc: 'Cửa hàng đã nhận được thanh toán của bạn.',
+      title: t('Thanh toán thành công'),
+      desc: t('Cửa hàng đã nhận được thanh toán của bạn.'),
       icon: CreditCard,
       time: order.payment.paidAt,
       kind: 'payment',
@@ -86,8 +87,8 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
   if (isCanceled) {
     events.push({
       key: 'CANCELED',
-      title: 'Đơn hàng đã được hủy',
-      desc: order.cancelReason ? `Lý do: ${order.cancelReason}` : 'Đơn hàng đã được hủy.',
+      title: t('Đơn hàng đã được hủy'),
+      desc: order.cancelReason ? t('Lý do: {0}', [order.cancelReason]) : t('Đơn hàng đã được hủy.'),
       icon: XCircle,
       time: timeOf('CANCELED'),
       kind: 'canceled',
@@ -98,8 +99,8 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
     if (requested || status === 'RETURN_REQUESTED') {
       events.push({
         key: 'RETURN_REQUESTED',
-        title: 'Đã nhận yêu cầu trả hàng',
-        desc: 'Cửa hàng đã ghi nhận yêu cầu trả hàng của bạn và sẽ xem xét sớm.',
+        title: t('Đã nhận yêu cầu trả hàng'),
+        desc: t('Cửa hàng đã ghi nhận yêu cầu trả hàng của bạn và sẽ xem xét sớm.'),
         icon: RotateCcw,
         time: requested,
         kind: 'return',
@@ -108,8 +109,8 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
     if (status === 'RETURNED') {
       events.push({
         key: 'RETURNED',
-        title: 'Yêu cầu trả hàng đã được chấp nhận',
-        desc: 'Cửa hàng đã chấp nhận cho bạn trả hàng. Nếu bạn đã thanh toán trước, cửa hàng sẽ hoàn tiền cho bạn.',
+        title: t('Yêu cầu trả hàng đã được chấp nhận'),
+        desc: t('Cửa hàng đã chấp nhận cho bạn trả hàng. Nếu bạn đã thanh toán trước, cửa hàng sẽ hoàn tiền cho bạn.'),
         icon: RotateCcw,
         time: timeOf('RETURNED'),
         kind: 'return',
@@ -129,7 +130,7 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
   const nextStage = !isCanceled && !isReturn ? STAGES[currentRank + 1] : null;
 
   const carrierCode = String(order.shippingProviderCode || shipment.provider?.code || '').toUpperCase();
-  const carrierName = order.shippingProviderName || shipment.provider?.name || carrierCode || 'Đơn vị vận chuyển';
+  const carrierName = order.shippingProviderName || shipment.provider?.name || carrierCode || t('Đơn vị vận chuyển');
   const tracking = order.trackingNumber || shipment.trackingNumber || '';
   const hasRealTracking = tracking && !String(tracking).startsWith('PENDING_');
   const trackLink = hasRealTracking && CARRIER_LINKS[carrierCode] ? CARRIER_LINKS[carrierCode](tracking) : null;
@@ -145,7 +146,7 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
 
   return (
     <div className="p-6 border-b border-line bg-page/30 space-y-5">
-      <h3 className="text-[13px] font-extrabold uppercase text-ink tracking-wider">LỘ TRÌNH ĐƠN HÀNG</h3>
+      <h3 className="text-[13px] font-extrabold uppercase text-ink tracking-wider">{t('LỘ TRÌNH ĐƠN HÀNG')}</h3>
 
       {/* Tóm tắt hiện tại */}
       <div className="rounded-lg border border-line bg-surface p-4 space-y-2">
@@ -153,30 +154,30 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
         <p className="text-[12.5px] text-ink-muted leading-relaxed">{latest?.desc}</p>
         {nextStage && (
           <p className="text-[12px] text-ink-subtle">
-            Bước tiếp theo: <strong className="text-ink">{nextStage.title}</strong>
+            {t('Bước tiếp theo:')} <strong className="text-ink">{nextStage.title}</strong>
           </p>
         )}
         {showEta && (
           <p className="text-[12px] text-ink-subtle">
-            Dự kiến giao hàng: <strong className="text-ink">{formatDate(eta)}</strong>
+            {t('Dự kiến giao hàng:')} <strong className="text-ink">{formatDate(eta)}</strong>
           </p>
         )}
         {showCarrier && (
           <div className="pt-2 mt-1 border-t border-line flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]">
             <span className="text-ink-muted">
-              Đơn vị vận chuyển: <strong className="text-ink">{carrierName}</strong>
+              {t('Đơn vị vận chuyển:')} <strong className="text-ink">{carrierName}</strong>
             </span>
             {hasRealTracking ? (
               <span className="inline-flex items-center gap-1.5 text-ink-muted">
-                Mã vận đơn:
+                {t('Mã vận đơn:')}
                 <span className="px-1.5 py-0.5 rounded bg-surface-2 text-ink font-mono text-[11.5px] border border-line">
                   {tracking}
                 </span>
                 <button
                   type="button"
-                  onClick={() => onCopy?.(tracking, 'mã vận đơn')}
+                  onClick={() => onCopy?.(tracking, t('mã vận đơn'))}
                   className="text-accent hover:opacity-75 transition cursor-pointer"
-                  title="Sao chép mã vận đơn"
+                  title={t('Sao chép mã vận đơn')}
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
@@ -187,13 +188,13 @@ export default function OrderTrackingTimeline({ order, onCopy }) {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-accent hover:underline font-semibold"
                   >
-                    <span>Tra cứu trên {carrierCode}</span>
+                    <span>{t('Tra cứu trên')} {carrierCode}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
               </span>
             ) : (
-              <span className="text-ink-muted">Mã vận đơn: đang chờ đơn vị vận chuyển cập nhật</span>
+              <span className="text-ink-muted">{t('Mã vận đơn: đang chờ đơn vị vận chuyển cập nhật')}</span>
             )}
           </div>
         )}

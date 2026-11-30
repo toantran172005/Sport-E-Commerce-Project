@@ -1,4 +1,5 @@
 import axiosClient from '../api/axiosClient.js';
+import { t } from '../i18n/index.js';
 
 export function normalizeProductItem(p) {
   if (!p) return p;
@@ -27,7 +28,7 @@ export function normalizeProductItem(p) {
     },
     category: p.category || {
       id: categoryId,
-      name: p.categoryName || 'Đồ thể thao',
+      name: p.categoryName || t('Đồ thể thao'),
     },
   };
 }
@@ -151,7 +152,7 @@ export const productService = {
   },
 
   async getProductById(id) {
-    if (!id) throw new Error('ID sản phẩm không hợp lệ');
+    if (!id) throw new Error(t('ID sản phẩm không hợp lệ'));
     const numId = Number(id);
 
     const cached = productDetailCache.get(numId);

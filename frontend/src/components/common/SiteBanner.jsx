@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { X, Wrench } from 'lucide-react';
 import useStoreSettings from '../../hooks/useStoreSettings.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { t } from '../../i18n/index.js';
 
 const BANNER_STYLES = {
   INFO: 'bg-accent text-white',
@@ -46,9 +47,9 @@ export default function SiteBanner() {
       {showMaintenanceNotice && (
         <div className="bg-amber-500 text-white text-[12.5px] font-bold px-4 py-2 flex items-center justify-center gap-2 text-center">
           <Wrench className="w-4 h-4 shrink-0" />
-          <span>Chế độ bảo trì đang BẬT: khách hàng không vào được cửa hàng, chỉ quản trị và nhân viên dùng được.</span>
+          <span>{t('Chế độ bảo trì đang BẬT: khách hàng không vào được cửa hàng, chỉ quản trị và nhân viên dùng được.')}</span>
           <Link to="/admin/settings?tab=maintenance" className="underline underline-offset-2">
-            Tắt bảo trì
+            {t('Tắt bảo trì')}
           </Link>
         </div>
       )}
@@ -60,7 +61,7 @@ export default function SiteBanner() {
           <button
             type="button"
             onClick={dismiss}
-            aria-label="Ẩn thông báo"
+            aria-label={t('Ẩn thông báo')}
             className="shrink-0 opacity-80 hover:opacity-100 cursor-pointer"
           >
             <X className="w-4 h-4" />

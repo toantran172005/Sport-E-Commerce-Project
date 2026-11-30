@@ -1,5 +1,6 @@
 import axiosClient from '../api/axiosClient.js';
 import { paymentMethodService } from './paymentMethodService.js';
+import { t } from '../i18n/index.js';
 
 export const paymentService = {
   /**
@@ -31,7 +32,7 @@ export const paymentService = {
     const res = await this.createPayment({ orderId, method: 'BANK_TRANSFER', bankCode });
     const url = res?.paymentUrl || res?.data?.paymentUrl;
     if (!url) {
-      throw new Error('Không nhận được liên kết cổng thanh toán VNPay.');
+      throw new Error(t('Không nhận được liên kết cổng thanh toán VNPay.'));
     }
     return url;
   },

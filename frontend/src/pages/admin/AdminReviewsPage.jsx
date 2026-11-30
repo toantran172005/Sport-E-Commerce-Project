@@ -19,6 +19,7 @@ import { useCatalog, useUI } from '@/context';
 import AdminLayout from '../../layouts/AdminLayout';
 import { reviewService } from '../../services/reviewService.js';
 import { reviewStatusLabel } from '../../utils/statusLabels.js';
+import { t, locale } from '../../i18n/index.js';
 
 export default function AdminReviewsPage() {
   const {
@@ -85,9 +86,9 @@ export default function AdminReviewsPage() {
       if (contextUpdateReviewStatus) {
         contextUpdateReviewStatus(id, status);
       }
-      showToast?.(`Đã chuyển đánh giá sang "${reviewStatusLabel(status)}"`);
+      showToast?.(t('Đã chuyển đánh giá sang "{0}"', [reviewStatusLabel(status)]));
     } catch (err) {
-      showToast?.(err.message || 'Lỗi khi cập nhật trạng thái');
+      showToast?.(err.message || t('Lỗi khi cập nhật trạng thái'));
     }
   };
 
@@ -113,9 +114,9 @@ export default function AdminReviewsPage() {
       }
       setReplyDrafts((prev) => ({ ...prev, [id]: '' }));
       setEditingReplyId(null);
-      showToast?.('Đã gửi phản hồi và duyệt đánh giá');
+      showToast?.(t('Đã gửi phản hồi và duyệt đánh giá'));
     } catch (err) {
-      showToast?.(err.message || 'Lỗi khi gửi phản hồi');
+      showToast?.(err.message || t('Lỗi khi gửi phản hồi'));
     }
   };
 
@@ -145,27 +146,27 @@ export default function AdminReviewsPage() {
       }
       setEditingReplyId(null);
       setReplyDrafts((prev) => ({ ...prev, [id]: '' }));
-      showToast?.('Đã thu hồi phản hồi');
+      showToast?.(t('Đã thu hồi phản hồi'));
     } catch {
       handleUpdateStatus(id, 'PENDING');
     }
   };
 
   const handleDeleteReview = async (id) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa vĩnh viễn đánh giá này?')) return;
+    if (!window.confirm(t('Bạn có chắc chắn muốn xóa vĩnh viễn đánh giá này?'))) return;
     try {
       await reviewService.deleteReview(id);
       setReviews((prev) => prev.filter((r) => r.id !== id));
       setContextReviews?.((prev) => prev.filter((r) => r.id !== id));
-      showToast?.('Đã xóa đánh giá thành công');
+      showToast?.(t('Đã xóa đánh giá thành công'));
     } catch (err) {
-      showToast?.(err.message || 'Lỗi khi xóa đánh giá');
+      showToast?.(err.message || t('Lỗi khi xóa đánh giá'));
     }
   };
 
   return (
     <AdminLayout
-      searchPlaceholder="Tìm đánh giá theo tên sản phẩm, khách hàng, nội dung nhận xét..."
+      searchPlaceholder={t('Tìm đánh giá theo tên sản phẩm, khách hàng, nội dung nhận xét...')}
       onSearchChange={setSearch}
     >
       <div className="space-y-6 text-ink">
@@ -174,7 +175,7 @@ export default function AdminReviewsPage() {
           <div>
             <h1 className="text-[20px] font-extrabold text-ink flex items-center gap-2">
               <Star className="w-6 h-6 text-amber-500 fill-amber-500" />
-              <span>Quản Lý Đánh Giá &amp; Phản Hồi Khách Hàng</span>
+              <span>{t('Quản Lý Đánh Giá & Phản Hồi Khách Hàng')}</span>
             </h1>
           </div>
 
@@ -184,7 +185,7 @@ export default function AdminReviewsPage() {
             className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs flex items-center gap-2 transition cursor-pointer"
           >
             <Star className="w-4 h-4" />
-            <span>Thử Nghiệm Modal Đánh Giá</span>
+            <span>{t('Thử Nghiệm Modal Đánh Giá')}</span>
           </button>
         </div>
 
@@ -192,10 +193,10 @@ export default function AdminReviewsPage() {
         <div className="bg-surface rounded-lg border border-line p-4 flex flex-wrap items-center justify-between gap-4 shadow-xs">
           <div className="flex flex-wrap items-center gap-2">
             {[
-              { id: 'ALL', label: 'Tất cả trạng thái', count: counts.ALL },
-              { id: 'PENDING', label: 'Chờ duyệt', count: counts.PENDING },
-              { id: 'APPROVED', label: 'Đã duyệt', count: counts.APPROVED },
-              { id: 'REJECTED', label: 'Đã ẩn', count: counts.REJECTED },
+              { id: 'ALL', label: t('Tất cả trạng thái'), count: counts.ALL },
+              { id: 'PENDING', label: t('Chờ duyệt'), count: counts.PENDING },
+              { id: 'APPROVED', label: t('Đã duyệt'), count: counts.APPROVED },
+              { id: 'REJECTED', label: t('Đã ẩn'), count: counts.REJECTED },
             ].map((st) => (
               <button
                 key={st.id}
@@ -225,18 +226,18 @@ export default function AdminReviewsPage() {
 
           <div className="flex items-center gap-2">
             <Filter className="w-3.5 h-3.5 text-ink-muted" />
-            <span className="text-[12px] font-bold text-ink-muted">Lọc theo số sao:</span>
+            <span className="text-[12px] font-bold text-ink-muted">{t('Lọc theo số sao:')}</span>
             <select
               value={ratingFilter}
               onChange={(e) => setRatingFilter(e.target.value)}
               className="h-8 px-2.5 rounded-md bg-page border border-line text-[12px] font-bold text-ink focus:outline-none focus:border-accent"
             >
-              <option value="ALL">Tất cả</option>
-              <option value="5">5 Sao (Tuyệt vời)</option>
-              <option value="4">4 Sao (Hài lòng)</option>
-              <option value="3">3 Sao (Bình thường)</option>
-              <option value="2">2 Sao (Chưa hài lòng)</option>
-              <option value="1">1 Sao (Kém)</option>
+              <option value="ALL">{t('Tất cả')}</option>
+              <option value="5">{t('5 Sao (Tuyệt vời)')}</option>
+              <option value="4">{t('4 Sao (Hài lòng)')}</option>
+              <option value="3">{t('3 Sao (Bình thường)')}</option>
+              <option value="2">{t('2 Sao (Chưa hài lòng)')}</option>
+              <option value="1">{t('1 Sao (Kém)')}</option>
             </select>
           </div>
         </div>
@@ -247,17 +248,17 @@ export default function AdminReviewsPage() {
             <div className="bg-surface rounded-lg border border-line p-12 text-center text-ink-muted shadow-xs">
               <div className="inline-flex items-center gap-2">
                 <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-                <span>Đang tải danh sách đánh giá...</span>
+                <span>{t('Đang tải danh sách đánh giá...')}</span>
               </div>
             </div>
           ) : filtered.length === 0 ? (
             <div className="bg-surface rounded-lg border border-line p-10 text-center text-ink-muted shadow-xs">
-              Không có đánh giá nào khớp với bộ lọc hiện tại.
+              {t('Không có đánh giá nào khớp với bộ lọc hiện tại.')}
             </div>
           ) : (
             filtered.map((rev) => {
               const productImg = rev.productImage || rev.image;
-              const customerName = rev.customerName || rev.userName || 'Khách hàng';
+              const customerName = rev.customerName || rev.userName || t('Khách hàng');
               const hasReply = Boolean(rev.replyText || rev.reply?.replyText);
               const isEditing = editingReplyId === rev.id;
 
@@ -283,15 +284,15 @@ export default function AdminReviewsPage() {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-[14px] font-bold text-ink">
-                            {rev.productName || 'Sản phẩm thể thao'}
+                            {rev.productName || t('Sản phẩm thể thao')}
                           </h3>
                           {rev.productId && (
                             <Link
                               to={`/products/${rev.productId}`}
                               className="text-[11.5px] font-bold text-accent hover:underline flex items-center gap-0.5"
-                              title="Xem chi tiết sản phẩm"
+                              title={t('Xem chi tiết sản phẩm')}
                             >
-                              <span>(Xem sản phẩm)</span>
+                              <span>{t('(Xem sản phẩm)')}</span>
                               <ExternalLink className="w-3 h-3" />
                             </Link>
                           )}
@@ -302,7 +303,7 @@ export default function AdminReviewsPage() {
                           )}
                         </div>
                         <p className="text-[12px] text-ink-muted mt-0.5">
-                          Phân loại: <span className="font-semibold text-ink">{rev.variant || 'Tiêu chuẩn'}</span> • Khách hàng:{' '}
+                          {t('Phân loại:')} <span className="font-semibold text-ink">{rev.variant || t('Tiêu chuẩn')}</span> {t('• Khách hàng:')}{' '}
                           <strong className="text-ink">{customerName}</strong>
                           {rev.customerEmail && ` (${rev.customerEmail})`} • {rev.createdAt?.slice(0, 10)}
                         </p>
@@ -313,19 +314,19 @@ export default function AdminReviewsPage() {
                       {rev.status === 'APPROVED' && (
                         <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" />
-                          <span>Đã duyệt</span>
+                          <span>{t('Đã duyệt')}</span>
                         </span>
                       )}
                       {rev.status === 'PENDING' && (
                         <span className="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[11px] font-bold flex items-center gap-1 animate-pulse">
                           <Clock className="w-3 h-3" />
-                          <span>Chờ duyệt</span>
+                          <span>{t('Chờ duyệt')}</span>
                         </span>
                       )}
                       {rev.status === 'REJECTED' && (
                         <span className="px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[11px] font-bold flex items-center gap-1">
                           <XCircle className="w-3 h-3" />
-                          <span>Đã ẩn</span>
+                          <span>{t('Đã ẩn')}</span>
                         </span>
                       )}
 
@@ -335,10 +336,10 @@ export default function AdminReviewsPage() {
                           type="button"
                           onClick={() => handleUpdateStatus(rev.id, 'APPROVED')}
                           className="px-3 py-1 rounded-md bg-accent hover:bg-accent-hover text-white text-[11.5px] font-bold transition cursor-pointer flex items-center gap-1 shadow-xs"
-                          title="Phê duyệt đánh giá ngay lập tức"
+                          title={t('Phê duyệt đánh giá ngay lập tức')}
                         >
                           <Check className="w-3.5 h-3.5" />
-                          <span>Duyệt</span>
+                          <span>{t('Duyệt')}</span>
                         </button>
                       )}
                       {rev.status !== 'REJECTED' && (
@@ -346,9 +347,9 @@ export default function AdminReviewsPage() {
                           type="button"
                           onClick={() => handleUpdateStatus(rev.id, 'REJECTED')}
                           className="px-3 py-1 rounded-md bg-surface-2 hover:bg-danger-soft text-ink-muted hover:text-danger border border-line text-[11.5px] font-bold transition cursor-pointer"
-                          title="Ẩn đánh giá này khỏi cửa hàng"
+                          title={t('Ẩn đánh giá này khỏi cửa hàng')}
                         >
-                          Ẩn
+                          {t('Ẩn')}
                         </button>
                       )}
                       {rev.status === 'REJECTED' && (
@@ -356,16 +357,16 @@ export default function AdminReviewsPage() {
                           type="button"
                           onClick={() => handleUpdateStatus(rev.id, 'PENDING')}
                           className="px-3 py-1 rounded-md bg-surface-2 hover:bg-surface-3 text-ink border border-line text-[11.5px] font-bold transition cursor-pointer"
-                          title="Chuyển về trạng thái chờ duyệt"
+                          title={t('Chuyển về trạng thái chờ duyệt')}
                         >
-                          Khôi phục
+                          {t('Khôi phục')}
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => handleDeleteReview(rev.id)}
                         className="p-1 rounded-md bg-surface-2 hover:bg-danger-soft text-ink-muted hover:text-danger border border-line transition cursor-pointer"
-                        title="Xóa đánh giá này"
+                        title={t('Xóa đánh giá này')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -388,7 +389,7 @@ export default function AdminReviewsPage() {
                         ))}
                       </div>
                       <span className="text-[12px] font-bold text-ink">
-                        {rev.rating}/5 Sao
+                        {rev.rating}{t('/5 Sao')}
                       </span>
                     </div>
                     <p className="text-[13px] text-ink leading-relaxed font-normal bg-page/40 p-3 rounded-md border border-line/60">
@@ -428,27 +429,27 @@ export default function AdminReviewsPage() {
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-[11.5px] font-bold text-accent flex items-center gap-1.5">
                           <MessageSquare className="w-3.5 h-3.5" />
-                          <span>Phản hồi từ Ban Quản Trị Cửa Hàng:</span>
+                          <span>{t('Phản hồi từ Ban Quản Trị Cửa Hàng:')}</span>
                         </p>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => handleStartEdit(rev)}
                             className="text-[11px] font-bold text-accent hover:underline flex items-center gap-1 cursor-pointer"
-                            title="Sửa nội dung phản hồi"
+                            title={t('Sửa nội dung phản hồi')}
                           >
                             <Pencil className="w-3 h-3" />
-                            <span>Sửa</span>
+                            <span>{t('Sửa')}</span>
                           </button>
                           <span className="text-ink-subtle text-[11px]">•</span>
                           <button
                             type="button"
                             onClick={() => handleRetractReply(rev.id)}
                             className="text-[11px] font-bold text-rose-500 hover:underline flex items-center gap-1 cursor-pointer"
-                            title="Thu hồi phản hồi và chuyển đánh giá về trạng thái chờ duyệt"
+                            title={t('Thu hồi phản hồi và chuyển đánh giá về trạng thái chờ duyệt')}
                           >
                             <RotateCcw className="w-3 h-3" />
-                            <span>Thu hồi</span>
+                            <span>{t('Thu hồi')}</span>
                           </button>
                         </div>
                       </div>
@@ -457,7 +458,7 @@ export default function AdminReviewsPage() {
                       </p>
                       {rev.reply?.createdAt && (
                         <p className="text-[10.5px] text-ink-muted">
-                          Thời gian: {new Date(rev.reply.createdAt).toLocaleString('vi-VN')}
+                          {t('Thời gian:')} {new Date(rev.reply.createdAt).toLocaleString(locale)}
                         </p>
                       )}
                     </div>
@@ -476,7 +477,7 @@ export default function AdminReviewsPage() {
                               handleSendReply(rev.id);
                             }
                           }}
-                          placeholder="Nhập nội dung phản hồi của cửa hàng (nhấn Enter hoặc bấm nút để gửi và duyệt đánh giá)..."
+                          placeholder={t('Nhập nội dung phản hồi của cửa hàng (nhấn Enter hoặc bấm nút để gửi và duyệt đánh giá)...')}
                           className="flex-1 h-9 px-3 rounded-md bg-page border border-line text-[12.5px] text-ink focus:border-accent focus:outline-none placeholder:text-ink-muted"
                         />
                         <button
@@ -485,7 +486,7 @@ export default function AdminReviewsPage() {
                           className="px-3.5 h-9 rounded-md bg-accent hover:bg-accent-hover text-white text-[12px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
                         >
                           <Send className="w-3.5 h-3.5" />
-                          <span>{isEditing ? 'Cập Nhật' : 'Gửi Phản Hồi'}</span>
+                          <span>{isEditing ? t('Cập Nhật') : t('Gửi Phản Hồi')}</span>
                         </button>
                         {isEditing && (
                           <button
@@ -493,13 +494,13 @@ export default function AdminReviewsPage() {
                             onClick={() => handleCancelEdit(rev.id)}
                             className="px-3 h-9 rounded-md bg-surface-2 hover:bg-surface-3 text-ink-muted hover:text-ink text-[12px] font-bold border border-line transition cursor-pointer shrink-0"
                           >
-                            Hủy
+                            {t('Hủy')}
                           </button>
                         )}
                       </div>
                       <p className="text-[11px] text-ink-muted italic">
-                        💡 Mẹo: Khi bạn gửi phản hồi, đánh giá sẽ tự động chuyển sang{' '}
-                        <strong className="text-emerald-600 dark:text-emerald-400 not-italic">Đã duyệt</strong> và hiện cho mọi người xem.
+                        {t('💡 Mẹo: Khi bạn gửi phản hồi, đánh giá sẽ tự động chuyển sang')}{' '}
+                        <strong className="text-emerald-600 dark:text-emerald-400 not-italic">{t('Đã duyệt')}</strong> {t('và hiện cho mọi người xem.')}
                       </p>
                     </div>
                   )}

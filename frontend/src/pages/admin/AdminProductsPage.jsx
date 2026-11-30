@@ -19,6 +19,8 @@ import { Pagination } from "../../components/common";
 import { productService } from "../../services/productService.js";
 import StockModal from "../../components/admin/StockModal.jsx";
 import { Link } from "react-router-dom";
+import ResponsiveTable from '../../components/common/ResponsiveTable.jsx';
+import { t } from '../../i18n/index.js';
 
 export default function AdminProductsPage() {
   const { lowStockThreshold } = useStoreSettings();
@@ -121,39 +123,39 @@ export default function AdminProductsPage() {
 
   const handleDeleteCategory = (cat) => {
     showConfirmModal({
-      title: "Xóa danh mục sản phẩm",
-      message: `Bạn có chắc chắn muốn xóa danh mục "${cat.name}"? Thao tác này không thể hoàn tác.`,
-      confirmText: "Xóa vĩnh viễn",
+      title: t('Xóa danh mục sản phẩm'),
+      message: t('Bạn có chắc chắn muốn xóa danh mục "{0}"? Thao tác này không thể hoàn tác.', [cat.name]),
+      confirmText: t('Xóa vĩnh viễn'),
       confirmVariant: "danger",
       onConfirm: () => {
         deleteCategory(cat.id);
-        showToast(`Đã xóa danh mục "${cat.name}" thành công`);
+        showToast(t('Đã xóa danh mục "{0}" thành công', [cat.name]));
       },
     });
   };
 
   const handleDeleteBrand = (b) => {
     showConfirmModal({
-      title: "Xóa thương hiệu",
-      message: `Bạn có chắc chắn muốn xóa thương hiệu "${b.name}"? Thao tác này không thể hoàn tác.`,
-      confirmText: "Xóa vĩnh viễn",
+      title: t('Xóa thương hiệu'),
+      message: t('Bạn có chắc chắn muốn xóa thương hiệu "{0}"? Thao tác này không thể hoàn tác.', [b.name]),
+      confirmText: t('Xóa vĩnh viễn'),
       confirmVariant: "danger",
       onConfirm: () => {
         deleteBrand(b.id);
-        showToast(`Đã xóa thương hiệu "${b.name}" thành công`);
+        showToast(t('Đã xóa thương hiệu "{0}" thành công', [b.name]));
       },
     });
   };
 
   const handleDeleteProduct = (product) => {
     showConfirmModal({
-      title: "Xóa sản phẩm",
-      message: `Bạn có chắc chắn muốn xóa sản phẩm "${product.name}"? Thao tác này không thể hoàn tác.`,
-      confirmText: "Xóa vĩnh viễn",
+      title: t('Xóa sản phẩm'),
+      message: t('Bạn có chắc chắn muốn xóa sản phẩm "{0}"? Thao tác này không thể hoàn tác.', [product.name]),
+      confirmText: t('Xóa vĩnh viễn'),
       confirmVariant: "danger",
       onConfirm: async () => {
         await deleteProductById(product.id);
-        showToast(`Đã xóa sản phẩm "${product.name}" thành công`);
+        showToast(t('Đã xóa sản phẩm "{0}" thành công', [product.name]));
         fetchAdminProducts();
         refreshCatalogStats();
       },
@@ -173,11 +175,11 @@ export default function AdminProductsPage() {
               await setProductStatus(product.id, "ACTIVE");
               fetchAdminProducts();
             }}
-            title="Nhấp để chuyển sang Đang bán"
+            title={t('Nhấp để chuyển sang Đang bán')}
             className="px-2.5 py-1 rounded text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center gap-1 cursor-pointer transition hover:bg-amber-500/20"
           >
             <FileQuestion className="w-3.5 h-3.5" />
-            <span>Mới tạo</span>
+            <span>{t('Mới tạo')}</span>
           </button>
         );
       case "ACTIVE":
@@ -189,11 +191,11 @@ export default function AdminProductsPage() {
               fetchAdminProducts();
               refreshCatalogStats();
             }}
-            title="Nhấp để chuyển về Mới tạo"
+            title={t('Nhấp để chuyển về Mới tạo')}
             className="px-2.5 py-1 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1 cursor-pointer transition hover:bg-emerald-500/20"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Hoạt động</span>
+            <span>{t('Hoạt động')}</span>
           </button>
         );
       case "OUT_OF_STOCK":
@@ -204,11 +206,11 @@ export default function AdminProductsPage() {
               await toggleProductStatus(product.id);
               refreshCatalogStats();
             }}
-            title="Nhấp để đổi trạng thái"
+            title={t('Nhấp để đổi trạng thái')}
             className="px-2.5 py-1 rounded text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center gap-1 cursor-pointer transition hover:bg-rose-500/20"
           >
             <AlertTriangle className="w-3.5 h-3.5" />
-            <span>Hết hàng</span>
+            <span>{t('Hết hàng')}</span>
           </button>
         );
       case "DISCONTINUED":
@@ -221,10 +223,10 @@ export default function AdminProductsPage() {
               fetchAdminProducts();
               refreshCatalogStats();
             }}
-            title="Nhấp để kích hoạt lại sản phẩm"
+            title={t('Nhấp để kích hoạt lại sản phẩm')}
             className="px-2.5 py-1 rounded text-[11px] font-bold bg-surface-2 text-ink-muted border border-line flex items-center gap-1 cursor-pointer transition hover:bg-surface"
           >
-            <span>Ngừng bán</span>
+            <span>{t('Ngừng bán')}</span>
           </button>
         );
     }
@@ -236,7 +238,7 @@ export default function AdminProductsPage() {
 
   return (
     <AdminLayout
-      searchPlaceholder="Tìm tên sản phẩm, mã hàng, thương hiệu..."
+      searchPlaceholder={t('Tìm tên sản phẩm, mã hàng, thương hiệu...')}
       onSearchChange={setSearch}
     >
       <div className="space-y-6 text-ink">
@@ -245,7 +247,7 @@ export default function AdminProductsPage() {
           <div>
             <h1 className="text-[20px] font-extrabold text-ink flex items-center gap-2">
               <Package className="w-6 h-6 text-accent" />
-              <span>Quản Lý Sản Phẩm, Phân Loại &amp; Danh Mục</span>
+              <span>{t('Quản Lý Sản Phẩm, Phân Loại & Danh Mục')}</span>
             </h1>
           </div>
 
@@ -255,7 +257,7 @@ export default function AdminProductsPage() {
               className="px-4 py-2 rounded-lg bg-surface border border-line hover:bg-surface-2 text-ink text-[12.5px] font-bold flex items-center gap-2 transition cursor-pointer"
             >
               <History className="w-4 h-4" />
-              <span>Lịch Sử Kho</span>
+              <span>{t('Lịch Sử Kho')}</span>
             </Link>
             <button
               type="button"
@@ -263,7 +265,7 @@ export default function AdminProductsPage() {
               className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs flex items-center gap-2 transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Thêm Sản Phẩm Mới</span>
+              <span>{t('Thêm Sản Phẩm Mới')}</span>
             </button>
           </div>
         </div>
@@ -273,10 +275,10 @@ export default function AdminProductsPage() {
           <div className="bg-surface rounded-lg border border-line p-4 flex items-center justify-between shadow-xs">
             <div>
               <p className="text-[11px] font-extrabold uppercase text-ink-muted">
-                TỔNG SẢN PHẨM
+                {t('TỔNG SẢN PHẨM')}
               </p>
               <p className="text-[20px] font-extrabold text-ink mt-1">
-                {catalogStats.totalProducts || totalProducts} sản phẩm
+                {catalogStats.totalProducts || totalProducts} {t('sản phẩm')}
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-accent-soft text-accent flex items-center justify-center">
@@ -287,10 +289,10 @@ export default function AdminProductsPage() {
           <div className="bg-surface rounded-lg border border-line p-4 flex items-center justify-between shadow-xs">
             <div>
               <p className="text-[11px] font-extrabold uppercase text-ink-muted">
-                PHÂN LOẠI
+                {t('PHÂN LOẠI')}
               </p>
               <p className="text-[20px] font-extrabold text-accent mt-1">
-                {catalogStats.totalVariants || totalVariants} mã hàng
+                {catalogStats.totalVariants || totalVariants} {t('mã hàng')}
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
@@ -301,13 +303,13 @@ export default function AdminProductsPage() {
           <div className="bg-surface rounded-lg border border-line p-4 flex items-center justify-between shadow-xs">
             <div>
               <p className="text-[11px] font-extrabold uppercase text-ink-muted">
-                CẢNH BÁO TỒN KHO THẤP
+                {t('CẢNH BÁO TỒN KHO THẤP')}
               </p>
               <p className="text-[20px] font-extrabold text-danger mt-1">
-                {catalogStats.lowStockCount !== undefined ? catalogStats.lowStockCount : lowStockCount} sản phẩm
+                {catalogStats.lowStockCount !== undefined ? catalogStats.lowStockCount : lowStockCount} {t('sản phẩm')}
               </p>
               <p className="text-[11px] text-ink-muted mt-0.5">
-                {catalogStats.lowStockVariants ?? 0} phân loại có tồn kho dưới {lowStockThreshold}
+                {catalogStats.lowStockVariants ?? 0} {t('phân loại có tồn kho dưới')} {lowStockThreshold}
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-danger-soft text-danger flex items-center justify-center">
@@ -318,10 +320,10 @@ export default function AdminProductsPage() {
           <div className="bg-surface rounded-lg border border-line p-4 flex items-center justify-between shadow-xs">
             <div>
               <p className="text-[11px] font-extrabold uppercase text-ink-muted">
-                DANH MỤC &amp; THƯƠNG HIỆU
+                {t('DANH MỤC & THƯƠNG HIỆU')}
               </p>
               <p className="text-[20px] font-extrabold text-ink mt-1">
-                {categoriesList.length} DM • {brandsList.length} Brand
+                {categoriesList.length} {t('DM •')} {brandsList.length} Brand
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-purple-500/10 text-purple-500 flex items-center justify-center">
@@ -331,39 +333,39 @@ export default function AdminProductsPage() {
         </div>
 
         {/* Tab Selection */}
-        <div className="flex border-b border-line gap-2">
+        <div className="flex border-b border-line gap-1 sm:gap-2 overflow-x-auto scrollbar-none">
           <button
             type="button"
             onClick={() => setActiveTab("products")}
-            className={`pb-3 px-4 text-[13px] font-bold border-b-2 transition cursor-pointer ${
+            className={`pb-3 px-3 sm:px-4 text-[13px] font-bold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "products"
                 ? "border-accent text-accent"
                 : "border-transparent text-ink-muted hover:text-ink"
             }`}
           >
-            Danh Sách Sản Phẩm &amp; Phân Loại ({categoryFilter === 'ALL' && brandFilter === 'ALL' && statusFilter === 'ALL' && !search.trim() ? (catalogStats.totalProducts || totalProducts) : totalProducts})
+            {t('Danh Sách Sản Phẩm & Phân Loại (')}{categoryFilter === 'ALL' && brandFilter === 'ALL' && statusFilter === 'ALL' && !search.trim() ? (catalogStats.totalProducts || totalProducts) : totalProducts})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("categories")}
-            className={`pb-3 px-4 text-[13px] font-bold border-b-2 transition cursor-pointer ${
+            className={`pb-3 px-3 sm:px-4 text-[13px] font-bold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "categories"
                 ? "border-accent text-accent"
                 : "border-transparent text-ink-muted hover:text-ink"
             }`}
           >
-            Quản Lý Danh Mục ({categoriesList.length})
+            {t('Quản Lý Danh Mục (')}{categoriesList.length})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("brands")}
-            className={`pb-3 px-4 text-[13px] font-bold border-b-2 transition cursor-pointer ${
+            className={`pb-3 px-3 sm:px-4 text-[13px] font-bold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "brands"
                 ? "border-accent text-accent"
                 : "border-transparent text-ink-muted hover:text-ink"
             }`}
           >
-            Quản Lý Thương Hiệu ({brandsList.length})
+            {t('Quản Lý Thương Hiệu (')}{brandsList.length})
           </button>
         </div>
 
@@ -378,7 +380,7 @@ export default function AdminProductsPage() {
                   onChange={(e) => setCategoryFilter(e.target.value)}
                   className="h-9 pl-3 pr-8 rounded-md bg-page border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-accent cursor-pointer"
                 >
-                  <option value="ALL">Danh mục: Tất cả</option>
+                  <option value="ALL">{t('Danh mục: Tất cả')}</option>
                   {categoriesList.map((c) => (
                     <option key={c.id} value={String(c.id)}>
                       {c.name}
@@ -391,7 +393,7 @@ export default function AdminProductsPage() {
                   onChange={(e) => setBrandFilter(e.target.value)}
                   className="h-9 pl-3 pr-8 rounded-md bg-page border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-accent cursor-pointer"
                 >
-                  <option value="ALL">Thương hiệu: Tất cả</option>
+                  <option value="ALL">{t('Thương hiệu: Tất cả')}</option>
                   {brandsList.map((b) => (
                     <option key={b.id} value={String(b.id)}>
                       {b.name}
@@ -404,35 +406,35 @@ export default function AdminProductsPage() {
                   onChange={(e) => setStatusFilter(e.target.value)}
                   className="h-9 pl-3 pr-8 rounded-md bg-page border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-accent cursor-pointer"
                 >
-                  <option value="ALL">Trạng thái: Tất cả</option>
-                  <option value="LOW_STOCK">⚠️ Có phân loại sắp hết (&lt; {lowStockThreshold})</option>
-                  <option value="DRAFT">Mới tạo</option>
-                  <option value="ACTIVE">Đang hoạt động</option>
-                  <option value="OUT_OF_STOCK">Hết hàng</option>
-                  <option value="DISCONTINUED">Ngừng bán</option>
+                  <option value="ALL">{t('Trạng thái: Tất cả')}</option>
+                  <option value="LOW_STOCK">{t('⚠️ Có phân loại sắp hết (<')} {lowStockThreshold})</option>
+                  <option value="DRAFT">{t('Mới tạo')}</option>
+                  <option value="ACTIVE">{t('Đang hoạt động')}</option>
+                  <option value="OUT_OF_STOCK">{t('Hết hàng')}</option>
+                  <option value="DISCONTINUED">{t('Ngừng bán')}</option>
                 </select>
               </div>
 
               <span className="text-[12.5px] text-ink-muted flex items-center gap-1.5">
-                <span>Hiển thị</span>
+                <span>{t('Hiển thị')}</span>
                 <strong className="font-extrabold text-ink px-0.5">{totalProducts}</strong>
-                <span>sản phẩm</span>
+                <span>{t('sản phẩm')}</span>
               </span>
             </div>
 
             {/* Products Table */}
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[13px]">
+              <ResponsiveTable className="w-full text-left border-collapse text-[13px]">
                 <thead>
                   <tr className="bg-surface-2 text-[11px] font-extrabold uppercase text-ink-muted border-b border-line">
-                    <th className="py-3 px-3">SẢN PHẨM</th>
-                    <th className="py-3 px-3">DANH MỤC / BRAND</th>
-                    <th className="py-3 px-3">PHÂN LOẠI &amp; MÃ HÀNG</th>
-                    <th className="py-3 px-3">GIÁ BÁN</th>
-                    <th className="py-3 px-3">TỒN KHO (TỔNG)</th>
-                    <th className="py-3 px-3">ĐÃ BÁN / ĐÁNH GIÁ</th>
-                    <th className="py-3 px-3">TRẠNG THÁI</th>
-                    <th className="py-3 px-3 text-right">THAO TÁC</th>
+                    <th className="py-3 px-3">{t('SẢN PHẨM')}</th>
+                    <th className="py-3 px-3">{t('DANH MỤC / BRAND')}</th>
+                    <th className="py-3 px-3">{t('PHÂN LOẠI & MÃ HÀNG')}</th>
+                    <th className="py-3 px-3">{t('GIÁ BÁN')}</th>
+                    <th className="py-3 px-3">{t('TỒN KHO (TỔNG)')}</th>
+                    <th className="py-3 px-3">{t('ĐÃ BÁN / ĐÁNH GIÁ')}</th>
+                    <th className="py-3 px-3">{t('TRẠNG THÁI')}</th>
+                    <th className="py-3 px-3 text-right">{t('THAO TÁC')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -441,14 +443,14 @@ export default function AdminProductsPage() {
                       <td colSpan={8} className="py-12 text-center text-ink-muted">
                         <div className="inline-flex items-center gap-2">
                           <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-                          <span>Đang tải danh sách sản phẩm...</span>
+                          <span>{t('Đang tải danh sách sản phẩm...')}</span>
                         </div>
                       </td>
                     </tr>
                   ) : paginatedProducts.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="py-12 text-center text-ink-muted">
-                        Không tìm thấy sản phẩm nào phù hợp.
+                        {t('Không tìm thấy sản phẩm nào phù hợp.')}
                       </td>
                     </tr>
                   ) : paginatedProducts.map((product) => {
@@ -518,7 +520,7 @@ export default function AdminProductsPage() {
                           <p className="text-[12px] text-ink-muted mt-1">
                             {product.category?.name ||
                               product.category ||
-                              "Thể thao"}
+                              t('Thể thao')}
                           </p>
                         </td>
 
@@ -527,7 +529,7 @@ export default function AdminProductsPage() {
                             {product.primarySku || product.sku || product.variants?.[0]?.sku || "SKU-STD"}
                           </p>
                           <p className="text-[11.5px] text-ink-muted">
-                            {product.variantCount ?? product.variants?.length ?? 1} phân loại
+                            {product.variantCount ?? product.variants?.length ?? 1} {t('phân loại')}
                           </p>
                         </td>
 
@@ -556,30 +558,30 @@ export default function AdminProductsPage() {
                                   isLowStock ? "text-danger" : "text-ink"
                                 }`}
                               >
-                                {stock} chiếc
+                                {stock} {t('chiếc')}
                               </span>
                               {(product.variants || []).length > 1 && (
                                 <span className="block text-[10px] text-ink-subtle">
-                                  tổng {product.variants.length} phân loại
+                                  {t('tổng')} {product.variants.length} {t('phân loại')}
                                 </span>
                               )}
                               {isLowStock && (
                                 <span className="block text-[10px] text-danger font-bold">
                                   {lowVariants.length > 0
-                                    ? `${lowVariants.length}/${product.variants.length} phân loại sắp hết`
+                                    ? t('{0}/{1} phân loại sắp hết', [lowVariants.length, product.variants.length])
                                     : stock === 0
-                                      ? "Hết hàng!"
-                                      : "Sắp hết!"}
+                                      ? t('Hết hàng!')
+                                      : t('Sắp hết!')}
                                 </span>
                               )}
                               {lowVariants.slice(0, 3).map((v) => (
                                 <span key={v.id} className="block text-[10.5px] text-danger">
-                                  {[v.size, v.color].filter(Boolean).join(" · ") || v.sku}: còn {Number(v.stock) || 0}
+                                  {[v.size, v.color].filter(Boolean).join(" · ") || v.sku}{t(': còn')} {Number(v.stock) || 0}
                                 </span>
                               ))}
                               {lowVariants.length > 3 && (
                                 <span className="block text-[10.5px] text-danger">
-                                  và {lowVariants.length - 3} phân loại khác
+                                  {t('và')} {lowVariants.length - 3} {t('phân loại khác')}
                                 </span>
                               )}
                             </>
@@ -593,16 +595,16 @@ export default function AdminProductsPage() {
                                 }`}
                               >
                                 {product.status === "OUT_OF_STOCK"
-                                  ? "0 chiếc"
-                                  : "Còn hàng"}
+                                  ? t('0 chiếc')
+                                  : t('Còn hàng')}
                               </span>
                               {product.status === "OUT_OF_STOCK" ? (
                                 <span className="block text-[10px] text-danger font-bold">
-                                  Hết hàng!
+                                  {t('Hết hàng!')}
                                 </span>
                               ) : (
                                 <span className="block text-[10px] text-ink-subtle">
-                                  Nhiều phân loại
+                                  {t('Nhiều phân loại')}
                                 </span>
                               )}
                             </>
@@ -611,7 +613,7 @@ export default function AdminProductsPage() {
 
                         <td className="py-3 px-3">
                           <p className="font-semibold text-ink">
-                            Đã bán: <strong>{product.soldCount || 0}</strong>
+                            {t('Đã bán:')} <strong>{product.soldCount || 0}</strong>
                           </p>
                           <p className="text-[11.5px] text-amber-500 font-bold">
                             ★ {product.avgRating?.toFixed(1) || "5.0"}
@@ -626,7 +628,7 @@ export default function AdminProductsPage() {
                               type="button"
                               onClick={() => setStockProduct(product)}
                               className="p-1.5 rounded-md hover:bg-surface-2 text-ink-muted hover:text-emerald-600 transition cursor-pointer"
-                              title="Nhập hàng / kiểm kê"
+                              title={t('Nhập hàng / kiểm kê')}
                             >
                               <PackagePlus className="w-3.5 h-3.5" />
                             </button>
@@ -634,7 +636,7 @@ export default function AdminProductsPage() {
                               type="button"
                               onClick={() => handleEditProduct(product)}
                               className="p-1.5 rounded-md hover:bg-surface-2 text-ink-muted hover:text-accent transition cursor-pointer"
-                              title="Chỉnh sửa sản phẩm"
+                              title={t('Chỉnh sửa sản phẩm')}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
@@ -642,7 +644,7 @@ export default function AdminProductsPage() {
                               type="button"
                               onClick={() => handleDeleteProduct(product)}
                               className="p-1.5 rounded-md hover:bg-danger-soft text-ink-muted hover:text-danger transition cursor-pointer"
-                              title="Xóa sản phẩm"
+                              title={t('Xóa sản phẩm')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -652,13 +654,13 @@ export default function AdminProductsPage() {
                     );
                   })}
                 </tbody>
-              </table>
+              </ResponsiveTable>
             </div>
 
             {/* Thanh phân trang & Tóm tắt số lượng */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line text-[12.5px] text-ink-muted">
               <div className="flex items-center flex-wrap gap-1.5 text-[12.5px] text-ink-muted">
-                <span>Hiển thị</span>
+                <span>{t('Hiển thị')}</span>
                 <strong className="font-bold text-ink">
                   {totalProducts === 0
                     ? 0
@@ -671,9 +673,9 @@ export default function AdminProductsPage() {
                     totalProducts,
                   )}
                 </strong>
-                <span>trên tổng số</span>
+                <span>{t('trên tổng số')}</span>
                 <strong className="font-bold text-ink">{totalProducts}</strong>
-                <span>sản phẩm</span>
+                <span>{t('sản phẩm')}</span>
               </div>
               <Pagination
                 page={safePage}
@@ -688,28 +690,28 @@ export default function AdminProductsPage() {
         {activeTab === "categories" && (
           <div className="bg-surface rounded-lg border border-line p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-line">
-              <p className="text-[13px] text-ink-muted">Danh sách danh mục</p>
+              <p className="text-[13px] text-ink-muted">{t('Danh sách danh mục')}</p>
               <button
                 type="button"
                 onClick={() => openModal("admin_category_modal")}
                 className="px-3.5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition"
               >
                 <Plus className="w-4 h-4" />
-                <span>Thêm Danh Mục</span>
+                <span>{t('Thêm Danh Mục')}</span>
               </button>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[13px]">
+              <ResponsiveTable className="w-full text-left border-collapse text-[13px]">
                 <thead>
                   <tr className="bg-surface-2 text-[11px] font-extrabold uppercase text-ink-muted border-b border-line">
-                    <th className="py-3 px-3">Mã</th>
-                    <th className="py-3 px-3">TÊN DANH MỤC</th>
+                    <th className="py-3 px-3">{t('Mã')}</th>
+                    <th className="py-3 px-3">{t('TÊN DANH MỤC')}</th>
                     <th className="py-3 px-3">SLUG URL</th>
-                    <th className="py-3 px-3">DANH MỤC CHA</th>
-                    <th className="py-3 px-3">SỐ SẢN PHẨM</th>
-                    <th className="py-3 px-3">TRẠNG THÁI</th>
-                    <th className="py-3 px-3 text-right">HÀNH ĐỘNG</th>
+                    <th className="py-3 px-3">{t('DANH MỤC CHA')}</th>
+                    <th className="py-3 px-3">{t('SỐ SẢN PHẨM')}</th>
+                    <th className="py-3 px-3">{t('TRẠNG THÁI')}</th>
+                    <th className="py-3 px-3 text-right">{t('HÀNH ĐỘNG')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -753,14 +755,14 @@ export default function AdminProductsPage() {
                         </td>
                         <td className="py-3 px-3 text-ink-muted">{cat.slug}</td>
                         <td className="py-3 px-3 text-ink-muted">
-                          {parentCat ? parentCat.name : "— Danh mục gốc"}
+                          {parentCat ? parentCat.name : t('— Danh mục gốc')}
                         </td>
                         <td className="py-3 px-3 font-bold text-accent">
-                          {prodCount} SP
+                          {prodCount} {t('SP')}
                         </td>
                         <td className="py-3 px-3">
                           <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                            Hiển thị
+                            {t('Hiển thị')}
                           </span>
                         </td>
                         <td className="py-3 px-3 text-right">
@@ -773,7 +775,7 @@ export default function AdminProductsPage() {
                                 })
                               }
                               className="p-1.5 rounded-md hover:bg-surface-2 text-ink-muted hover:text-accent transition cursor-pointer"
-                              title="Chỉnh sửa danh mục"
+                              title={t('Chỉnh sửa danh mục')}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
@@ -781,7 +783,7 @@ export default function AdminProductsPage() {
                               type="button"
                               onClick={() => handleDeleteCategory(cat)}
                               className="p-1.5 rounded-md hover:bg-danger-soft text-ink-muted hover:text-danger transition cursor-pointer"
-                              title="Xóa danh mục"
+                              title={t('Xóa danh mục')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -791,7 +793,7 @@ export default function AdminProductsPage() {
                     );
                   })}
                 </tbody>
-              </table>
+              </ResponsiveTable>
             </div>
           </div>
         )}
@@ -801,7 +803,7 @@ export default function AdminProductsPage() {
           <div className="bg-surface rounded-lg border border-line p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <p className="text-[13px] text-ink-muted">
-                Danh sách thương hiệu
+                {t('Danh sách thương hiệu')}
               </p>
               <button
                 type="button"
@@ -809,7 +811,7 @@ export default function AdminProductsPage() {
                 className="px-3.5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition"
               >
                 <Plus className="w-4 h-4" />
-                <span>Thêm Thương Hiệu</span>
+                <span>{t('Thêm Thương Hiệu')}</span>
               </button>
             </div>
 
@@ -859,12 +861,12 @@ export default function AdminProductsPage() {
                         </div>
                         <p
                           className="text-[12px] text-ink-muted mt-0.5 line-clamp-1 max-w-[200px]"
-                          title={b.description || "Chưa có mô tả"}
+                          title={b.description || t('Chưa có mô tả')}
                         >
-                          {b.description || "Chưa có mô tả"} • /{b.slug}
+                          {b.description || t('Chưa có mô tả')} • /{b.slug}
                         </p>
                         <p className="text-[12px] font-bold text-accent mt-0.5">
-                          {prodCount} sản phẩm
+                          {prodCount} {t('sản phẩm')}
                         </p>
                       </div>
                     </div>
@@ -876,7 +878,7 @@ export default function AdminProductsPage() {
                           openModal("admin_brand_modal", { brand: b })
                         }
                         className="p-1.5 rounded-md hover:bg-surface-2 text-ink-muted hover:text-accent transition cursor-pointer border border-line"
-                        title="Chỉnh sửa thương hiệu"
+                        title={t('Chỉnh sửa thương hiệu')}
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
@@ -884,7 +886,7 @@ export default function AdminProductsPage() {
                         type="button"
                         onClick={() => handleDeleteBrand(b)}
                         className="p-1.5 rounded-md hover:bg-danger-soft text-ink-muted hover:text-danger transition cursor-pointer border border-line"
-                        title="Xóa thương hiệu"
+                        title={t('Xóa thương hiệu')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

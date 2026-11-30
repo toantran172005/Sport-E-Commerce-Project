@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Trash2, Plus, Minus, Package } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters.js';
 import LineNumberBadge from '../common/LineNumberBadge.jsx';
+import { t } from '../../i18n/index.js';
 
 export default function CartItemRow({
   item,
@@ -54,15 +55,15 @@ export default function CartItemRow({
             {item.name}
           </Link>
           <p className="text-[11.5px] text-ink-muted mt-0.5">
-            Phân loại: <strong className="text-ink">{item.variant || 'Tiêu chuẩn'}</strong>
+            {t('Phân loại:')} <strong className="text-ink">{item.variant || t('Tiêu chuẩn')}</strong>
           </p>
           {isOutOfStock ? (
             <span className="inline-block mt-0.5 text-[10.5px] font-bold text-danger bg-danger-soft px-1.5 py-0.5 rounded">
-              Hết hàng
+              {t('Hết hàng')}
             </span>
           ) : isLowStock ? (
             <span className="inline-block mt-0.5 text-[10.5px] font-bold text-warning bg-warning-soft px-1.5 py-0.5 rounded">
-              Chỉ còn {effectiveStock} sản phẩm
+              {t('Chỉ còn {0} sản phẩm', [effectiveStock])}
             </span>
           ) : null}
         </div>
@@ -70,7 +71,7 @@ export default function CartItemRow({
 
       {/* Unit Price */}
       <div className="col-span-2 md:text-center flex md:block items-center justify-between">
-        <span className="text-[12px] text-ink-muted md:hidden">Đơn giá:</span>
+        <span className="text-[12px] text-ink-muted md:hidden">{t('Đơn giá:')}</span>
         <div>
           <p className="text-[13.5px] font-bold text-ink">
             {formatCurrency(item.price)}
@@ -85,7 +86,7 @@ export default function CartItemRow({
 
       {/* Quantity Stepper */}
       <div className="col-span-2 flex md:justify-center items-center justify-between">
-        <span className="text-[12px] text-ink-muted md:hidden">Số lượng:</span>
+        <span className="text-[12px] text-ink-muted md:hidden">{t('Số lượng:')}</span>
         <div className="flex items-center border border-line rounded-md bg-surface overflow-hidden">
           <button
             type="button"
@@ -111,7 +112,7 @@ export default function CartItemRow({
 
       {/* Subtotal */}
       <div className="col-span-2 md:text-right flex md:block items-center justify-between">
-        <span className="text-[12px] text-ink-muted md:hidden">Thành tiền:</span>
+        <span className="text-[12px] text-ink-muted md:hidden">{t('Thành tiền:')}</span>
         <span className="text-[14.5px] font-extrabold text-accent">
           {formatCurrency(item.price * item.quantity)}
         </span>
@@ -123,7 +124,7 @@ export default function CartItemRow({
           type="button"
           onClick={() => onRemove && onRemove(item.productId, item.variantId)}
           className="text-ink-subtle hover:text-danger p-1 rounded hover:bg-danger-soft transition cursor-pointer"
-          title="Xóa khỏi giỏ hàng"
+          title={t('Xóa khỏi giỏ hàng')}
         >
           <Trash2 className="w-4 h-4" />
         </button>

@@ -1,13 +1,14 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
 import { usePersistentState } from '../hooks/usePersistentState.js';
+import { t } from '../i18n/index.js';
 
 export const DEFAULT_CHATBOT_MESSAGES = () => [
   {
     id: 1,
     sender: 'bot',
-    text: 'Xin chào! Tôi là trợ lý ảo của Delta Sport. Tôi có thể giúp gì cho bạn hôm nay?',
-    time: 'Vừa xong',
+    text: t('Xin chào! Tôi là trợ lý ảo của Delta Sport. Tôi có thể giúp gì cho bạn hôm nay?'),
+    time: t('Vừa xong'),
   },
 ];
 
@@ -106,7 +107,7 @@ export function ChatbotProvider({ children, renderPanel = null }) {
 export function useChatbot() {
   const ctx = useContext(ChatbotContext);
   if (!ctx) {
-    throw new Error('useChatbot phải được sử dụng bên trong ChatbotProvider');
+    throw new Error(t('useChatbot phải được sử dụng bên trong ChatbotProvider'));
   }
   return ctx;
 }

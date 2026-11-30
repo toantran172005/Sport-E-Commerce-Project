@@ -1,5 +1,6 @@
 import { X, CheckCircle2, XCircle, AlertTriangle, Info } from 'lucide-react';
 import { useUI } from '../../context';
+import { t } from '../../i18n/index.js';
 
 const STYLES = {
   success: {
@@ -36,7 +37,7 @@ export default function Toast({ message }) {
   if (activeToasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col-reverse gap-2.5 items-end pointer-events-none max-w-sm w-full">
+    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-[70] flex flex-col-reverse gap-2.5 items-stretch sm:items-end pointer-events-none sm:max-w-sm sm:w-full">
       {activeToasts.map((toast) => {
         const style = STYLES[toast.type] || STYLES.info;
         const Icon = style.icon;
@@ -57,7 +58,7 @@ export default function Toast({ message }) {
               type="button"
               onClick={() => removeToast && removeToast(toast.id)}
               className="text-white/60 hover:text-white p-0.5 -mr-1 -mt-0.5 transition cursor-pointer"
-              title="Đóng thông báo"
+              title={t('Đóng thông báo')}
             >
               <X className="w-3.5 h-3.5" />
             </button>

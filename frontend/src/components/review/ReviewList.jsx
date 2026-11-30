@@ -1,6 +1,7 @@
 import { Star } from 'lucide-react';
 import Skeleton from '../common/Skeleton.jsx';
 import { formatDateTime } from '../../utils/formatters.js';
+import { t } from '../../i18n/index.js';
 
 export default function ReviewList({
   reviews = [],
@@ -39,7 +40,7 @@ export default function ReviewList({
               ))}
             </div>
             <span className="text-[12px] text-ink-muted">
-              ({reviews.length} lượt đánh giá thực tế)
+              ({reviews.length} {t('lượt đánh giá thực tế)')}
             </span>
           </div>
         </div>
@@ -57,7 +58,7 @@ export default function ReviewList({
                   : 'bg-surface-2 dark:bg-surface-2 text-ink-muted dark:text-slate-300 hover:text-ink'
               }`}
             >
-              {starVal === 'ALL' ? 'Tất cả sao' : `${starVal} sao`}
+              {starVal === 'ALL' ? t('Tất cả sao') : `${starVal} sao`}
             </button>
           ))}
 
@@ -67,7 +68,7 @@ export default function ReviewList({
               onClick={onOpenWriteReview}
               className="ml-auto px-4 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold transition shadow-xs"
             >
-              Viết đánh giá
+              {t('Viết đánh giá')}
             </button>
           )}
         </div>
@@ -90,7 +91,7 @@ export default function ReviewList({
                   </div>
                   <div>
                     <p className="text-[13px] font-bold text-ink">
-                      {rev.user?.fullName || rev.userName || 'Khách hàng thân thiết'}
+                      {rev.user?.fullName || rev.userName || t('Khách hàng thân thiết')}
                     </p>
                     <div className="flex items-center text-warning">
                       {Array.from({ length: 5 }).map((_, i) => (
@@ -133,7 +134,7 @@ export default function ReviewList({
         </div>
       ) : (
         <div className="py-8 text-center text-ink-muted text-[13px]">
-          Chưa có đánh giá nào cho sản phẩm này trong mục đã lọc.
+          {t('Chưa có đánh giá nào cho sản phẩm này trong mục đã lọc.')}
         </div>
       )}
     </div>

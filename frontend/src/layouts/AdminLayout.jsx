@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Layers,
@@ -10,7 +10,6 @@ import {
   Settings,
   Search,
   ExternalLink,
-  Menu,
   Bell,
   Banknote,
 } from 'lucide-react';
@@ -20,13 +19,14 @@ import BrandLogo from '../components/common/BrandLogo.jsx';
 import AdminUserMenu from '../components/layout/AdminUserMenu.jsx';
 import { ADMIN_PERMISSIONS, getDefaultAdminPath } from '../utils/permissions';
 import { isAwaitingPayment } from '../utils/orderPayment.js';
+import { t } from '../i18n/index.js';
 
 const ADMIN_NAV_ITEMS = [
   {
     to: '/admin',
     end: true,
     icon: LayoutDashboard,
-    label: 'Tổng Quan',
+    label: t('Tổng Quan'),
     badge: null,
     permission: ADMIN_PERMISSIONS.DASHBOARD,
   },
@@ -34,7 +34,7 @@ const ADMIN_NAV_ITEMS = [
     to: '/admin/products',
     end: false,
     icon: Layers,
-    label: 'Sản Phẩm & Phân Loại',
+    label: t('Sản Phẩm & Phân Loại'),
     badge: null,
     permission: ADMIN_PERMISSIONS.PRODUCTS,
   },
@@ -42,7 +42,7 @@ const ADMIN_NAV_ITEMS = [
     to: '/admin/orders',
     end: false,
     icon: ClipboardList,
-    label: 'Quản Lý Đơn Hàng',
+    label: t('Quản Lý Đơn Hàng'),
     badge: null,
     permission: ADMIN_PERMISSIONS.ORDERS,
   },
@@ -50,7 +50,7 @@ const ADMIN_NAV_ITEMS = [
     to: '/admin/refunds',
     end: false,
     icon: Banknote,
-    label: 'Chờ Hoàn Tiền',
+    label: t('Chờ Hoàn Tiền'),
     badge: null,
     permission: ADMIN_PERMISSIONS.ORDERS,
   },
@@ -58,7 +58,7 @@ const ADMIN_NAV_ITEMS = [
     to: '/admin/coupons',
     end: false,
     icon: Tag,
-    label: 'Mã Khuyến Mãi',
+    label: t('Mã Khuyến Mãi'),
     badge: null,
     permission: ADMIN_PERMISSIONS.COUPONS,
   },
@@ -66,7 +66,7 @@ const ADMIN_NAV_ITEMS = [
     to: '/admin/reviews',
     end: false,
     icon: Star,
-    label: 'Đánh Giá Khách Hàng',
+    label: t('Đánh Giá Khách Hàng'),
     badge: 'reviews',
     permission: ADMIN_PERMISSIONS.REVIEWS,
   },
@@ -74,7 +74,7 @@ const ADMIN_NAV_ITEMS = [
     to: '/admin/staff',
     end: false,
     icon: Users,
-    label: 'Quản Lý Nhân Viên',
+    label: t('Quản Lý Nhân Viên'),
     badge: null,
     permission: ADMIN_PERMISSIONS.STAFF,
   },
@@ -82,7 +82,7 @@ const ADMIN_NAV_ITEMS = [
     to: '/admin/settings',
     end: false,
     icon: Settings,
-    label: 'Cài Đặt Cửa Hàng',
+    label: t('Cài Đặt Cửa Hàng'),
     badge: null,
     permission: ADMIN_PERMISSIONS.SETTINGS,
   },
@@ -90,7 +90,7 @@ const ADMIN_NAV_ITEMS = [
 
 export default function AdminLayout({
   children,
-  searchPlaceholder = 'Tìm kiếm trong quản trị...',
+  searchPlaceholder = t('Tìm kiếm trong quản trị...'),
   onSearchChange,
 }) {
   const { orders } = useOrder();
@@ -99,7 +99,14 @@ export default function AdminLayout({
   const { notifications } = useNotification();
   const { isNotificationsOpen, setIsNotificationsOpen } = useUI();
   const [localSearch, setLocalSearch] = useState('');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const location = useLocation();
+  const tabsRef = useRef(null);
+
+  // Điện thoại: thanh tab cuộn ngang, tự đưa tab đang mở vào giữa tầm nhìn
+  useEffect(() => {
+    const active = tabsRef.current?.querySelector('[aria-current="page"]');
+    active?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [location.pathname]);
 
   const pendingOrdersCount = orders ? orders.filter((o) => o.status === 'PENDING' && !isAwaitingPayment(o)).length : 0;
   const unreadNotifCount = notifications ? notifications.filter((n) => !n.isRead).length : 0;
@@ -117,17 +124,17 @@ export default function AdminLayout({
   );
 
   return (
-    <div className="min-h-screen bg-page flex flex-col text-ink transition-colors">
+    <div className="min-h-dvh bg-page flex flex-col text-ink transition-colors">
       {/* Top Horizontal Navbar Header */}
       <header className="sticky top-0 z-30 bg-surface border-b border-line shadow-xs">
         {/* Main Top Header Bar */}
-        <div className="max-w-[1440px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 md:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Brand Logo & CMS Tag */}
-          <div className="flex items-center gap-6 shrink-0">
+          <div className="flex items-center gap-6 shrink-0 min-w-0">
             <Link to={getDefaultAdminPath(user?.role)} className="flex items-center gap-2.5">
               <BrandLogo className="h-8 w-auto" />
-              <span className="px-2 py-0.5 rounded bg-accent/20 text-accent text-[10px] font-bold uppercase tracking-wider">
-                Quản trị
+              <span className="hidden sm:inline-block px-2 py-0.5 rounded bg-accent/20 text-accent text-[10px] font-bold uppercase tracking-wider">
+                {t('Quản trị')}
               </span>
             </Link>
           </div>
@@ -145,14 +152,14 @@ export default function AdminLayout({
           </div>
 
           {/* Right: Quick actions & Profile */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               to="/"
               className="h-10 px-3.5 rounded-lg bg-surface-2 hover:bg-accent-soft border border-line text-[12px] font-bold text-ink-muted hover:text-accent transition hidden sm:flex items-center gap-1.5"
-              title="Quay lại cửa hàng người mua"
+              title={t('Quay lại cửa hàng người mua')}
             >
               <ExternalLink className="w-3.5 h-3.5 text-accent" />
-              <span>Xem Cửa Hàng</span>
+              <span>{t('Xem Cửa Hàng')}</span>
             </Link>
 
             {/* Chuông thông báo (STAFF nhận thông báo đơn hàng mới, ADMIN nhận thông báo hệ thống) */}
@@ -160,8 +167,8 @@ export default function AdminLayout({
               <button
                 type="button"
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                title="Thông báo"
-                aria-label="Thông báo"
+                title={t('Thông báo')}
+                aria-label={t('Thông báo')}
                 className={`w-10 h-10 rounded-lg flex items-center justify-center relative transition border cursor-pointer ${
                   isNotificationsOpen
                     ? 'bg-accent-soft border-accent text-accent'
@@ -179,21 +186,26 @@ export default function AdminLayout({
             </div>
 
             <AdminUserMenu />
+          </div>
+        </div>
 
-            {/* Mobile menu toggle */}
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-lg border border-line bg-surface-2 text-ink lg:hidden"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
+        {/* Ô tìm kiếm trên điện thoại (từ 768px nằm ở thanh trên) */}
+        <div className="md:hidden px-3 sm:px-4 pb-2.5">
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle" />
+            <input
+              type="search"
+              value={localSearch}
+              onChange={(e) => handleSearch(e.target.value)}
+              placeholder={searchPlaceholder}
+              className="w-full h-10 pl-9 pr-3 rounded-lg bg-page border border-line text-ink text-[13px] focus:outline-none focus:border-accent"
+            />
           </div>
         </div>
 
         {/* Secondary Sub-navbar: Horizontal Navigation Tabs */}
         <div className="border-t border-line/60 bg-surface-2/30">
-          <div className="max-w-[1440px] mx-auto px-4 md:px-6 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5">
+          <div ref={tabsRef} className="max-w-[1440px] mx-auto px-3 sm:px-4 md:px-6 flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1.5">
             {visibleNavItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -226,44 +238,10 @@ export default function AdminLayout({
             })}
           </div>
         </div>
-
-        {/* Mobile dropdown menu if toggled */}
-        {isMobileMenuOpen && (
-          <div className="border-t border-line p-4 space-y-2 lg:hidden bg-surface">
-            {visibleNavItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className={({ isActive }) =>
-                    `w-full flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-semibold transition ${
-                      isActive
-                        ? 'bg-accent text-white shadow-xs'
-                        : 'text-ink-muted hover:bg-surface-2 hover:text-ink'
-                    }`
-                  }
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
-                  </span>
-                  {item.badge === 'orders' && pendingOrdersCount > 0 && (
-                    <span className="px-2 py-0.2 rounded-full bg-danger text-white text-[10.5px] font-bold">
-                      {pendingOrdersCount}
-                    </span>
-                  )}
-                </NavLink>
-              );
-            })}
-          </div>
-        )}
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 md:p-6 lg:p-8">
+      <main className="flex-1 max-w-[1440px] w-full min-w-0 mx-auto p-3 sm:p-4 md:p-6 lg:p-8">
         {children}
       </main>
     </div>

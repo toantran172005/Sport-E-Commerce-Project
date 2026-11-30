@@ -10,7 +10,7 @@ export default function ClientLayout() {
 
   return (
     <ChatbotProvider>
-      <div className="min-h-screen flex flex-col bg-page text-ink transition-colors duration-200 relative">
+      <div className="min-h-dvh flex flex-col bg-page text-ink transition-colors duration-200 relative">
         <Header />
         <main className="flex-1">
           <Outlet />

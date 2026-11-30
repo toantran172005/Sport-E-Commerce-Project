@@ -3,6 +3,7 @@ import { Banknote, CheckCircle2, Pencil } from 'lucide-react';
 import { orderService } from '../../services/orderService.js';
 import { formatCurrency, formatDateTime } from '../../utils/formatters.js';
 import RefundAccountForm from '../common/RefundAccountForm.jsx';
+import { t } from '../../i18n/index.js';
 
 /**
  * Thông tin hoàn tiền trong chi tiết đơn: trạng thái hoàn tiền + tài khoản ngân hàng nhận tiền.
@@ -41,28 +42,27 @@ export default function RefundInfoCard({ order, onSaved }) {
         ) : (
           <Banknote className="w-4.5 h-4.5 text-accent" />
         )}
-        <h3 className="text-[13px] font-extrabold uppercase text-ink tracking-wider">Hoàn tiền</h3>
+        <h3 className="text-[13px] font-extrabold uppercase text-ink tracking-wider">{t('Hoàn tiền')}</h3>
       </div>
 
       {refunded && (
         <p className="text-[13px] text-ink">
-          Cửa hàng đã hoàn <b>{formatCurrency(amount)}</b> lúc {formatDateTime(pay.refundedAt)}
-          {pay.refundTransactionCode ? <> (mã giao dịch <span className="font-mono">{pay.refundTransactionCode}</span>)</> : null}.
-          Tiền về tài khoản trong vài ngày làm việc tùy ngân hàng.
+          {t('Cửa hàng đã hoàn')} <b>{formatCurrency(amount)}</b> {t('lúc')} {formatDateTime(pay.refundedAt)}
+          {pay.refundTransactionCode ? <> {t('(mã giao dịch')} <span className="font-mono">{pay.refundTransactionCode}</span>)</> : null}{t('. Tiền về tài khoản trong vài ngày làm việc tùy ngân hàng.')}
         </p>
       )}
 
       {waitingRefund && (
         <p className="text-[13px] text-ink">
           {isCod
-            ? 'Yêu cầu trả hàng của bạn đã được chấp nhận. Cửa hàng sẽ chuyển khoản hoàn tiền vào tài khoản bạn cung cấp bên dưới.'
-            : 'Cửa hàng sẽ hoàn tiền thủ công bằng chuyển khoản vào tài khoản ngân hàng bạn cung cấp bên dưới. Vui lòng nhập tài khoản để nhận hoàn tiền.'}
+            ? t('Yêu cầu trả hàng của bạn đã được chấp nhận. Cửa hàng sẽ chuyển khoản hoàn tiền vào tài khoản bạn cung cấp bên dưới.')
+            : t('Cửa hàng sẽ hoàn tiền thủ công bằng chuyển khoản vào tài khoản ngân hàng bạn cung cấp bên dưới. Vui lòng nhập tài khoản để nhận hoàn tiền.')}
         </p>
       )}
 
       {codDelivered && (
         <p className="text-[13px] text-ink-muted">
-          Đơn thanh toán khi nhận hàng đã giao. Nếu bạn muốn trả hàng (trong 7 ngày kể từ khi nhận), bạn có thể lưu sẵn tài khoản ngân hàng để cửa hàng hoàn tiền nhanh hơn.
+          {t('Đơn thanh toán khi nhận hàng đã giao. Nếu bạn muốn trả hàng (trong 7 ngày kể từ khi nhận), bạn có thể lưu sẵn tài khoản ngân hàng để cửa hàng hoàn tiền nhanh hơn.')}
         </p>
       )}
 
@@ -79,7 +79,7 @@ export default function RefundInfoCard({ order, onSaved }) {
             className="flex items-center gap-1 text-[12px] font-bold text-accent hover:underline cursor-pointer"
           >
             <Pencil className="w-3.5 h-3.5" />
-            Sửa
+            {t('Sửa')}
           </button>
         </div>
       )}
@@ -88,7 +88,7 @@ export default function RefundInfoCard({ order, onSaved }) {
         <div className="space-y-2">
           {needAccount && waitingRefund && (
             <p className="text-[12.5px] font-semibold text-amber-600 dark:text-amber-400">
-              Bạn chưa cung cấp tài khoản nhận tiền hoàn.
+              {t('Bạn chưa cung cấp tài khoản nhận tiền hoàn.')}
             </p>
           )}
           <button
@@ -96,7 +96,7 @@ export default function RefundInfoCard({ order, onSaved }) {
             onClick={() => setEditing(true)}
             className="px-3 h-8 rounded-md border border-accent text-accent text-[12.5px] font-bold hover:bg-accent-soft transition cursor-pointer"
           >
-            Thêm tài khoản nhận hoàn tiền
+            {t('Thêm tài khoản nhận hoàn tiền')}
           </button>
         </div>
       )}

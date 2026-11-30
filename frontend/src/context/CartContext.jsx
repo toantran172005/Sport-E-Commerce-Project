@@ -6,6 +6,7 @@ import { useUI } from './UIContext.jsx';
 import { useAuth } from './AuthContext.jsx';
 import { cartService } from '../services/cartService.js';
 import { orderService } from '../services/orderService.js';
+import { t } from '../i18n/index.js';
 
 const CartContext = createContext(null);
 
@@ -148,7 +149,7 @@ export function CartProvider({ children }) {
       /* ignore */
     }
     }
-    showToast('Đã làm trống giỏ hàng');
+    showToast(t('Đã làm trống giỏ hàng'));
   }, [setCart, setSelectedCartItemKeys, showToast, user]);
 
   // "Mua lại": server thêm món của đơn cũ vào giỏ; ở đây chỉ đồng bộ giỏ + chọn sẵn các món vừa thêm
@@ -176,7 +177,7 @@ export function CartProvider({ children }) {
       const existing = cart.find((item) => item.productId === product.id && item.variantId === variantId);
       const currentQty = existing ? existing.quantity : 0;
       if (stock <= 0 || currentQty + quantity > stock) {
-        showToast(`Số lượng yêu cầu vượt quá tồn kho (tối đa: ${stock})`, 'error');
+        showToast(t('Số lượng yêu cầu vượt quá tồn kho (tối đa: {0})', [stock]), 'error');
         return;
       }
 
@@ -186,7 +187,7 @@ export function CartProvider({ children }) {
         const originalPrice = selectedVariant.price || product.basePrice || price;
         const variantLabel = selectedVariant.size
           ? `${selectedVariant.size}${selectedVariant.color ? ` • ${selectedVariant.color}` : ''}`
-          : 'Tiêu chuẩn';
+          : t('Tiêu chuẩn');
 
         setCart((prev) => {
           const found = prev.find((item) => item.productId === product.id && item.variantId === variantId);
@@ -218,7 +219,7 @@ export function CartProvider({ children }) {
           const itemKey = `${product.id}_${variantId}`;
           return prev.includes(itemKey) ? prev : [...prev, itemKey];
         });
-        showToast(`Đã thêm "${product.name}" vào giỏ hàng`);
+        showToast(t('Đã thêm "{0}" vào giỏ hàng', [product.name]));
 
         try {
           const res = await cartService.addToCart({
@@ -232,7 +233,7 @@ export function CartProvider({ children }) {
           return;
         } catch (err) {
           setCart(prevCart);
-          showToast(err.message || 'Không thể thêm vào giỏ hàng', 'error');
+          showToast(err.message || t('Không thể thêm vào giỏ hàng'), 'error');
           return;
         }
       }
@@ -241,7 +242,7 @@ export function CartProvider({ children }) {
       const originalPrice = selectedVariant.price || product.basePrice;
       const variantLabel = selectedVariant.size
         ? `${selectedVariant.size}${selectedVariant.color ? ` • ${selectedVariant.color}` : ''}`
-        : 'Tiêu chuẩn';
+        : t('Tiêu chuẩn');
 
       setCart((prev) => {
         const found = prev.find((item) => item.productId === product.id && item.variantId === variantId);
@@ -272,7 +273,7 @@ export function CartProvider({ children }) {
         const itemKey = `${product.id}_${variantId}`;
         return prev.includes(itemKey) ? prev : [...prev, itemKey];
       });
-      showToast(`Đã thêm "${product.name}" vào giỏ hàng`);
+      showToast(t('Đã thêm "{0}" vào giỏ hàng', [product.name]));
     },
     [cart, setCart, setSelectedCartItemKeys, showToast, user]
   );
@@ -295,7 +296,7 @@ export function CartProvider({ children }) {
         const nextQty = target.quantity + delta;
 
         if (delta > 0 && nextQty > stock) {
-          showToast(`Số lượng yêu cầu vượt quá tồn kho (tối đa: ${stock})`, 'warning');
+          showToast(t('Số lượng yêu cầu vượt quá tồn kho (tối đa: {0})', [stock]), 'warning');
           finalQty = target.quantity;
           return prev;
         }
@@ -358,7 +359,7 @@ export function CartProvider({ children }) {
           return;
         } catch (err) {
           setCart(prevCart);
-          showToast(err.message || 'Không thể xóa sản phẩm', 'error');
+          showToast(err.message || t('Không thể xóa sản phẩm'), 'error');
           return;
         }
       }
@@ -456,7 +457,7 @@ export function CartProvider({ children }) {
 export function useCart() {
   const ctx = useContext(CartContext);
   if (!ctx) {
-    throw new Error('useCart phải được sử dụng bên trong CartProvider');
+    throw new Error(t('useCart phải được sử dụng bên trong CartProvider'));
   }
   return ctx;
 }

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { X, UserPlus, UserCheck, Shield } from 'lucide-react';
 import { useUI } from '../../context/UIContext.jsx';
 import { useStaff } from '../../context/StaffContext.jsx';
+import { t } from '../../i18n/index.js';
 
 export default function AdminStaffModal() {
   const { activeModal, modalPayload, closeModal, showToast } = useUI();
@@ -70,7 +71,7 @@ export default function AdminStaffModal() {
           phoneNumber: phoneNumber.trim(),
           status,
         });
-        showToast(`Đã cập nhật nhân viên "${fullName.trim()}" thành công`, 'success');
+        showToast(t('Đã cập nhật nhân viên "{0}" thành công', [fullName.trim()]), 'success');
       } else {
         await addStaff({
           name: fullName.trim(),
@@ -82,11 +83,11 @@ export default function AdminStaffModal() {
           password: password.trim() || 'Staff@123',
           role: 'STAFF',
         });
-        showToast(`Đã thêm nhân viên mới "${fullName.trim()}" thành công`, 'success');
+        showToast(t('Đã thêm nhân viên mới "{0}" thành công', [fullName.trim()]), 'success');
       }
       closeModal();
     } catch (err) {
-      setFormError(err.message || 'Không thể lưu thông tin nhân viên');
+      setFormError(err.message || t('Không thể lưu thông tin nhân viên'));
     } finally {
       setIsSubmitting(false);
     }
@@ -96,17 +97,17 @@ export default function AdminStaffModal() {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
       <div className="bg-surface rounded-xl w-full max-w-[520px] shadow-2xl border border-line overflow-hidden text-ink animate-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2/40">
+        <div className="px-4 sm:px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2/40">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-accent-soft text-accent flex items-center justify-center shrink-0">
               {isEditMode ? <UserCheck className="w-5 h-5" /> : <UserPlus className="w-5 h-5" />}
             </div>
             <div>
               <h3 className="text-[15px] font-bold text-ink">
-                {isEditMode ? 'Chỉnh Sửa Thông Tin Nhân Viên' : 'Thêm Nhân Viên Mới'}
+                {isEditMode ? t('Chỉnh Sửa Thông Tin Nhân Viên') : t('Thêm Nhân Viên Mới')}
               </h3>
               <p className="text-[11.5px] text-ink-muted">
-                {isEditMode ? `Mã nhân viên: #${editStaff.id}` : 'Tạo tài khoản nhân viên'}
+                {isEditMode ? t('Mã nhân viên: #{0}', [editStaff.id]) : t('Tạo tài khoản nhân viên')}
               </p>
             </div>
           </div>
@@ -121,7 +122,7 @@ export default function AdminStaffModal() {
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           {formError && (
             <div className="p-3 rounded-lg bg-danger/10 border border-danger/20 text-danger text-[12.5px] font-semibold">
               {formError}
@@ -131,14 +132,14 @@ export default function AdminStaffModal() {
           {/* Full Name */}
           <div>
             <label className="block text-[12px] font-bold text-ink-muted mb-1">
-              Họ và tên nhân viên <span className="text-danger">*</span>
+              {t('Họ và tên nhân viên')} <span className="text-danger">*</span>
             </label>
             <input
               ref={nameInputRef}
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="Ví dụ: Nguyễn Văn An"
+              placeholder={t('Ví dụ: Nguyễn Văn An')}
               className="w-full h-10 px-3 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
               required
             />
@@ -148,7 +149,7 @@ export default function AdminStaffModal() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-[12px] font-bold text-ink-muted mb-1">
-                Email công việc <span className="text-danger">*</span>
+                {t('Email công việc')} <span className="text-danger">*</span>
               </label>
               <input
                 type="email"
@@ -162,7 +163,7 @@ export default function AdminStaffModal() {
 
             <div>
               <label className="block text-[12px] font-bold text-ink-muted mb-1">
-                Số điện thoại liên hệ <span className="text-danger">*</span>
+                {t('Số điện thoại liên hệ')} <span className="text-danger">*</span>
               </label>
               <input
                 type="tel"
@@ -180,7 +181,7 @@ export default function AdminStaffModal() {
             <div>
               <label className="block text-[12px] font-bold text-ink-muted mb-1 flex items-center gap-1">
                 <Shield className="w-3.5 h-3.5 text-accent" />
-                <span>Vai trò hệ thống</span>
+                <span>{t('Vai trò hệ thống')}</span>
               </label>
               <input
                 type="text"
@@ -192,15 +193,15 @@ export default function AdminStaffModal() {
 
             <div>
               <label className="block text-[12px] font-bold text-ink-muted mb-1">
-                Trạng thái hoạt động
+                {t('Trạng thái hoạt động')}
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
                 className="w-full h-10 px-3 rounded-lg bg-page border border-line text-[13px] font-bold text-ink focus:outline-none focus:border-accent"
               >
-                <option value="ACTIVE">Đang hoạt động</option>
-                <option value="LOCKED">Đã khóa</option>
+                <option value="ACTIVE">{t('Đang hoạt động')}</option>
+                <option value="LOCKED">{t('Đã khóa')}</option>
               </select>
             </div>
           </div>
@@ -209,18 +210,18 @@ export default function AdminStaffModal() {
           {!isEditMode && (
             <div>
               <label className="block text-[12px] font-bold text-ink-muted mb-1">
-                Mật khẩu khởi tạo <span className="text-danger">*</span>
+                {t('Mật khẩu khởi tạo')} <span className="text-danger">*</span>
               </label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Tối thiểu 8 ký tự, có chữ và số"
+                placeholder={t('Tối thiểu 8 ký tự, có chữ và số')}
                 className="w-full h-10 px-3 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
                 required
               />
               <p className="text-[11px] text-ink-muted mt-1">
-                Mật khẩu phải từ 8 ký tự trở lên, gồm ít nhất 1 chữ cái và 1 chữ số.
+                {t('Mật khẩu phải từ 8 ký tự trở lên, gồm ít nhất 1 chữ cái và 1 chữ số.')}
               </p>
             </div>
           )}
@@ -232,14 +233,14 @@ export default function AdminStaffModal() {
               onClick={closeModal}
               className="px-4 py-2 rounded-lg bg-surface border border-line hover:bg-surface-2 text-[12.5px] font-bold text-ink transition cursor-pointer"
             >
-              Hủy
+              {t('Hủy')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
               className="px-5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
             >
-              {isSubmitting ? 'Đang lưu...' : isEditMode ? 'Lưu Thay Đổi' : 'Thêm Nhân Viên'}
+              {isSubmitting ? t('Đang lưu...') : isEditMode ? t('Lưu Thay Đổi') : t('Thêm Nhân Viên')}
             </button>
           </div>
         </form>

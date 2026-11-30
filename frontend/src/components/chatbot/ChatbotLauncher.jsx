@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { X } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo.jsx';
 import { useChatbot } from '../../context/ChatbotContext';
+import { t } from '../../i18n/index.js';
 
 const BUTTON_SIZE = 56;
 const EDGE_GAP = 12;
@@ -128,7 +129,7 @@ export default function ChatbotLauncher({ onPositionChange }) {
 
   return (
     <aside
-      aria-label="Trợ lý ảo hỗ trợ khách hàng"
+      aria-label={t('Trợ lý ảo hỗ trợ khách hàng')}
       style={style}
       className={`fixed z-40 flex flex-col items-end pointer-events-auto select-none print:hidden touch-none ${
         isSnapping ? 'transition-[left,top] duration-200 ease-out' : ''
@@ -139,10 +140,10 @@ export default function ChatbotLauncher({ onPositionChange }) {
         type="button"
         onPointerDown={handlePointerDown}
         onClick={handleClick}
-        aria-label={isOpen ? 'Đóng cửa sổ trợ lý ảo' : 'Mở cửa sổ trợ lý ảo'}
+        aria-label={isOpen ? t('Đóng cửa sổ trợ lý ảo') : t('Mở cửa sổ trợ lý ảo')}
         aria-expanded={isOpen}
         aria-controls="chatbot-panel"
-        title="Bấm để mở chat • Giữ chuột để di chuyển vị trí"
+        title={t('Bấm để mở chat • Giữ chuột để di chuyển vị trí')}
         className={`relative flex items-center justify-center w-14 h-14 rounded-full bg-accent text-accent-contrast shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-transform duration-150 focus:outline-hidden focus:ring-4 focus:ring-accent/30 ${
           isDragging ? 'cursor-grabbing scale-110 shadow-2xl' : 'cursor-grab'
         }`}
@@ -164,7 +165,7 @@ export default function ChatbotLauncher({ onPositionChange }) {
         {!isOpen && unreadCount > 0 && (
           <span
             className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 rounded-full bg-danger text-white text-[11px] font-black flex items-center justify-center border-2 border-surface animate-bounce"
-            aria-label={`${unreadCount} tin nhắn mới`}
+            aria-label={t('{0} tin nhắn mới', [unreadCount])}
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>

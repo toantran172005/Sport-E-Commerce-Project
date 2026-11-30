@@ -16,6 +16,7 @@ import { ErrorModal, ErrorBoundary, Toast, AdminStaffModal, ConfirmModal } from 
 import { AppProviders, useUI } from './context';
 import AppRoutes from './routes/AppRoutes';
 import MaintenanceGate from './components/common/MaintenanceGate';
+import ScrollToTop from './components/common/ScrollToTop';
 
 function GlobalOverlays() {
   const { toastMessage } = useUI();
@@ -44,6 +45,7 @@ function GlobalOverlays() {
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AppProviders>
         <ErrorBoundary>
           <MaintenanceGate>

@@ -6,6 +6,7 @@ import { useWishlist } from '../../context/WishlistContext.jsx';
 import { useRequireLogin } from '../../hooks/useRequireLogin.js';
 import { formatCurrency } from '../../utils/formatters.js';
 import { productService } from '../../services/productService.js';
+import { t } from '../../i18n/index.js';
 
 export default function ProductCard({ product }) {
   const navigate = useNavigate();
@@ -31,7 +32,7 @@ export default function ProductCard({ product }) {
     'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600';
     
   const brandName = product.brand?.name || product.brandName || 'Delta Sport';
-  const categoryName = product.category?.name || product.categoryName || 'Đồ thể thao';
+  const categoryName = product.category?.name || product.categoryName || t('Đồ thể thao');
 
   const handleCardClick = () => {
     navigate(`/products/${product.id}`, { state: { product } });
@@ -48,7 +49,7 @@ export default function ProductCard({ product }) {
 
   const handleBuyNow = (e) => {
     e.stopPropagation();
-    if (!requireLogin('Vui lòng đăng nhập để tiến hành đặt hàng')) return;
+    if (!requireLogin(t('Vui lòng đăng nhập để tiến hành đặt hàng'))) return;
     const defaultVariant = product.variants?.[0] || product.selectedVariant || {};
     const effectiveVariantId = defaultVariant.id || product.variantId || 1;
     navigate('/checkout', {
@@ -58,7 +59,7 @@ export default function ProductCard({ product }) {
           productId: product.id,
           variantId: effectiveVariantId,
           name: product.name,
-          variant: defaultVariant.size ? `${defaultVariant.size} • ${defaultVariant.color || 'Tiêu chuẩn'}` : 'Tiêu chuẩn',
+          variant: defaultVariant.size ? `${defaultVariant.size} • ${defaultVariant.color || t('Tiêu chuẩn')}` : t('Tiêu chuẩn'),
           price: currentPrice,
           originalPrice,
           quantity: 1,
@@ -70,7 +71,7 @@ export default function ProductCard({ product }) {
 
   const handleWishlistClick = (e) => {
     e.stopPropagation();
-    if (!requireLogin('Vui lòng đăng nhập để lưu sản phẩm yêu thích')) return;
+    if (!requireLogin(t('Vui lòng đăng nhập để lưu sản phẩm yêu thích'))) return;
     toggleWishlist(product.id);
   };
 
@@ -92,7 +93,7 @@ export default function ProductCard({ product }) {
         <button
           type="button"
           onClick={handleWishlistClick}
-          aria-label={isWishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
+          aria-label={isWishlisted ? t('Xóa khỏi yêu thích') : t('Thêm vào yêu thích')}
           className="group/heart absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-surface/90 backdrop-blur-xs flex items-center justify-center text-ink-muted hover:text-danger hover:scale-110 active:scale-90 shadow-xs transition-all duration-200 cursor-pointer"
         >
           <Heart
@@ -145,28 +146,28 @@ export default function ProductCard({ product }) {
               </span>
             </div>
             <span>•</span>
-            <span>Đã bán {product.soldCount || 0}</span>
+            <span>{t('Đã bán')} {product.soldCount || 0}</span>
           </div>
 
-          {/* Price & Action Buttons */}
+          {/* Price & Action Buttons (điện thoại: chỉ hiện giá, bấm thẻ để vào trang chi tiết mua hàng) */}
           <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-line">
             <div className="flex flex-col min-w-0">
-              <span className="text-[14.5px] font-bold text-accent truncate">
+              <span className="text-[14.5px] font-bold text-accent md:truncate">
                 {formatCurrency(currentPrice)}
               </span>
               {originalPrice && (
-                <span className="text-[11px] text-ink-subtle line-through truncate">
+                <span className="text-[11px] text-ink-subtle line-through md:truncate">
                   {formatCurrency(originalPrice)}
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="hidden md:flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={handleQuickAdd}
-                title="Thêm vào giỏ hàng"
-                aria-label="Thêm vào giỏ hàng"
+                title={t('Thêm vào giỏ hàng')}
+                aria-label={t('Thêm vào giỏ hàng')}
                 className="w-8 h-8 rounded-md bg-accent-soft hover:bg-accent text-accent hover:text-white flex items-center justify-center transition shadow-2xs"
               >
                 <ShoppingCart className="w-4 h-4" />
@@ -177,7 +178,7 @@ export default function ProductCard({ product }) {
                 onClick={handleBuyNow}
                 className="px-2.5 h-8 rounded-md bg-accent hover:bg-accent-hover text-white text-[11.5px] font-bold transition shadow-2xs whitespace-nowrap"
               >
-                Mua ngay
+                {t('Mua ngay')}
               </button>
             </div>
           </div>

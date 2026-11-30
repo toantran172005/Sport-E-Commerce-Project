@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CreditCard, Banknote } from 'lucide-react';
+import { t } from '../../i18n/index.js';
 
 export default function PaymentMethodSelector({
   paymentMethod = 'BANK_TRANSFER',
@@ -12,7 +13,7 @@ export default function PaymentMethodSelector({
     <div className="bg-surface rounded-lg border border-line p-5 shadow-2xs space-y-4">
       <h2 className="text-[14.5px] font-bold text-ink flex items-center gap-2">
         <CreditCard className="w-4 h-4 text-accent" />
-        <span>Phương Thức Thanh Toán</span>
+        <span>{t('Phương Thức Thanh Toán')}</span>
       </h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -39,10 +40,10 @@ export default function PaymentMethodSelector({
           <div>
             <div className="flex items-center gap-1.5">
               <CreditCard className="w-4 h-4 text-accent" />
-              <p className="text-[13px] font-bold text-ink">Thanh Toán VNPay (NCB)</p>
+              <p className="text-[13px] font-bold text-ink">{t('Thanh Toán VNPay (NCB)')}</p>
             </div>
             <p className="text-[11px] text-ink-muted mt-0.5">
-              Chuyển thẳng sang cổng thanh toán thẻ ngân hàng VNPay
+              {t('Chuyển thẳng sang cổng thanh toán thẻ ngân hàng VNPay')}
             </p>
           </div>
         </div>
@@ -70,10 +71,10 @@ export default function PaymentMethodSelector({
           <div>
             <div className="flex items-center gap-1.5">
               <Banknote className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <p className="text-[13px] font-bold text-ink">Thanh Toán Khi Nhận Hàng</p>
+              <p className="text-[13px] font-bold text-ink">{t('Thanh Toán Khi Nhận Hàng')}</p>
             </div>
             <p className="text-[11px] text-ink-muted mt-0.5">
-              Kiểm tra hàng rồi thanh toán tiền mặt
+              {t('Kiểm tra hàng rồi thanh toán tiền mặt')}
             </p>
           </div>
         </div>
@@ -81,14 +82,14 @@ export default function PaymentMethodSelector({
 
       {paymentMethod === 'BANK_TRANSFER' && (
         <div className="rounded-md border border-line p-3 space-y-2">
-          <p className="text-[12px] font-bold text-ink-muted">Tài khoản thanh toán đã lưu</p>
+          <p className="text-[12px] font-bold text-ink-muted">{t('Tài khoản thanh toán đã lưu')}</p>
           {savedMethods.length === 0 ? (
             <p className="text-[12px] text-ink-muted">
-              Chưa có tài khoản nào.{' '}
+              {t('Chưa có tài khoản nào.')}{' '}
               <Link to="/account/payment-methods" className="text-accent font-semibold hover:underline">
-                Lưu tài khoản ưa thích
+                {t('Lưu tài khoản ưa thích')}
               </Link>{' '}
-              để chọn nhanh lần sau.
+              {t('để chọn nhanh lần sau.')}
             </p>
           ) : (
             <div className="space-y-1.5">
@@ -110,7 +111,7 @@ export default function PaymentMethodSelector({
                     {m.bankName}
                     {m.last4 ? ` · •••• ${m.last4}` : ''}
                   </span>
-                  {m.isDefault && <span className="ml-auto text-[10.5px] font-extrabold text-accent uppercase">Mặc định</span>}
+                  {m.isDefault && <span className="ml-auto text-[10.5px] font-extrabold text-accent uppercase">{t('Mặc định')}</span>}
                 </label>
               ))}
               <label
@@ -124,7 +125,7 @@ export default function PaymentMethodSelector({
                   checked={selectedBankCode === 'NCB'}
                   onChange={() => setSelectedBankCode && setSelectedBankCode('NCB')}
                 />
-                <span className="text-ink">Dùng ngân hàng NCB (mặc định)</span>
+                <span className="text-ink">{t('Dùng ngân hàng NCB (mặc định)')}</span>
               </label>
             </div>
           )}

@@ -1,3 +1,6 @@
+
+import { t } from '../i18n/index.js';
+
 /**
  * Staff management rules and validation utilities.
  */
@@ -36,16 +39,16 @@ export function validateStaffInput(data = {}, existingUsers = []) {
 
   const fullName = typeof data.fullName === 'string' ? data.fullName.trim() : '';
   if (!fullName) {
-    errors.fullName = 'Họ và tên không được để trống';
+    errors.fullName = t('Họ và tên không được để trống');
   } else if (fullName.length < 2) {
-    errors.fullName = 'Họ và tên phải có ít nhất 2 ký tự';
+    errors.fullName = t('Họ và tên phải có ít nhất 2 ký tự');
   }
 
   const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
   if (!email) {
-    errors.email = 'Email không được để trống';
+    errors.email = t('Email không được để trống');
   } else if (!EMAIL_REGEX.test(email)) {
-    errors.email = 'Email không đúng định dạng';
+    errors.email = t('Email không đúng định dạng');
   } else {
     const isDuplicate = existingUsers.some(
       (u) =>
@@ -55,31 +58,31 @@ export function validateStaffInput(data = {}, existingUsers = []) {
         String(u.id) !== String(data.id)
     );
     if (isDuplicate) {
-      errors.email = 'Email này đã tồn tại trong hệ thống';
+      errors.email = t('Email này đã tồn tại trong hệ thống');
     }
   }
 
   const phone = typeof data.phoneNumber === 'string' ? data.phoneNumber.trim() : '';
   if (!phone) {
-    errors.phoneNumber = 'Số điện thoại không được để trống';
+    errors.phoneNumber = t('Số điện thoại không được để trống');
   } else if (!VN_PHONE_REGEX.test(phone)) {
-    errors.phoneNumber = 'Số điện thoại không hợp lệ (cần 10 số, bắt đầu bằng 0 hoặc +84)';
+    errors.phoneNumber = t('Số điện thoại không hợp lệ (cần 10 số, bắt đầu bằng 0 hoặc +84)');
   }
 
   if (data.role !== 'STAFF') {
-    errors.role = 'Vai trò nhân viên chỉ được phép là STAFF';
+    errors.role = t('Vai trò nhân viên chỉ được phép là STAFF');
   }
 
   if (data.status !== 'ACTIVE' && data.status !== 'LOCKED') {
-    errors.status = 'Trạng thái tài khoản phải là ACTIVE hoặc LOCKED';
+    errors.status = t('Trạng thái tài khoản phải là ACTIVE hoặc LOCKED');
   }
 
   if (data.password !== undefined && data.password !== null && data.password !== '') {
     if (!PASSWORD_REGEX.test(data.password)) {
-      errors.password = 'Mật khẩu phải từ 8 ký tự trở lên, gồm ít nhất 1 chữ cái và 1 chữ số';
+      errors.password = t('Mật khẩu phải từ 8 ký tự trở lên, gồm ít nhất 1 chữ cái và 1 chữ số');
     }
   } else if (!data.id) {
-    errors.password = 'Vui lòng nhập mật khẩu khởi tạo cho nhân viên';
+    errors.password = t('Vui lòng nhập mật khẩu khởi tạo cho nhân viên');
   }
 
   return {

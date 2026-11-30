@@ -8,6 +8,7 @@ import { brandService } from '../services/brandService.js';
 import { reviewService } from '../services/reviewService.js';
 import { useLiveRefresh } from '../hooks/useLiveRefresh.js';
 import { useAuth } from './AuthContext.jsx';
+import { t } from '../i18n/index.js';
 const CatalogContext = createContext(null);
 
 // Danh sách sản phẩm công khai (không phụ thuộc người dùng) được lưu tạm trong sessionStorage:
@@ -109,10 +110,10 @@ export function CatalogProvider({ children }) {
       }
 
       const failed = [cats, brs, prodsRes].some((r) => r === FAILED);
-      setCatalogError(failed ? 'Không thể tải đầy đủ dữ liệu cửa hàng. Vui lòng thử lại.' : '');
+      setCatalogError(failed ? t('Không thể tải đầy đủ dữ liệu cửa hàng. Vui lòng thử lại.') : '');
     } catch (err) {
       console.error('Không thể tải dữ liệu Catalog từ backend:', err);
-      setCatalogError('Không thể tải dữ liệu cửa hàng. Vui lòng thử lại.');
+      setCatalogError(t('Không thể tải dữ liệu cửa hàng. Vui lòng thử lại.'));
     } finally {
       setCatalogLoading(false);
     }
@@ -158,11 +159,11 @@ export function CatalogProvider({ children }) {
   const addCategory = useCallback(async (catData) => {
     try {
       const created = await categoryService.createCategory(catData);
-      showToast(`Đã thêm danh mục "${created.name || catData.name}" thành công`, 'success');
+      showToast(t('Đã thêm danh mục "{0}" thành công', [created.name || catData.name]), 'success');
       await refreshCatalogData();
       return created;
     } catch (err) {
-      showToast(err.message || 'Không thể tạo danh mục', 'error');
+      showToast(err.message || t('Không thể tạo danh mục'), 'error');
       throw err;
     }
   }, [showToast, refreshCatalogData]);
@@ -170,11 +171,11 @@ export function CatalogProvider({ children }) {
   const updateCategory = useCallback(async (id, catData) => {
     try {
       const updated = await categoryService.updateCategory(id, catData);
-      showToast('Đã cập nhật thông tin danh mục', 'success');
+      showToast(t('Đã cập nhật thông tin danh mục'), 'success');
       await refreshCatalogData();
       return updated;
     } catch (err) {
-      showToast(err.message || 'Không thể cập nhật danh mục', 'error');
+      showToast(err.message || t('Không thể cập nhật danh mục'), 'error');
       throw err;
     }
   }, [showToast, refreshCatalogData]);
@@ -183,9 +184,9 @@ export function CatalogProvider({ children }) {
     try {
       await categoryService.deleteCategory(id);
       setCategoriesList((prev) => prev.filter((c) => c.id !== id));
-      showToast('Đã xóa danh mục thành công', 'success');
+      showToast(t('Đã xóa danh mục thành công'), 'success');
     } catch (err) {
-      showToast(err.message || 'Không thể xóa danh mục', 'error');
+      showToast(err.message || t('Không thể xóa danh mục'), 'error');
       throw err;
     }
   }, [showToast]);
@@ -193,11 +194,11 @@ export function CatalogProvider({ children }) {
   const addBrand = useCallback(async (brandData) => {
     try {
       const created = await brandService.createBrand(brandData);
-      showToast(`Đã thêm thương hiệu "${created.name || brandData.name}" thành công`, 'success');
+      showToast(t('Đã thêm thương hiệu "{0}" thành công', [created.name || brandData.name]), 'success');
       await refreshCatalogData();
       return created;
     } catch (err) {
-      showToast(err.message || 'Không thể thêm thương hiệu', 'error');
+      showToast(err.message || t('Không thể thêm thương hiệu'), 'error');
       throw err;
     }
   }, [showToast, refreshCatalogData]);
@@ -205,11 +206,11 @@ export function CatalogProvider({ children }) {
   const updateBrand = useCallback(async (id, brandData) => {
     try {
       const updated = await brandService.updateBrand(id, brandData);
-      showToast('Đã cập nhật thông tin thương hiệu', 'success');
+      showToast(t('Đã cập nhật thông tin thương hiệu'), 'success');
       await refreshCatalogData();
       return updated;
     } catch (err) {
-      showToast(err.message || 'Không thể cập nhật thương hiệu', 'error');
+      showToast(err.message || t('Không thể cập nhật thương hiệu'), 'error');
       throw err;
     }
   }, [showToast, refreshCatalogData]);
@@ -218,9 +219,9 @@ export function CatalogProvider({ children }) {
     try {
       await brandService.deleteBrand(id);
       setBrandsList((prev) => prev.filter((b) => b.id !== id));
-      showToast('Đã xóa thương hiệu thành công', 'success');
+      showToast(t('Đã xóa thương hiệu thành công'), 'success');
     } catch (err) {
-      showToast(err.message || 'Không thể xóa thương hiệu', 'error');
+      showToast(err.message || t('Không thể xóa thương hiệu'), 'error');
       throw err;
     }
   }, [showToast]);
@@ -228,11 +229,11 @@ export function CatalogProvider({ children }) {
   const addProduct = useCallback(async (productData) => {
     try {
       const created = await productService.createProduct(productData);
-      showToast(`Đã tạo sản phẩm "${created.name || productData.name}" thành công`, 'success');
+      showToast(t('Đã tạo sản phẩm "{0}" thành công', [created.name || productData.name]), 'success');
       await refreshCatalogData();
       return created;
     } catch (err) {
-      showToast(err.message || 'Không thể tạo sản phẩm', 'error');
+      showToast(err.message || t('Không thể tạo sản phẩm'), 'error');
       throw err;
     }
   }, [showToast, refreshCatalogData]);
@@ -240,11 +241,11 @@ export function CatalogProvider({ children }) {
   const updateProduct = useCallback(async (id, productData) => {
     try {
       const updated = await productService.updateProduct(id, productData);
-      showToast('Đã cập nhật thông tin sản phẩm', 'success');
+      showToast(t('Đã cập nhật thông tin sản phẩm'), 'success');
       await refreshCatalogData();
       return updated;
     } catch (err) {
-      showToast(err.message || 'Không thể cập nhật sản phẩm', 'error');
+      showToast(err.message || t('Không thể cập nhật sản phẩm'), 'error');
       throw err;
     }
   }, [showToast, refreshCatalogData]);
@@ -266,10 +267,10 @@ export function CatalogProvider({ children }) {
         variants: updatedVariants,
       });
 
-      showToast('Đã cập nhật giá và tồn kho sản phẩm', 'success');
+      showToast(t('Đã cập nhật giá và tồn kho sản phẩm'), 'success');
       await refreshCatalogData();
     } catch (err) {
-      showToast(err.message || 'Không thể cập nhật nhanh sản phẩm', 'error');
+      showToast(err.message || t('Không thể cập nhật nhanh sản phẩm'), 'error');
     }
   }, [products, showToast, refreshCatalogData]);
 
@@ -278,16 +279,16 @@ export function CatalogProvider({ children }) {
       await productService.updateProductStatus(productId, nextStatus);
       const label =
         nextStatus === 'ACTIVE'
-          ? 'Đang bán'
+          ? t('Đang bán')
           : nextStatus === 'DRAFT'
-          ? 'Bản nháp'
+          ? t('Bản nháp')
           : nextStatus === 'OUT_OF_STOCK'
-          ? 'Hết hàng'
-          : 'Ngừng kinh doanh';
-      showToast(`Đã chuyển trạng thái sang "${label}"`, 'success');
+          ? t('Hết hàng')
+          : t('Ngừng kinh doanh');
+      showToast(t('Đã chuyển trạng thái sang "{0}"', [label]), 'success');
       await refreshCatalogData();
     } catch (err) {
-      showToast(err.message || 'Không thể cập nhật trạng thái', 'error');
+      showToast(err.message || t('Không thể cập nhật trạng thái'), 'error');
     }
   }, [showToast, refreshCatalogData]);
 
@@ -303,16 +304,16 @@ export function CatalogProvider({ children }) {
     try {
       await productService.deleteProduct(productId);
       setProducts((prev) => prev.filter((p) => p.id !== productId));
-      showToast('Đã xóa sản phẩm thành công', 'success');
+      showToast(t('Đã xóa sản phẩm thành công'), 'success');
     } catch (err) {
-      showToast(err.message || 'Không thể xóa sản phẩm', 'error');
+      showToast(err.message || t('Không thể xóa sản phẩm'), 'error');
     }
   }, [showToast]);
 
   const addCoupon = useCallback(async (couponData) => {
     const created = await couponService.createCoupon(couponData);
     setCoupons((prev) => [created, ...prev.filter((c) => c.id !== created.id && c.code !== created.code)]);
-    showToast(`Đã tạo mã giảm giá "${created.code}" thành công`, 'success');
+    showToast(t('Đã tạo mã giảm giá "{0}" thành công', [created.code]), 'success');
     return created;
   }, [showToast]);
 
@@ -323,7 +324,7 @@ export function CatalogProvider({ children }) {
     setCoupons((prev) =>
       prev.map((c) => (c.id === id || c.code === idOrCode ? updated : c))
     );
-    showToast(`Đã cập nhật mã giảm giá "${updated.code}"`, 'success');
+    showToast(t('Đã cập nhật mã giảm giá "{0}"', [updated.code]), 'success');
     return updated;
   }, [coupons, showToast]);
 
@@ -332,7 +333,7 @@ export function CatalogProvider({ children }) {
     const id = target?.id ?? idOrCode;
     await couponService.deleteCoupon(id);
     setCoupons((prev) => prev.filter((c) => c.id !== id && c.code !== idOrCode));
-    showToast('Đã xóa mã giảm giá thành công', 'success');
+    showToast(t('Đã xóa mã giảm giá thành công'), 'success');
   }, [coupons, showToast]);
 
   const toggleCouponActive = useCallback(async (codeOrId) => {
@@ -342,7 +343,7 @@ export function CatalogProvider({ children }) {
     setCoupons((prev) =>
       prev.map((c) => (c.id === id || c.code === codeOrId ? updated : c))
     );
-    showToast('Đã cập nhật trạng thái mã giảm giá', 'success');
+    showToast(t('Đã cập nhật trạng thái mã giảm giá'), 'success');
     return updated;
   }, [coupons, showToast]);
 
@@ -350,10 +351,10 @@ export function CatalogProvider({ children }) {
     setReviews((prev) => prev.map((r) => (r.id === reviewId ? { ...r, status: newStatus } : r)));
     const msg =
       newStatus === 'APPROVED'
-        ? 'Đã phê duyệt đánh giá thành công'
+        ? t('Đã phê duyệt đánh giá thành công')
         : newStatus === 'REJECTED'
-          ? 'Đã ẩn đánh giá khỏi cửa hàng'
-          : 'Đã chuyển đánh giá về "Chờ duyệt"';
+          ? t('Đã ẩn đánh giá khỏi cửa hàng')
+          : t('Đã chuyển đánh giá về "Chờ duyệt"');
     showToast(msg, 'success');
   }, [showToast]);
 
@@ -375,7 +376,7 @@ export function CatalogProvider({ children }) {
           : r
       )
     );
-    showToast('Đã gửi phản hồi và phê duyệt đánh giá thành công!', 'success');
+    showToast(t('Đã gửi phản hồi và phê duyệt đánh giá thành công!'), 'success');
   }, [showToast]);
 
   const removeReviewReply = useCallback((reviewId) => {
@@ -391,7 +392,7 @@ export function CatalogProvider({ children }) {
           : r
       )
     );
-    showToast('Đã thu hồi phản hồi và chuyển đánh giá về "Chờ duyệt"', 'success');
+    showToast(t('Đã thu hồi phản hồi và chuyển đánh giá về "Chờ duyệt"'), 'success');
   }, [showToast]);
 
   const value = useMemo(
@@ -468,7 +469,7 @@ export function CatalogProvider({ children }) {
 export function useCatalog() {
   const ctx = useContext(CatalogContext);
   if (!ctx) {
-    throw new Error('useCatalog phải được sử dụng bên trong CatalogProvider');
+    throw new Error(t('useCatalog phải được sử dụng bên trong CatalogProvider'));
   }
   return ctx;
 }

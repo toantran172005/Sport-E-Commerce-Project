@@ -5,6 +5,7 @@ import { useScopedKey } from '../hooks/useScopedKey.js';
 import { useUI } from './UIContext.jsx';
 import { useAuth } from './AuthContext.jsx';
 import { wishlistService } from '../services/wishlistService.js';
+import { t } from '../i18n/index.js';
 
 const WishlistContext = createContext(null);
 
@@ -47,7 +48,7 @@ export function WishlistProvider({ children }) {
       setWishlistIds((prev) =>
         nextAdded ? (prev.includes(numId) ? prev : [...prev, numId]) : prev.filter((id) => id !== numId)
       );
-      showToast(nextAdded ? 'Đã thêm vào danh sách yêu thích' : 'Đã xóa khỏi danh sách yêu thích');
+      showToast(nextAdded ? t('Đã thêm vào danh sách yêu thích') : t('Đã xóa khỏi danh sách yêu thích'));
 
       if (user) {
         try {
@@ -56,7 +57,7 @@ export function WishlistProvider({ children }) {
           setWishlistIds((prev) =>
             exists ? (prev.includes(numId) ? prev : [...prev, numId]) : prev.filter((id) => id !== numId)
           );
-          showToast(err.message || 'Không thể cập nhật danh sách yêu thích', 'error');
+          showToast(err.message || t('Không thể cập nhật danh sách yêu thích'), 'error');
         }
       }
     },
@@ -81,7 +82,7 @@ export function WishlistProvider({ children }) {
 export function useWishlist() {
   const ctx = useContext(WishlistContext);
   if (!ctx) {
-    throw new Error('useWishlist phải được sử dụng bên trong WishlistProvider');
+    throw new Error(t('useWishlist phải được sử dụng bên trong WishlistProvider'));
   }
   return ctx;
 }

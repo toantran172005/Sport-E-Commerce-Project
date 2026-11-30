@@ -6,16 +6,18 @@ import { Pagination } from '../../components/common';
 import { inventoryService } from '../../services/inventoryService.js';
 import { formatDateTime } from '../../utils/formatters';
 import { stockMovementLabel } from '../../utils/statusLabels.js';
+import ResponsiveTable from '../../components/common/ResponsiveTable.jsx';
+import { t } from '../../i18n/index.js';
 
 const PAGE_SIZE = 20;
 
 const TYPE_FILTERS = [
-  { key: '', label: 'Tất cả' },
-  { key: 'IMPORT', label: 'Nhập hàng' },
-  { key: 'ADJUSTMENT', label: 'Kiểm kê' },
-  { key: 'SALE', label: 'Bán hàng' },
-  { key: 'ORDER_CANCEL', label: 'Hủy đơn' },
-  { key: 'ORDER_RETURN', label: 'Trả hàng' },
+  { key: '', label: t('Tất cả') },
+  { key: 'IMPORT', label: t('Nhập hàng') },
+  { key: 'ADJUSTMENT', label: t('Kiểm kê') },
+  { key: 'SALE', label: t('Bán hàng') },
+  { key: 'ORDER_CANCEL', label: t('Hủy đơn') },
+  { key: 'ORDER_RETURN', label: t('Trả hàng') },
 ];
 
 export default function AdminInventoryPage() {
@@ -44,7 +46,7 @@ export default function AdminInventoryPage() {
         });
       }
     } catch (err) {
-      if (mine === seq.current) setError(err.message || 'Không thể tải lịch sử kho');
+      if (mine === seq.current) setError(err.message || t('Không thể tải lịch sử kho'));
     } finally {
       if (mine === seq.current) setLoading(false);
     }
@@ -61,25 +63,25 @@ export default function AdminInventoryPage() {
   const rows = fresh ? data.content : [];
 
   return (
-    <AdminLayout searchPlaceholder="Lịch sử kho">
+    <AdminLayout searchPlaceholder={t('Lịch sử kho')}>
       <div className="space-y-5 text-ink">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-[20px] font-extrabold flex items-center gap-2">
               <History className="w-6 h-6 text-accent" />
-              <span>Lịch Sử Kho</span>
+              <span>{t('Lịch Sử Kho')}</span>
             </h1>
             <p className="text-[13px] text-ink-muted mt-0.5">
-              Mọi lần tồn kho thay đổi: nhập hàng, kiểm kê, bán hàng, hủy đơn và khách trả hàng.
+              {t('Mọi lần tồn kho thay đổi: nhập hàng, kiểm kê, bán hàng, hủy đơn và khách trả hàng.')}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/admin/products"
               className="px-3 py-2 rounded-md border border-line text-[12.5px] font-bold text-ink-muted hover:text-accent hover:border-accent transition flex items-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Về trang sản phẩm
+              {t('Về trang sản phẩm')}
             </Link>
             <button
               type="button"
@@ -88,7 +90,7 @@ export default function AdminInventoryPage() {
               className="px-3 py-2 rounded-md border border-line text-[12.5px] font-bold text-ink-muted hover:text-accent hover:border-accent transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Tải lại
+              {t('Tải lại')}
             </button>
           </div>
         </div>
@@ -118,7 +120,7 @@ export default function AdminInventoryPage() {
               setKeyword(e.target.value);
               setPage(0);
             }}
-            placeholder="Tìm theo tên sản phẩm hoặc mã hàng..."
+            placeholder={t('Tìm theo tên sản phẩm hoặc mã hàng...')}
             className="h-9 w-72 max-w-full px-3 rounded-md bg-page border border-line text-[12.5px] focus:outline-none focus:border-accent"
           />
         </div>
@@ -126,16 +128,16 @@ export default function AdminInventoryPage() {
         {error && <p className="text-[13px] text-danger">{error}</p>}
 
         <div className="bg-surface rounded-lg border border-line overflow-x-auto shadow-2xs">
-          <table className="w-full text-[12.5px]">
+          <ResponsiveTable className="w-full text-[12.5px]">
             <thead className="bg-surface-2/60 text-ink-muted text-[11px] font-extrabold uppercase">
               <tr>
-                <th className="text-left py-3 px-3">Thời gian</th>
-                <th className="text-left py-3 px-3">Sản phẩm / Phân loại</th>
-                <th className="text-left py-3 px-3">Loại</th>
-                <th className="text-right py-3 px-3">Thay đổi</th>
-                <th className="text-right py-3 px-3">Tồn sau</th>
-                <th className="text-left py-3 px-3">Ghi chú</th>
-                <th className="text-left py-3 px-3">Người thực hiện</th>
+                <th className="text-left py-3 px-3">{t('Thời gian')}</th>
+                <th className="text-left py-3 px-3">{t('Sản phẩm / Phân loại')}</th>
+                <th className="text-left py-3 px-3">{t('Loại')}</th>
+                <th className="text-right py-3 px-3">{t('Thay đổi')}</th>
+                <th className="text-right py-3 px-3">{t('Tồn sau')}</th>
+                <th className="text-left py-3 px-3">{t('Ghi chú')}</th>
+                <th className="text-left py-3 px-3">{t('Người thực hiện')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -159,30 +161,30 @@ export default function AdminInventoryPage() {
                   </td>
                   <td className="py-2.5 px-3 text-right font-bold">{m.stockAfter ?? '—'}</td>
                   <td className="py-2.5 px-3 text-ink-muted">{m.note || '—'}</td>
-                  <td className="py-2.5 px-3 text-ink-muted whitespace-nowrap">{m.createdByName || 'Hệ thống'}</td>
+                  <td className="py-2.5 px-3 text-ink-muted whitespace-nowrap">{m.createdByName || t('Hệ thống')}</td>
                 </tr>
               ))}
               {!loading && rows.length === 0 && (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-ink-muted">
-                    Chưa có biến động kho nào phù hợp.
+                    {t('Chưa có biến động kho nào phù hợp.')}
                   </td>
                 </tr>
               )}
               {loading && rows.length === 0 && (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-ink-muted">
-                    Đang tải...
+                    {t('Đang tải...')}
                   </td>
                 </tr>
               )}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-ink-muted">
           <span>
-            {fresh ? data.totalElements : 0} dòng · mỗi trang {PAGE_SIZE} dòng
+            {fresh ? data.totalElements : 0} {t('dòng · mỗi trang')} {PAGE_SIZE} {t('dòng')}
           </span>
           <Pagination page={page} totalPages={fresh ? data.totalPages : 1} onPageChange={setPage} />
         </div>

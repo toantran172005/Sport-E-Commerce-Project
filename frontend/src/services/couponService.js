@@ -1,4 +1,5 @@
 import axiosClient from '../api/axiosClient.js';
+import { t } from '../i18n/index.js';
 
 export const couponService = {
   /**
@@ -44,7 +45,7 @@ export const couponService = {
       ...data,
       coupon: couponObj,
       discountAmount: data?.discountAmount ?? 0,
-      message: data?.message || 'Áp dụng mã giảm giá thành công!',
+      message: data?.message || t('Áp dụng mã giảm giá thành công!'),
     };
   },
 

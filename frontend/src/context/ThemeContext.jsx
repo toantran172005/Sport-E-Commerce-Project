@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useEffect, useMemo, useCallback } from 'react';
 import { usePersistentState } from '../hooks/usePersistentState.js';
+import { t } from '../i18n/index.js';
 
 const ThemeContext = createContext(null);
 
@@ -35,7 +36,7 @@ export function ThemeProvider({ children }) {
 export function useTheme() {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
-    throw new Error('useTheme phải được sử dụng bên trong ThemeProvider');
+    throw new Error(t('useTheme phải được sử dụng bên trong ThemeProvider'));
   }
   return ctx;
 }

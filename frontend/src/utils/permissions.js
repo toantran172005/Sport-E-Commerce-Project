@@ -1,3 +1,6 @@
+
+import { t } from '../i18n/index.js';
+
 /**
  * PERMISSION SYSTEM CONTRACT (UX-only client guards):
  * The Spring Boot backend UserRole enum already contains exactly:
@@ -80,7 +83,7 @@ export function isAdminPathAllowed(role, pathname) {
 }
 
 export const ROLE_LABELS_VI = Object.freeze({
-  [ROLES.ADMIN]: 'Quản trị viên',
-  [ROLES.STAFF]: 'Nhân viên',
-  [ROLES.CUSTOMER]: 'Khách hàng',
+  [ROLES.ADMIN]: t('Quản trị viên'),
+  [ROLES.STAFF]: t('Nhân viên'),
+  [ROLES.CUSTOMER]: t('Khách hàng'),
 });

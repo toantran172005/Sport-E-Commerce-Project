@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, Ticket } from 'lucide-react';
 import { useUI, useCatalog } from '@/context';
+import { t } from '../../i18n/index.js';
 
 function toInputDate(dateVal, fallback = '2026-01-01') {
   if (!dateVal) return fallback;
@@ -66,7 +67,7 @@ export default function AdminCouponModal() {
     e.preventDefault();
     const cleanCode = code.trim().toUpperCase();
     if (!cleanCode) {
-      showToast('Mã giảm giá không được để trống!', 'error');
+      showToast(t('Mã giảm giá không được để trống!'), 'error');
       return;
     }
 
@@ -76,38 +77,38 @@ export default function AdminCouponModal() {
     const numUsageLimit = Number(usageLimit);
 
     if (Number.isNaN(numDiscount) || numDiscount < 0) {
-      showToast('Giá trị giảm không hợp lệ (không được âm)!', 'error');
+      showToast(t('Giá trị giảm không hợp lệ (không được âm)!'), 'error');
       return;
     }
     if (discountType === 'PERCENTAGE' && (numDiscount <= 0 || numDiscount > 100)) {
-      showToast('Giá trị giảm theo phần trăm phải lớn hơn 0 và nhỏ hơn hoặc bằng 100%!', 'error');
+      showToast(t('Giá trị giảm theo phần trăm phải lớn hơn 0 và nhỏ hơn hoặc bằng 100%!'), 'error');
       return;
     }
     if (discountType === 'FIXED_AMOUNT' && numDiscount <= 0) {
-      showToast('Giá trị giảm cố định phải lớn hơn 0!', 'error');
+      showToast(t('Giá trị giảm cố định phải lớn hơn 0!'), 'error');
       return;
     }
     if (Number.isNaN(numMinOrder) || numMinOrder < 0) {
-      showToast('Đơn hàng tối thiểu không được âm!', 'error');
+      showToast(t('Đơn hàng tối thiểu không được âm!'), 'error');
       return;
     }
     if (Number.isNaN(numMaxDiscount) || numMaxDiscount < 0) {
-      showToast('Mức giảm tối đa không được âm!', 'error');
+      showToast(t('Mức giảm tối đa không được âm!'), 'error');
       return;
     }
     if (Number.isNaN(numUsageLimit) || numUsageLimit <= 0) {
-      showToast('Giới hạn lượt dùng phải lớn hơn 0!', 'error');
+      showToast(t('Giới hạn lượt dùng phải lớn hơn 0!'), 'error');
       return;
     }
     if (editCoupon && numUsageLimit < (editCoupon.usedCount || 0)) {
       showToast(
-        `Giới hạn lượt dùng không được nhỏ hơn số lượt đã sử dụng (${editCoupon.usedCount})!`,
+        t('Giới hạn lượt dùng không được nhỏ hơn số lượt đã sử dụng ({0})!', [editCoupon.usedCount]),
         'error'
       );
       return;
     }
     if (startDate && endDate && endDate < startDate) {
-      showToast('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu!', 'error');
+      showToast(t('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu!'), 'error');
       return;
     }
 
@@ -133,7 +134,7 @@ export default function AdminCouponModal() {
       }
       closeModal();
     } catch (err) {
-      showToast(err.message || 'Không thể lưu mã khuyến mãi!', 'error');
+      showToast(err.message || t('Không thể lưu mã khuyến mãi!'), 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -143,15 +144,15 @@ export default function AdminCouponModal() {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
       <div className="bg-surface rounded-lg w-full max-w-[560px] shadow-xl border border-line overflow-hidden my-8 text-ink">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2">
+        <div className="px-4 sm:px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2">
           <div className="flex items-center gap-2.5">
             <Ticket className="w-5 h-5 text-accent" />
             <div>
               <h2 className="text-[16px] font-bold text-ink">
-                {editCoupon ? 'Cập Nhật Mã Khuyến Mãi' : 'Tạo Mã Giảm Giá Mới'}
+                {editCoupon ? t('Cập Nhật Mã Khuyến Mãi') : t('Tạo Mã Giảm Giá Mới')}
               </h2>
               <p className="text-[12px] text-ink-muted">
-                Thiết lập chương trình khuyến mãi (bảng coupons)
+                {t('Thiết lập chương trình khuyến mãi (bảng coupons)')}
               </p>
             </div>
           </div>
@@ -165,11 +166,11 @@ export default function AdminCouponModal() {
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="grid grid-cols-2 gap-3.5">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-[12px] font-bold text-ink mb-1">
-                Mã Coupon (In hoa): <span className="text-danger">*</span>
+                {t('Mã Coupon (In hoa):')} <span className="text-danger">*</span>
               </label>
               <input
                 type="text"
@@ -182,24 +183,24 @@ export default function AdminCouponModal() {
             </div>
             <div>
               <label className="block text-[12px] font-bold text-ink mb-1">
-                Loại giảm giá (DiscountType):
+                {t('Loại giảm giá (DiscountType):')}
               </label>
               <select
                 value={discountType}
                 onChange={(e) => setDiscountType(e.target.value)}
                 className="w-full h-10 px-3 rounded-md border border-line bg-page text-[12.5px] font-bold text-ink focus:border-accent focus:outline-none"
               >
-                <option value="FIXED_AMOUNT">Giảm cố định (₫)</option>
-                <option value="PERCENTAGE">Giảm theo % (PERCENTAGE)</option>
-                <option value="FREE_SHIPPING">Miễn phí ship (FREE_SHIPPING)</option>
+                <option value="FIXED_AMOUNT">{t('Giảm cố định (₫)')}</option>
+                <option value="PERCENTAGE">{t('Giảm theo % (PERCENTAGE)')}</option>
+                <option value="FREE_SHIPPING">{t('Miễn phí ship (FREE_SHIPPING)')}</option>
               </select>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-[11.5px] font-bold text-ink mb-1">
-                Giá trị giảm:
+                {t('Giá trị giảm:')}
               </label>
               <input
                 type="number"
@@ -212,7 +213,7 @@ export default function AdminCouponModal() {
             </div>
             <div>
               <label className="block text-[11.5px] font-bold text-ink mb-1">
-                Đơn tối thiểu (₫):
+                {t('Đơn tối thiểu (₫):')}
               </label>
               <input
                 type="number"
@@ -224,7 +225,7 @@ export default function AdminCouponModal() {
             </div>
             <div>
               <label className="block text-[11.5px] font-bold text-ink mb-1">
-                Giảm tối đa (₫):
+                {t('Giảm tối đa (₫):')}
               </label>
               <input
                 type="number"
@@ -236,10 +237,10 @@ export default function AdminCouponModal() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-[11.5px] font-bold text-ink mb-1">
-                Ngày bắt đầu:
+                {t('Ngày bắt đầu:')}
               </label>
               <input
                 type="date"
@@ -250,7 +251,7 @@ export default function AdminCouponModal() {
             </div>
             <div>
               <label className="block text-[11.5px] font-bold text-ink mb-1">
-                Ngày hết hạn:
+                {t('Ngày hết hạn:')}
               </label>
               <input
                 type="date"
@@ -261,7 +262,7 @@ export default function AdminCouponModal() {
             </div>
             <div>
               <label className="block text-[11.5px] font-bold text-ink mb-1">
-                Giới hạn lượt dùng:
+                {t('Giới hạn lượt dùng:')}
               </label>
               <input
                 type="number"
@@ -275,13 +276,13 @@ export default function AdminCouponModal() {
 
           <div>
             <label className="block text-[12px] font-bold text-ink mb-1">
-              Mô tả hiển thị cho khách:
+              {t('Mô tả hiển thị cho khách:')}
             </label>
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="VD: Giảm 50k cho đơn từ 500k áp dụng toàn sàn..."
+              placeholder={t('VD: Giảm 50k cho đơn từ 500k áp dụng toàn sàn...')}
               className="w-full p-2.5 rounded-md border border-line bg-page text-[12.5px] text-ink focus:border-accent focus:outline-none"
             />
           </div>
@@ -294,7 +295,7 @@ export default function AdminCouponModal() {
               disabled={isSubmitting}
               className="px-4 py-2 rounded-md bg-surface border border-line hover:bg-surface-2 text-[12.5px] font-bold text-ink-muted transition"
             >
-              Hủy
+              {t('Hủy')}
             </button>
             <button
               type="submit"
@@ -302,10 +303,10 @@ export default function AdminCouponModal() {
               className="px-5 py-2 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs transition disabled:opacity-50"
             >
               {isSubmitting
-                ? 'Đang lưu...'
+                ? t('Đang lưu...')
                 : editCoupon
-                  ? 'Cập Nhật Mã Giảm Giá'
-                  : 'Tạo mã giảm giá'}
+                  ? t('Cập Nhật Mã Giảm Giá')
+                  : t('Tạo mã giảm giá')}
             </button>
           </div>
         </form>
