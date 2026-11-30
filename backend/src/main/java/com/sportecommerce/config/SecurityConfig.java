@@ -57,6 +57,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/auth/**",
             "/error",
+            "/api/chat",
             "/api/chat/**"
     };
 

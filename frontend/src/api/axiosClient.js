@@ -19,6 +19,7 @@ const AUTH_URLS = [
   "/auth/reset-password",
   "/auth/refresh-token",
   "/auth/logout",
+  "/chat",
 ];
 
 const RETRYABLE_STATUS = [502, 503, 504];
