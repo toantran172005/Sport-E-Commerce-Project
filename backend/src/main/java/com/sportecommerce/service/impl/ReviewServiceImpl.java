@@ -105,7 +105,7 @@ public class ReviewServiceImpl implements ReviewService {
         Double avg = reviewRepository.calculateAverageRating(productId, ReviewStatus.APPROVED);
         Integer count = reviewRepository.countReviews(productId, ReviewStatus.APPROVED);
 
-        product.setAvgRating(avg != null ? Math.round(avg * 10.0) / 10.0 : 5.0);
+        product.setAvgRating(avg != null ? Math.round(avg * 10.0) / 10.0 : 0.0);
         product.setReviewCount(count != null ? count : 0);
         productRepository.save(product);
     }

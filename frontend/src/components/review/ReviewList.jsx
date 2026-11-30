@@ -17,7 +17,7 @@ export default function ReviewList({
   const avgRating =
     reviews.length > 0
       ? (reviews.reduce((acc, r) => acc + (r.rating || 5), 0) / reviews.length).toFixed(1)
-      : '5.0';
+      : '0.0';
 
   return (
     <div className="space-y-6">
