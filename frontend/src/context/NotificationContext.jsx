@@ -4,6 +4,7 @@ import { notificationService } from '../services/notificationService.js';
 import { useAuth } from './AuthContext.jsx';
 import { useUI } from './UIContext.jsx';
 import { emitLiveRefresh } from '../utils/liveRefresh.js';
+import { t } from '../i18n/index.js';
 
 const NotificationContext = createContext(null);
 
@@ -86,11 +87,11 @@ export function NotificationProvider({ children }) {
     try {
       await notificationService.markAllAsRead();
     } catch (err) {
-      showToast(err.message || 'Không thể đánh dấu đã đọc', 'error');
+      showToast(err.message || t('Không thể đánh dấu đã đọc'), 'error');
       refreshNotifications();
       return;
     }
-    showToast('Đã đánh dấu đọc tất cả thông báo', 'success');
+    showToast(t('Đã đánh dấu đọc tất cả thông báo'), 'success');
   }, [showToast, refreshNotifications]);
 
   const markNotificationAsRead = useCallback(
@@ -124,7 +125,7 @@ export function NotificationProvider({ children }) {
 export function useNotification() {
   const ctx = useContext(NotificationContext);
   if (!ctx) {
-    throw new Error('useNotification phải được sử dụng bên trong NotificationProvider');
+    throw new Error(t('useNotification phải được sử dụng bên trong NotificationProvider'));
   }
   return ctx;
 }

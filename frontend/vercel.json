@@ -1,8 +1,6 @@
 {
   "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/api/:path*", "destination": "https://de-ec91fb9419ed4b9bb35da2de8e4eee66.ecs.ap-southeast-1.on.aws/api/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

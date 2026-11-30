@@ -1,6 +1,7 @@
 import { AlertTriangle, X, RefreshCw } from "lucide-react";
 import { useUI } from "../../context/UIContext.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { t } from '../../i18n/index.js';
 
 export default function ErrorModal() {
   const { activeModal, modalPayload, closeModal } = useUI();
@@ -8,10 +9,10 @@ export default function ErrorModal() {
 
   if (activeModal !== "error_modal") return null;
 
-  const title = modalPayload?.title || "Đã Xảy Ra Lỗi";
+  const title = modalPayload?.title || t('Đã Xảy Ra Lỗi');
   const message =
     modalPayload?.message ||
-    "Chưa thể hoàn thành thao tác. Bạn vui lòng kiểm tra lại kết nối mạng và thông tin đã nhập, rồi thử lại.";
+    t('Chưa thể hoàn thành thao tác. Bạn vui lòng kiểm tra lại kết nối mạng và thông tin đã nhập, rồi thử lại.');
   const status = modalPayload?.status;
   const errors = modalPayload?.errors;
   const onRetry = modalPayload?.onRetry;
@@ -35,7 +36,7 @@ export default function ErrorModal() {
                 )}
               </h3>
               <p className="text-[11.5px] text-ink-muted">
-                Thao tác chưa thực hiện được
+                {t('Thao tác chưa thực hiện được')}
               </p>
             </div>
           </div>
@@ -59,7 +60,7 @@ export default function ErrorModal() {
           {errors && (
             <div className="space-y-1.5 pt-1">
               <p className="text-[12px] font-bold text-ink-muted">
-                Cần chỉnh lại:
+                {t('Cần chỉnh lại:')}
               </p>
               <div className="max-h-36 overflow-y-auto space-y-1 p-2 rounded-md bg-surface-2 border border-line text-[12px] text-ink">
                 {Array.isArray(errors) ? (
@@ -98,7 +99,7 @@ export default function ErrorModal() {
             onClick={closeModal}
             className="px-4 py-2 rounded-lg bg-surface border border-line hover:bg-surface-2 text-[12.5px] font-bold text-ink transition cursor-pointer"
           >
-            Đóng
+            {t('Đóng')}
           </button>
 
           {typeof onRetry === "function" && (
@@ -111,7 +112,7 @@ export default function ErrorModal() {
               className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Thử Lại</span>
+              <span>{t('Thử Lại')}</span>
             </button>
           )}
         </div>

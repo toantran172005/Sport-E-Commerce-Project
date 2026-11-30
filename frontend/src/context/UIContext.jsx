@@ -6,6 +6,7 @@ import {
   useMemo,
   useCallback,
 } from "react";
+import { t } from '../i18n/index.js';
 
 const UIContext = createContext(null);
 
@@ -46,10 +47,10 @@ export function UIProvider({ children }) {
 
   const showConfirmModal = useCallback(
     ({
-      title = "Xác nhận thao tác",
+      title = t('Xác nhận thao tác'),
       message,
-      confirmText = "Xác nhận",
-      cancelText = "Hủy bỏ",
+      confirmText = t('Xác nhận'),
+      cancelText = t('Hủy bỏ'),
       confirmVariant = "danger",
       onConfirm,
     }) => {
@@ -67,9 +68,9 @@ export function UIProvider({ children }) {
 
   const showErrorModal = useCallback(
     (err, customOptions = {}) => {
-      let title = customOptions.title || "Đã Xảy Ra Lỗi";
+      let title = customOptions.title || t('Đã Xảy Ra Lỗi');
       let message =
-        "Có lỗi xảy ra trong quá trình xử lý, vui lòng thử lại sau.";
+        t('Có lỗi xảy ra trong quá trình xử lý, vui lòng thử lại sau.');
       let status = null;
       let errors = null;
       const onRetry = customOptions.onRetry || null;
@@ -149,7 +150,7 @@ export function UIProvider({ children }) {
 export function useUI() {
   const ctx = useContext(UIContext);
   if (!ctx) {
-    throw new Error("useUI phải được sử dụng bên trong UIProvider");
+    throw new Error(t('useUI phải được sử dụng bên trong UIProvider'));
   }
   return ctx;
 }

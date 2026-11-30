@@ -6,7 +6,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { getDefaultAdminPath } from '../../utils/permissions.js';
 import { useUI } from '../../context/UIContext.jsx';
 import { userService } from '../../services/userService.js';
-import { authService } from '../../services/authService.js';
+import { useLogout } from '../../hooks/useLogout.js';
+import { t } from '../../i18n/index.js';
 
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 
@@ -45,6 +46,7 @@ export default function ForceChangePasswordPage() {
   const { user, setUser } = useAuth();
   const { showToast } = useUI();
   const navigate = useNavigate();
+  const logout = useLogout();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -60,19 +62,19 @@ export default function ForceChangePasswordPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (newPassword.length < 8 || newPassword.length > 100) {
-      showToast('Mật khẩu mới phải từ 8 đến 100 ký tự', 'error');
+      showToast(t('Mật khẩu mới phải từ 8 đến 100 ký tự'), 'error');
       return;
     }
     if (!PASSWORD_REGEX.test(newPassword)) {
-      showToast('Mật khẩu mới phải chứa cả chữ cái và số', 'error');
+      showToast(t('Mật khẩu mới phải chứa cả chữ cái và số'), 'error');
       return;
     }
     if (newPassword !== confirmPassword) {
-      showToast('Mật khẩu xác nhận không khớp', 'error');
+      showToast(t('Mật khẩu xác nhận không khớp'), 'error');
       return;
     }
     if (currentPassword === newPassword) {
-      showToast('Mật khẩu mới không được trùng với mật khẩu mặc định', 'error');
+      showToast(t('Mật khẩu mới không được trùng với mật khẩu mặc định'), 'error');
       return;
     }
 
@@ -80,64 +82,61 @@ export default function ForceChangePasswordPage() {
     try {
       await userService.changePassword({ oldPassword: currentPassword, newPassword });
       setUser({ ...user, mustChangePassword: false });
-      showToast('Đổi mật khẩu thành công! Chào mừng bạn đến với hệ thống.', 'success');
+      showToast(t('Đổi mật khẩu thành công! Chào mừng bạn đến với hệ thống.'), 'success');
       navigate(getDefaultAdminPath(user.role), { replace: true });
     } catch (err) {
-      showToast(err.message || 'Không thể đổi mật khẩu, vui lòng thử lại', 'error');
+      showToast(err.message || t('Không thể đổi mật khẩu, vui lòng thử lại'), 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLogout = async () => {
-    authService.logout().catch(() => {});
-    setUser(null);
-    navigate('/login', { replace: true });
+  const handleLogout = () => {
+    logout({ silent: true });
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-page p-4">
+    <div className="min-h-dvh flex items-center justify-center bg-page p-4">
       <div className="w-full max-w-md bg-surface rounded-lg border border-line p-7 shadow-2xs space-y-5">
         <BrandLogo className="h-9 w-auto" />
 
         <div className="border-b border-line pb-4">
           <h1 className="text-[19px] font-bold text-ink flex items-center gap-2">
             <KeyRound className="w-5 h-5 text-accent" />
-            <span>Đổi mật khẩu lần đầu</span>
+            <span>{t('Đổi mật khẩu lần đầu')}</span>
           </h1>
           <p className="text-[12.5px] text-ink-muted mt-1">
-            Xin chào <b>{user.fullName || user.email}</b>, tài khoản của bạn đang dùng mật khẩu mặc định do quản trị
-            viên cấp. Vui lòng đặt mật khẩu mới để tiếp tục sử dụng hệ thống.
+            {t('Xin chào')} <b>{user.fullName || user.email}</b>{t(', tài khoản của bạn đang dùng mật khẩu mặc định do quản trị viên cấp. Vui lòng đặt mật khẩu mới để tiếp tục sử dụng hệ thống.')}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <PasswordField
-            label="Mật khẩu hiện tại (mặc định)"
+            label={t('Mật khẩu hiện tại (mặc định)')}
             value={currentPassword}
             onChange={setCurrentPassword}
             show={showCurrent}
             onToggle={() => setShowCurrent(!showCurrent)}
-            placeholder="Mật khẩu mặc định được quản trị viên cung cấp"
+            placeholder={t('Mật khẩu mặc định được quản trị viên cung cấp')}
           />
           <div>
             <PasswordField
-              label="Mật khẩu mới"
+              label={t('Mật khẩu mới')}
               value={newPassword}
               onChange={setNewPassword}
               show={showNew}
               onToggle={() => setShowNew(!showNew)}
-              placeholder="Tối thiểu 8 ký tự, gồm cả chữ và số"
+              placeholder={t('Tối thiểu 8 ký tự, gồm cả chữ và số')}
             />
-            <p className="text-[11.5px] text-ink-subtle mt-1">Từ 8-100 ký tự, chứa cả chữ cái và số.</p>
+            <p className="text-[11.5px] text-ink-subtle mt-1">{t('Từ 8-100 ký tự, chứa cả chữ cái và số.')}</p>
           </div>
           <PasswordField
-            label="Xác nhận mật khẩu mới"
+            label={t('Xác nhận mật khẩu mới')}
             value={confirmPassword}
             onChange={setConfirmPassword}
             show={showConfirm}
             onToggle={() => setShowConfirm(!showConfirm)}
-            placeholder="Nhập lại mật khẩu mới"
+            placeholder={t('Nhập lại mật khẩu mới')}
           />
 
           <button
@@ -148,12 +147,12 @@ export default function ForceChangePasswordPage() {
             {loading ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin" />
-                <span>Đang cập nhật...</span>
+                <span>{t('Đang cập nhật...')}</span>
               </>
             ) : (
               <>
                 <ShieldCheck className="w-4 h-4" />
-                <span>Xác Nhận Đổi Mật Khẩu</span>
+                <span>{t('Xác Nhận Đổi Mật Khẩu')}</span>
               </>
             )}
           </button>
@@ -165,7 +164,7 @@ export default function ForceChangePasswordPage() {
           className="w-full flex items-center justify-center gap-1.5 text-[12.5px] font-bold text-ink-muted hover:text-ink cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
-          <span>Đăng xuất</span>
+          <span>{t('Đăng xuất')}</span>
         </button>
       </div>
     </div>

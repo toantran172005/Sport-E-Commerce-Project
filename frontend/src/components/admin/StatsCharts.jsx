@@ -1,4 +1,5 @@
 import { formatCurrency, formatCompactMoney } from '../../utils/formatters.js';
+import { t } from '../../i18n/index.js';
 
 /** Giá trị trục Y "đẹp" (1, 2, 5 × 10^n) lớn hơn hoặc bằng max */
 function niceMax(max) {
@@ -38,7 +39,7 @@ export function RevenueBarChart({ points, granularity }) {
   const ticks = [0, 0.25, 0.5, 0.75, 1];
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-full" role="img" aria-label="Biểu đồ doanh thu">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-full" role="img" aria-label={t('Biểu đồ doanh thu')}>
       {ticks.map((t) => {
         const y = top + innerH * (1 - t);
         return (
@@ -57,7 +58,7 @@ export function RevenueBarChart({ points, granularity }) {
         const y = top + innerH - h;
         return (
           <g key={p.period} className="group">
-            <title>{`${labelFor(p.period, granularity)}: ${formatCurrency(p.revenue)} (${p.orders} đơn)`}</title>
+            <title>{t('{0}: {1} ({2} đơn)', [labelFor(p.period, granularity), formatCurrency(p.revenue), p.orders])}</title>
             <rect x={x} y={y} width={barW} height={Math.max(h, p.revenue > 0 ? 1.5 : 0)} rx="3" fill="currentColor" className="text-accent hover:opacity-80 transition" />
             {showValues && p.revenue > 0 && (
               <text x={x + barW / 2} y={y - 5} fontSize="10" fontWeight="bold" textAnchor="middle" className="fill-accent">
@@ -84,7 +85,7 @@ export function DonutChart({ slices, centerLabel }) {
   let offset = 0;
 
   return (
-    <svg viewBox="0 0 120 120" className="w-32 h-32 shrink-0" role="img" aria-label="Biểu đồ trạng thái đơn hàng">
+    <svg viewBox="0 0 120 120" className="w-32 h-32 shrink-0" role="img" aria-label={t('Biểu đồ trạng thái đơn hàng')}>
       <circle cx="60" cy="60" r={R} fill="none" stroke="currentColor" className="text-surface-2" strokeWidth="16" />
       {total > 0 &&
         slices

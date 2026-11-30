@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { userService } from '../../services/userService.js';
+import { t } from '../../i18n/index.js';
 
 const RESEND_SECONDS = 60;
 
@@ -29,11 +30,11 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
 
   const validate = () => {
     if (isEmail) {
-      if (!normalized) return 'Vui lòng nhập email mới';
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) return 'Email chưa đúng định dạng';
+      if (!normalized) return t('Vui lòng nhập email mới');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) return t('Email chưa đúng định dạng');
     } else {
-      if (!normalized) return 'Vui lòng nhập số điện thoại mới';
-      if (!/^[0-9]{9,15}$/.test(normalized)) return 'Số điện thoại chỉ gồm chữ số (9 đến 15 số)';
+      if (!normalized) return t('Vui lòng nhập số điện thoại mới');
+      if (!/^[0-9]{9,15}$/.test(normalized)) return t('Số điện thoại chỉ gồm chữ số (9 đến 15 số)');
     }
     return '';
   };
@@ -53,7 +54,7 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
       setOtp('');
       setCooldown(RESEND_SECONDS);
     } catch (err) {
-      setError(err.message || 'Chưa gửi được mã xác thực, vui lòng thử lại');
+      setError(err.message || t('Chưa gửi được mã xác thực, vui lòng thử lại'));
     } finally {
       setBusy(false);
     }
@@ -62,7 +63,7 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
   const confirm = async (e) => {
     e.preventDefault();
     if (!/^[0-9]{4,8}$/.test(otp.trim())) {
-      setError('Mã xác thực (OTP) gồm các chữ số, bạn kiểm tra lại trong email nhé');
+      setError(t('Mã xác thực (OTP) gồm các chữ số, bạn kiểm tra lại trong email nhé'));
       return;
     }
     setBusy(true);
@@ -71,15 +72,15 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
       const updated = isEmail
         ? await userService.confirmChangeEmail({ newEmail: normalized, otp: otp.trim() })
         : await userService.confirmChangePhone({ newPhoneNumber: normalized, otp: otp.trim() });
-      onDone(updated, isEmail ? 'Đã đổi email thành công' : 'Đã đổi số điện thoại thành công');
+      onDone(updated, isEmail ? t('Đã đổi email thành công') : t('Đã đổi số điện thoại thành công'));
     } catch (err) {
-      setError(err.message || 'Chưa đổi được, vui lòng thử lại');
+      setError(err.message || t('Chưa đổi được, vui lòng thử lại'));
     } finally {
       setBusy(false);
     }
   };
 
-  const title = isEmail ? 'Đổi email' : 'Đổi số điện thoại';
+  const title = isEmail ? t('Đổi email') : t('Đổi số điện thoại');
   const sentTo = isEmail ? normalized : currentEmail;
   const inputCls =
     'w-full h-10 px-3.5 rounded-md bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent';
@@ -92,7 +93,7 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t('Đóng')}
             className="w-8 h-8 rounded-md bg-surface-2 hover:bg-surface-3 text-ink-muted flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -109,7 +110,7 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
           >
             <div>
               <label className="block text-[12.5px] font-bold mb-1.5">
-                {isEmail ? 'Email mới' : 'Số điện thoại mới'}
+                {isEmail ? t('Email mới') : t('Số điện thoại mới')}
               </label>
               <input
                 type={isEmail ? 'email' : 'tel'}
@@ -122,8 +123,8 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
             </div>
             <p className="text-[12px] text-ink-muted leading-relaxed">
               {isEmail
-                ? 'Chúng tôi sẽ gửi mã xác thực (OTP) tới email mới để bạn xác nhận đây đúng là email của mình.'
-                : `Chúng tôi sẽ gửi mã xác thực (OTP) tới email hiện tại của bạn (${currentEmail || 'email đăng ký'}) để xác nhận bạn là chủ tài khoản.`}
+                ? t('Chúng tôi sẽ gửi mã xác thực (OTP) tới email mới để bạn xác nhận đây đúng là email của mình.')
+                : t('Chúng tôi sẽ gửi mã xác thực (OTP) tới email hiện tại của bạn ({0}) để xác nhận bạn là chủ tài khoản.', [currentEmail || t('email đăng ký')])}
             </p>
             {error && <p className="text-[12.5px] text-danger font-medium">{error}</p>}
             <div className="flex justify-end gap-2.5 pt-1">
@@ -132,25 +133,24 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
                 onClick={onClose}
                 className="px-4 py-2 rounded-lg bg-surface border border-line hover:bg-surface-2 text-[12.5px] font-bold cursor-pointer"
               >
-                Hủy
+                {t('Hủy')}
               </button>
               <button
                 type="submit"
                 disabled={busy}
                 className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold disabled:opacity-60 cursor-pointer"
               >
-                {busy ? 'Đang gửi...' : 'Gửi mã xác thực'}
+                {busy ? t('Đang gửi...') : t('Gửi mã xác thực')}
               </button>
             </div>
           </form>
         ) : (
           <form onSubmit={confirm} className="p-5 space-y-3.5">
             <p className="text-[12.5px] text-ink-muted leading-relaxed">
-              Mã xác thực (OTP) đã được gửi tới <strong className="text-ink">{sentTo}</strong>. Mã có hiệu lực trong 15 phút,
-              bạn nhớ kiểm tra cả mục thư rác nếu chưa thấy.
+              {t('Mã xác thực (OTP) đã được gửi tới')} <strong className="text-ink">{sentTo}</strong>{t('. Mã có hiệu lực trong 15 phút, bạn nhớ kiểm tra cả mục thư rác nếu chưa thấy.')}
             </p>
             <div>
-              <label className="block text-[12.5px] font-bold mb-1.5">Mã xác thực (OTP)</label>
+              <label className="block text-[12.5px] font-bold mb-1.5">{t('Mã xác thực (OTP)')}</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -162,7 +162,7 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
               />
             </div>
             <p className="text-[12px] text-ink-muted">
-              {isEmail ? 'Email mới' : 'Số điện thoại mới'}: <strong className="text-ink">{normalized}</strong>
+              {isEmail ? t('Email mới') : t('Số điện thoại mới')}: <strong className="text-ink">{normalized}</strong>
             </p>
             {error && <p className="text-[12.5px] text-danger font-medium">{error}</p>}
             <div className="flex items-center justify-between gap-2.5 pt-1">
@@ -172,7 +172,7 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
                 disabled={busy || cooldown > 0}
                 className="text-[12.5px] font-bold text-accent disabled:text-ink-subtle cursor-pointer disabled:cursor-not-allowed"
               >
-                {cooldown > 0 ? `Gửi lại mã sau ${cooldown}s` : 'Gửi lại mã'}
+                {cooldown > 0 ? t('Gửi lại mã sau {0}s', [cooldown]) : t('Gửi lại mã')}
               </button>
               <div className="flex gap-2.5">
                 <button
@@ -183,14 +183,14 @@ export default function ChangeContactModal({ type, currentEmail, onClose, onDone
                   }}
                   className="px-4 py-2 rounded-lg bg-surface border border-line hover:bg-surface-2 text-[12.5px] font-bold cursor-pointer"
                 >
-                  Quay lại
+                  {t('Quay lại')}
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
                   className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold disabled:opacity-60 cursor-pointer"
                 >
-                  {busy ? 'Đang xác nhận...' : 'Xác nhận'}
+                  {busy ? t('Đang xác nhận...') : t('Xác nhận')}
                 </button>
               </div>
             </div>

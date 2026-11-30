@@ -1,4 +1,5 @@
-const COLOR_HEX_MAP = {
+
+import { t } from '../../i18n/index.js';const COLOR_HEX_MAP = {
   'đen': '#111827',
   'trắng': '#f3f4f6',
   'xám': '#9ca3af',
@@ -42,15 +43,15 @@ export default function ProductVariants({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-[13px] font-bold text-ink dark:text-slate-200">
-          Chọn Phân Loại (Màu / Kích Cỡ):
+          {t('Chọn Phân Loại (Màu / Kích Cỡ):')}
           {currentVariant && (
             <span className="ml-2 font-normal text-ink-muted">
-              {currentVariant.color ? `${currentVariant.color} - ` : ''}Size {currentVariant.size}
+              {currentVariant.color ? `${t(currentVariant.color)} - ` : ''}Size {currentVariant.size}
             </span>
           )}
         </p>
         <span className={`text-[12px] font-medium ${maxStock > 0 ? 'text-success' : 'text-danger'}`}>
-          {maxStock > 0 ? `Còn ${maxStock} sản phẩm` : 'Tạm hết hàng'}
+          {maxStock > 0 ? t('Còn {0} sản phẩm', [maxStock]) : t('Tạm hết hàng')}
         </span>
       </div>
 
@@ -95,7 +96,7 @@ export default function ProductVariants({
 
               {/* Color & Size Label */}
               <span>
-                {v.color ? `${v.color} - ` : ''}{v.size || 'Tiêu chuẩn'}
+                {v.color ? `${t(v.color)} - ` : ''}{v.size || t('Tiêu chuẩn')}
               </span>
             </button>
           );

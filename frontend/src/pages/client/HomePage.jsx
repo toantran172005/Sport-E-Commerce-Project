@@ -14,97 +14,98 @@ import { ProductCard } from '../../components/product';
 import { ProductCardSkeleton } from '../../components/common/Skeleton.jsx';
 import { productService } from '../../services/productService.js';
 import { useAuth, useCatalog } from '@/context';
+import { t } from '../../i18n/index.js';
 
 const HERO_SLIDES = [
   {
     id: 1,
-    tag: 'MÙA GIẢI 2026 · BỨT PHÁ TỐC ĐỘ',
-    title: 'Trang Thiết Bị Thể Thao Đỉnh Cao Cho Vận Động Viên',
-    subtitle: 'Khám phá thế hệ vợt trợ lực cacbon, giày đinh bám sân và trang phục thi đấu đạt tiêu chuẩn quốc tế từ Yonex, Nike, Adidas, Wilson.',
-    ctaText: 'Khám phá ngay',
+    tag: t('MÙA GIẢI 2026 · BỨT PHÁ TỐC ĐỘ'),
+    title: t('Trang Thiết Bị Thể Thao Đỉnh Cao Cho Vận Động Viên'),
+    subtitle: t('Khám phá thế hệ vợt trợ lực cacbon, giày đinh bám sân và trang phục thi đấu đạt tiêu chuẩn quốc tế từ Yonex, Nike, Adidas, Wilson.'),
+    ctaText: t('Khám phá ngay'),
     ctaLink: '/products',
-    secondaryText: 'Vợt Cầu Lông & Tennis',
+    secondaryText: t('Vợt Cầu Lông & Tennis'),
     secondaryLink: '/products?q=vợt',
     bgGradient: 'from-[#080d1e] via-[#101935] to-[#1e2a56]',
     accentColor: 'text-sky-400',
     image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1200&auto=format&fit=crop&q=80',
-    caption: 'Dòng giày thể thao Pro Speed 2026',
+    caption: t('Dòng giày thể thao Pro Speed 2026'),
   },
   {
     id: 2,
-    tag: 'CẦU LÔNG ĐỈNH CAO · CHÍNH HÃNG 100%',
-    title: 'Khai Phá Sức Mạnh Smash Cùng Yonex & Lining',
-    subtitle: 'Vợt thân cứng kiểm soát cầu, cước siêu nảy nanogy cùng phụ kiện cuốn cán thi đấu chính hãng bảo hành toàn diện.',
-    ctaText: 'Xem BST Cầu Lông',
+    tag: t('CẦU LÔNG ĐỈNH CAO · CHÍNH HÃNG 100%'),
+    title: t('Khai Phá Sức Mạnh Smash Cùng Yonex & Lining'),
+    subtitle: t('Vợt thân cứng kiểm soát cầu, cước siêu nảy nanogy cùng phụ kiện cuốn cán thi đấu chính hãng bảo hành toàn diện.'),
+    ctaText: t('Xem BST Cầu Lông'),
     ctaLink: '/products?q=cầu lông',
-    secondaryText: 'Giày Chuyên Sân',
+    secondaryText: t('Giày Chuyên Sân'),
     secondaryLink: '/products?q=giày cầu lông',
     bgGradient: 'from-[#170a2a] via-[#2a1347] to-[#401b6e]',
     accentColor: 'text-purple-400',
     image: 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=1200&auto=format&fit=crop&q=80',
-    caption: 'Vợt thi đấu Carbon Graphite thế hệ mới',
+    caption: t('Vợt thi đấu Carbon Graphite thế hệ mới'),
   },
   {
     id: 3,
-    tag: 'CHẠY BỘ KHÔNG GIỚI HẠN · DRY-TECH',
-    title: 'Chinh Phục Mọi Cung Đường Marathon Với Đệm Khí Êm Ái',
-    subtitle: 'Dòng giày chạy bộ trợ lực gót chân, giảm chấn tối đa kết hợp trang phục thoáng khí nhanh khô cho runner chuyên nghiệp.',
-    ctaText: 'Mua Đồ Chạy Bộ',
+    tag: t('CHẠY BỘ KHÔNG GIỚI HẠN · DRY-TECH'),
+    title: t('Chinh Phục Mọi Cung Đường Marathon Với Đệm Khí Êm Ái'),
+    subtitle: t('Dòng giày chạy bộ trợ lực gót chân, giảm chấn tối đa kết hợp trang phục thoáng khí nhanh khô cho runner chuyên nghiệp.'),
+    ctaText: t('Mua Đồ Chạy Bộ'),
     ctaLink: '/products?q=chạy bộ',
-    secondaryText: 'Phụ Kiện Thể Thao',
+    secondaryText: t('Phụ Kiện Thể Thao'),
     secondaryLink: '/products',
     bgGradient: 'from-[#1a1408] via-[#33230a] to-[#59390f]',
     accentColor: 'text-amber-400',
     image: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&auto=format&fit=crop&q=80',
-    caption: 'Trang phục & Giày chạy bộ Marathon Ultra',
+    caption: t('Trang phục & Giày chạy bộ Marathon Ultra'),
   },
 ];
 
 const SPORT_CATEGORIES = [
   {
     id: 'football',
-    name: 'Bóng Đá',
+    name: t('Bóng Đá'),
     english: 'Football & Futsal',
     image: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=800&auto=format&fit=crop&q=80',
-    desc: 'Giày đinh, bóng thi đấu, áo đấu CLB',
+    desc: t('Giày đinh, bóng thi đấu, áo đấu CLB'),
     query: 'bóng đá',
-    badge: 'Hot nhất',
+    badge: t('Hot nhất'),
   },
   {
     id: 'badminton',
-    name: 'Cầu Lông',
+    name: t('Cầu Lông'),
     english: 'Badminton Pro',
     image: 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800&auto=format&fit=crop&q=80',
-    desc: 'Vợt Yonex, Lining, giày cày sân bê tông',
+    desc: t('Vợt Yonex, Lining, giày cày sân bê tông'),
     query: 'cầu lông',
-    badge: 'Chuyên nghiệp',
+    badge: t('Chuyên nghiệp'),
   },
   {
     id: 'running',
-    name: 'Chạy Bộ',
+    name: t('Chạy Bộ'),
     english: 'Running & Marathon',
     image: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=800&auto=format&fit=crop&q=80',
-    desc: 'Giày trợ lực, áo thun dry-fit, tất chạy',
+    desc: t('Giày trợ lực, áo thun dry-fit, tất chạy'),
     query: 'chạy bộ',
-    badge: 'Xu hướng',
+    badge: t('Xu hướng'),
   },
   {
     id: 'tennis',
     name: 'Tennis & Pickleball',
     english: 'Racket Sports',
     image: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&auto=format&fit=crop&q=80',
-    desc: 'Vợt Wilson, Head, banh nỉ & vợt pickleball',
+    desc: t('Vợt Wilson, Head, banh nỉ & vợt pickleball'),
     query: 'tennis',
-    badge: 'Mới về',
+    badge: t('Mới về'),
   },
   {
     id: 'gym',
-    name: 'Gym & Thể Hình',
+    name: t('Gym & Thể Hình'),
     english: 'Fitness & Training',
     image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=800&auto=format&fit=crop&q=80',
-    desc: 'Quần áo co giãn, bình nước thể thao, găng tay',
+    desc: t('Quần áo co giãn, bình nước thể thao, găng tay'),
     query: 'gym',
-    badge: 'Năng động',
+    badge: t('Năng động'),
   },
 ];
 
@@ -205,7 +206,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="max-w-340 w-full mx-auto px-4 md:px-6 py-6 space-y-12">
+    <div className="max-w-340 w-full mx-auto px-4 md:px-6 py-4 md:py-6 space-y-8 md:space-y-12">
       {catalogError && (
         <div className="p-3 rounded-lg bg-danger/10 border border-danger/30 flex items-center justify-between gap-3">
           <p className="text-[13px] font-semibold text-danger">{catalogError}</p>
@@ -214,19 +215,19 @@ export default function HomePage() {
             onClick={refreshCatalogData}
             className="px-3 py-1 rounded bg-danger text-white text-[12px] font-bold shrink-0"
           >
-            Thử lại
+            {t('Thử lại')}
           </button>
         </div>
       )}
 
       <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 group transition-all duration-700">
-        <div className={`p-8 md:p-14 flex flex-col md:flex-row items-center justify-between gap-8 bg-linear-to-r ${slide.bgGradient} text-white min-h-[420px]`}>
+        <div className={`p-5 sm:p-8 md:p-14 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8 bg-linear-to-r ${slide.bgGradient} text-white min-h-[420px]`}>
           <div className="space-y-5 max-w-2xl z-10">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11.5px] font-extrabold uppercase tracking-widest text-sky-300 shadow-xs">
               <Zap className="w-3.5 h-3.5 fill-sky-300" />
               <span>{slide.tag}</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.15]">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.15]">
               {slide.title}
             </h1>
             <p className="text-[14px] md:text-[15px] text-slate-300 leading-relaxed max-w-xl">
@@ -268,7 +269,7 @@ export default function HomePage() {
           type="button"
           onClick={() => setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
           className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-md text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-300 border border-white/15 cursor-pointer"
-          title="Slide trước"
+          title={t('Slide trước')}
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -276,7 +277,7 @@ export default function HomePage() {
           type="button"
           onClick={() => setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
           className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-md text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-300 border border-white/15 cursor-pointer"
-          title="Slide tiếp theo"
+          title={t('Slide tiếp theo')}
         >
           <ChevronRight className="w-5 h-5" />
         </button>
@@ -290,7 +291,7 @@ export default function HomePage() {
               className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
                 idx === currentSlide ? 'w-8 bg-accent' : 'w-2 bg-white/40 hover:bg-white/70'
               }`}
-              title={`Chuyển đến slide ${idx + 1}`}
+              title={t('Chuyển đến slide {0}', [idx + 1])}
             />
           ))}
         </div>
@@ -301,17 +302,17 @@ export default function HomePage() {
           <div>
             <div className="flex items-center gap-2 text-accent text-[12px] font-extrabold uppercase tracking-wider">
               <Zap className="w-4 h-4" />
-              <span>Chuyên Mục Nổi Bật</span>
+              <span>{t('Chuyên Mục Nổi Bật')}</span>
             </div>
             <h2 className="text-xl md:text-2xl font-black text-ink tracking-tight mt-0.5">
-              Khám Phá Theo Bộ Môn Thể Thao
+              {t('Khám Phá Theo Bộ Môn Thể Thao')}
             </h2>
           </div>
           <Link
             to="/products"
             className="text-[13px] font-bold text-accent hover:underline flex items-center gap-1 group"
           >
-            <span>Tất cả môn</span>
+            <span>{t('Tất cả môn')}</span>
             <ChevronRight className="w-4 h-4 transition group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -341,7 +342,7 @@ export default function HomePage() {
                   {cat.desc}
                 </p>
                 <div className="pt-1 flex items-center gap-1 text-[11px] font-bold text-white/90 group-hover:text-accent transition">
-                  <span>Xem sản phẩm</span>
+                  <span>{t('Xem sản phẩm')}</span>
                   <ArrowRight className="w-3 h-3 transition group-hover:translate-x-1" />
                 </div>
               </div>
@@ -355,14 +356,14 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-accent" />
             <h2 className="text-xl md:text-2xl font-black text-ink tracking-tight">
-              Sản Phẩm Mới Về
+              {t('Sản Phẩm Mới Về')}
             </h2>
           </div>
           <Link
             to="/products?sort=newest"
             className="text-[13px] font-bold text-accent hover:underline flex items-center gap-1 group"
           >
-            <span>Xem tất cả</span>
+            <span>{t('Xem tất cả')}</span>
             <ChevronRight className="w-4 h-4 transition group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -383,16 +384,16 @@ export default function HomePage() {
       </section>
 
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="relative rounded-2xl overflow-hidden p-8 bg-linear-to-br from-amber-600 via-orange-600 to-rose-700 text-white flex flex-col justify-between min-h-[220px] shadow-lg border border-white/10 group">
+        <div className="relative rounded-2xl overflow-hidden p-5 sm:p-8 bg-linear-to-br from-amber-600 via-orange-600 to-rose-700 text-white flex flex-col justify-between min-h-[220px] shadow-lg border border-white/10 group">
           <div className="space-y-2 z-10 max-w-sm">
             <span className="px-3 py-1 rounded-full bg-black/30 backdrop-blur-md text-[11px] font-extrabold uppercase tracking-wider text-amber-200">
-              Bộ Sưu Tập Giày Thi Đấu
+              {t('Bộ Sưu Tập Giày Thi Đấu')}
             </span>
             <h3 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-              Sẵn Sàng Bứt Phá Mọi Giới Hạn Sân Cỏ
+              {t('Sẵn Sàng Bứt Phá Mọi Giới Hạn Sân Cỏ')}
             </h3>
             <p className="text-[13px] text-amber-100">
-              Công nghệ đế đinh bám sân và đệm khí êm ái hỗ trợ tối đa cho từng bước bứt tốc.
+              {t('Công nghệ đế đinh bám sân và đệm khí êm ái hỗ trợ tối đa cho từng bước bứt tốc.')}
             </p>
           </div>
           <div className="pt-4 z-10">
@@ -400,22 +401,22 @@ export default function HomePage() {
               to="/products?q=giày"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-900 font-extrabold text-[13px] hover:bg-slate-100 transition shadow-md"
             >
-              <span>Săn Deal Giày Ngay</span>
+              <span>{t('Săn Deal Giày Ngay')}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
 
-        <div className="relative rounded-2xl overflow-hidden p-8 bg-linear-to-br from-blue-700 via-indigo-700 to-slate-900 text-white flex flex-col justify-between min-h-[220px] shadow-lg border border-white/10 group">
+        <div className="relative rounded-2xl overflow-hidden p-5 sm:p-8 bg-linear-to-br from-blue-700 via-indigo-700 to-slate-900 text-white flex flex-col justify-between min-h-[220px] shadow-lg border border-white/10 group">
           <div className="space-y-2 z-10 max-w-sm">
             <span className="px-3 py-1 rounded-full bg-black/30 backdrop-blur-md text-[11px] font-extrabold uppercase tracking-wider text-sky-200">
-              Công Nghệ Dry-Tech 2026
+              {t('Công Nghệ Dry-Tech 2026')}
             </span>
             <h3 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-              Trang Phục Thể Thao Siêu Thoáng Khí
+              {t('Trang Phục Thể Thao Siêu Thoáng Khí')}
             </h3>
             <p className="text-[13px] text-slate-200">
-              Vải dệt kim cấu trúc tổ ong thấm hút mồ hôi cực nhanh, sẵn sàng cho những buổi tập cường độ cao.
+              {t('Vải dệt kim cấu trúc tổ ong thấm hút mồ hôi cực nhanh, sẵn sàng cho những buổi tập cường độ cao.')}
             </p>
           </div>
           <div className="pt-4 z-10">
@@ -423,7 +424,7 @@ export default function HomePage() {
               to="/products?q=áo"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-white font-extrabold text-[13px] hover:bg-accent-hover transition shadow-md"
             >
-              <span>Khám Phá BST Mùa Hè</span>
+              <span>{t('Khám Phá BST Mùa Hè')}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -435,14 +436,14 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-warning" />
             <h2 className="text-xl md:text-2xl font-black text-ink tracking-tight">
-              Bán Chạy Nhất Tuần
+              {t('Bán Chạy Nhất Tuần')}
             </h2>
           </div>
           <Link
             to="/products?sort=best_seller"
             className="text-[13px] font-bold text-accent hover:underline flex items-center gap-1 group"
           >
-            <span>Xem thêm</span>
+            <span>{t('Xem thêm')}</span>
             <ChevronRight className="w-4 h-4 transition group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -465,13 +466,13 @@ export default function HomePage() {
       <section className="space-y-5">
         <div className="text-center max-w-xl mx-auto space-y-1.5">
           <span className="text-[12px] font-extrabold text-accent uppercase tracking-wider">
-            Đối Tác Chính Hãng
+            {t('Đối Tác Chính Hãng')}
           </span>
           <h2 className="text-xl md:text-2xl font-black text-ink tracking-tight">
-            Thương Hiệu Thể Thao Hàng Đầu Thế Giới
+            {t('Thương Hiệu Thể Thao Hàng Đầu Thế Giới')}
           </h2>
           <p className="text-[13px] text-ink-muted">
-            100% sản phẩm có chứng nhận xuất xứ, tem bảo hành chính hãng từ nhà sản xuất
+            {t('100% sản phẩm có chứng nhận xuất xứ, tem bảo hành chính hãng từ nhà sản xuất')}
           </p>
         </div>
 
@@ -507,25 +508,25 @@ export default function HomePage() {
           <div className="max-w-2xl mx-auto text-center space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/20 border border-accent/40 text-[12px] font-bold text-sky-300">
               <Gift className="w-4 h-4" />
-              <span>Đặc Quyền Thành Viên Mới</span>
+              <span>{t('Đặc Quyền Thành Viên Mới')}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-              Gia Nhập Delta Sport Club - Nhận Ngay Mã Giảm Giá 50.000₫
+              {t('Gia Nhập Delta Sport Club - Nhận Ngay Mã Giảm Giá 50.000₫')}
             </h2>
             <p className="text-[13.5px] text-slate-300 max-w-lg mx-auto">
-              Đăng ký tài khoản để nhận mã giảm giá cho đơn hàng đầu tiên, cùng các thông tin sớm nhất về đợt mở bán vợt và giày phiên bản giới hạn.
+              {t('Đăng ký tài khoản để nhận mã giảm giá cho đơn hàng đầu tiên, cùng các thông tin sớm nhất về đợt mở bán vợt và giày phiên bản giới hạn.')}
             </p>
             <div className="pt-2">
               <Link
                 to="/register"
                 className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-accent hover:bg-accent-hover text-white text-[13.5px] font-extrabold transition shadow-lg"
               >
-                <span>Đăng Ký Ngay</span>
+                <span>{t('Đăng Ký Ngay')}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
             <p className="text-[11px] text-slate-400">
-              Chúng tôi cam kết bảo mật 100% thông tin và không gửi thư rác.
+              {t('Chúng tôi cam kết bảo mật 100% thông tin và không gửi thư rác.')}
             </p>
           </div>
         </section>

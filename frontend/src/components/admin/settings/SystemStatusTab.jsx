@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Activity, RefreshCw, CheckCircle2, AlertTriangle, XCircle, CircleHelp } from 'lucide-react';
 import { Card } from './ui.jsx';
 import settingsService from '../../../services/settingsService.js';
+import { t } from '../../../i18n/index.js';
 
 const BADGES = {
-  OK: { label: 'Đang hoạt động', cls: 'text-emerald-600 bg-emerald-500/10', Icon: CheckCircle2 },
-  CONFIGURED: { label: 'Đã cấu hình', cls: 'text-emerald-600 bg-emerald-500/10', Icon: CheckCircle2 },
-  WARN: { label: 'Cần lưu ý', cls: 'text-amber-600 bg-amber-500/10', Icon: AlertTriangle },
-  MISSING: { label: 'Chưa cấu hình', cls: 'text-amber-600 bg-amber-500/10', Icon: CircleHelp },
-  ERROR: { label: 'Lỗi', cls: 'text-danger bg-danger/10', Icon: XCircle },
+  OK: { label: t('Đang hoạt động'), cls: 'text-emerald-600 bg-emerald-500/10', Icon: CheckCircle2 },
+  CONFIGURED: { label: t('Đã cấu hình'), cls: 'text-emerald-600 bg-emerald-500/10', Icon: CheckCircle2 },
+  WARN: { label: t('Cần lưu ý'), cls: 'text-amber-600 bg-amber-500/10', Icon: AlertTriangle },
+  MISSING: { label: t('Chưa cấu hình'), cls: 'text-amber-600 bg-amber-500/10', Icon: CircleHelp },
+  ERROR: { label: t('Lỗi'), cls: 'text-danger bg-danger/10', Icon: XCircle },
 };
 
 export default function SystemStatusTab() {
@@ -23,7 +24,7 @@ export default function SystemStatusTab() {
       const list = await settingsService.getSystemStatus();
       setItems(Array.isArray(list) ? list : []);
     } catch (err) {
-      setError(err?.message || 'Không tải được trạng thái hệ thống');
+      setError(err?.message || t('Không tải được trạng thái hệ thống'));
     } finally {
       setLoading(false);
     }
@@ -36,8 +37,8 @@ export default function SystemStatusTab() {
   return (
     <Card
       icon={Activity}
-      title="Trạng thái kết nối"
-      description="Cơ sở dữ liệu và Redis được kiểm tra thật. Các dịch vụ bên ngoài chỉ kiểm tra đã cấu hình khóa chưa (không gọi ra ngoài, không hiện khóa bí mật)."
+      title={t('Trạng thái kết nối')}
+      description={t('Cơ sở dữ liệu và Redis được kiểm tra thật. Các dịch vụ bên ngoài chỉ kiểm tra đã cấu hình khóa chưa (không gọi ra ngoài, không hiện khóa bí mật).')}
       footer={
         <button
           type="button"
@@ -46,7 +47,7 @@ export default function SystemStatusTab() {
           className="px-3 py-2 rounded-md border border-line text-[12.5px] font-bold text-ink-muted hover:text-accent hover:border-accent transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Kiểm tra lại
+          {t('Kiểm tra lại')}
         </button>
       }
     >
@@ -69,7 +70,7 @@ export default function SystemStatusTab() {
           );
         })}
         {!loading && !error && items.length === 0 && (
-          <li className="py-3 text-[13px] text-ink-muted">Không có dữ liệu.</li>
+          <li className="py-3 text-[13px] text-ink-muted">{t('Không có dữ liệu.')}</li>
         )}
       </ul>
     </Card>

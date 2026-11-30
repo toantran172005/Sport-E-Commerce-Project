@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { t } from '../../i18n/index.js';
 
 export default function Pagination({
   page = 0,
@@ -31,7 +32,7 @@ export default function Pagination({
         disabled={activePage <= 0}
         onClick={() => onPageChange(activePage - 1)}
         className="h-8 w-8 rounded-md border border-line bg-surface text-ink-muted disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center hover:bg-surface-2 transition cursor-pointer"
-        title="Trang trước"
+        title={t('Trang trước')}
       >
         <ChevronLeft className="w-4 h-4" />
       </button>

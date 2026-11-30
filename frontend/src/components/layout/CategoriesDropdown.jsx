@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useUI, useCatalog } from '@/context';
 import { formatCurrency } from '../../utils/formatters.js';
+import { t } from '../../i18n/index.js';
 
 export default function CategoriesDropdown() {
   const { isCategoriesOpen, setIsCategoriesOpen } = useUI();
@@ -98,7 +99,7 @@ export default function CategoriesDropdown() {
         <div className="col-span-4 bg-surface-2/60 border-r border-line p-3 flex flex-col justify-between">
           <div className="space-y-1">
             <p className="px-3 py-1.5 text-[11px] font-bold text-ink-subtle uppercase tracking-wider">
-              Danh Mục Sản Phẩm
+              {t('Danh Mục Sản Phẩm')}
             </p>
             {categoriesList.map((cat) => {
               const isActive = currentCategory.id === cat.id;
@@ -130,7 +131,7 @@ export default function CategoriesDropdown() {
               onClick={() => handleSelectCategory(null)}
               className="text-[12.5px] font-bold text-accent hover:underline flex items-center gap-1.5 cursor-pointer"
             >
-              <span>Xem tất cả sản phẩm</span>
+              <span>{t('Xem tất cả sản phẩm')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -146,7 +147,7 @@ export default function CategoriesDropdown() {
                   {currentCategory.name}
                 </h4>
                 <p className="text-[12px] text-ink-muted">
-                  {currentCategory.description || 'Trang thiết bị và phụ kiện thể thao chính hãng'}
+                  {currentCategory.description || t('Trang thiết bị và phụ kiện thể thao chính hãng')}
                 </p>
               </div>
               <button
@@ -154,7 +155,7 @@ export default function CategoriesDropdown() {
                 onClick={() => handleSelectCategory(currentCategory.id)}
                 className="text-[12.5px] font-bold text-accent hover:underline flex items-center gap-1 cursor-pointer"
               >
-                <span>Xem tất cả {currentCategory.name}</span>
+                <span>{t('Xem tất cả')} {currentCategory.name}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -210,7 +211,7 @@ export default function CategoriesDropdown() {
               ) : (
                 <div className="col-span-2 py-8 text-center text-[13px] text-ink-subtle flex flex-col items-center justify-center gap-2">
                   <Package className="w-8 h-8 text-ink-subtle" />
-                  <span>Khám phá các sản phẩm nổi bật thuộc danh mục {currentCategory.name}</span>
+                  <span>{t('Khám phá các sản phẩm nổi bật thuộc danh mục')} {currentCategory.name}</span>
                 </div>
               )}
             </div>
@@ -224,10 +225,10 @@ export default function CategoriesDropdown() {
               </div>
               <div>
                 <p className="text-[12.5px] font-bold text-ink">
-                  Cam kết hàng chính hãng 100%
+                  {t('Cam kết hàng chính hãng 100%')}
                 </p>
                 <p className="text-[11px] text-ink-muted">
-                  Bảo hành đổi trả nhanh chóng trong 7 ngày trên toàn quốc
+                  {t('Bảo hành đổi trả nhanh chóng trong 7 ngày trên toàn quốc')}
                 </p>
               </div>
             </div>
@@ -236,7 +237,7 @@ export default function CategoriesDropdown() {
               onClick={() => handleSelectCategory(currentCategory.id)}
               className="px-3.5 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-white text-[12px] font-bold transition shadow-xs cursor-pointer"
             >
-              Xem ngay
+              {t('Xem ngay')}
             </button>
           </div>
         </div>

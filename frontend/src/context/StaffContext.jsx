@@ -3,6 +3,7 @@ import { createContext, useContext, useMemo, useCallback } from 'react';
 import { usePersistentState } from '../hooks/usePersistentState.js';
 import { validateStaffInput } from '../utils/staffRules.js';
 import { useUI } from './UIContext.jsx';
+import { t } from '../i18n/index.js';
 
 const StaffContext = createContext(null);
 
@@ -32,7 +33,7 @@ export function StaffProvider({ children }) {
       const validation = validateStaffInput(dataToValidate, staffMembers);
       if (!validation.isValid) {
         const firstError = Object.values(validation.errors)[0];
-        throw new Error(firstError || 'Dữ liệu nhân viên không hợp lệ');
+        throw new Error(firstError || t('Dữ liệu nhân viên không hợp lệ'));
       }
 
       const now = new Date().toISOString();
@@ -53,7 +54,7 @@ export function StaffProvider({ children }) {
       };
 
       setStaffMembers((prev) => [newStaff, ...prev]);
-      showToast(`Đã thêm nhân viên ${newStaff.fullName}`);
+      showToast(t('Đã thêm nhân viên {0}', [newStaff.fullName]));
       return newStaff;
     },
     [staffMembers, setStaffMembers, showToast]
@@ -63,7 +64,7 @@ export function StaffProvider({ children }) {
     async (id, updateData) => {
       const existing = staffMembers.find((s) => s.id === Number(id));
       if (!existing) {
-        throw new Error('Không tìm thấy nhân viên cần cập nhật');
+        throw new Error(t('Không tìm thấy nhân viên cần cập nhật'));
       }
 
       const mergedData = {
@@ -76,7 +77,7 @@ export function StaffProvider({ children }) {
       const validation = validateStaffInput(mergedData, staffMembers);
       if (!validation.isValid) {
         const firstError = Object.values(validation.errors)[0];
-        throw new Error(firstError || 'Dữ liệu cập nhật không hợp lệ');
+        throw new Error(firstError || t('Dữ liệu cập nhật không hợp lệ'));
       }
 
       const updatedStaff = {
@@ -94,7 +95,7 @@ export function StaffProvider({ children }) {
       setStaffMembers((prev) =>
         prev.map((s) => (s.id === Number(id) ? updatedStaff : s))
       );
-      showToast(`Đã cập nhật thông tin nhân viên ${updatedStaff.fullName}`);
+      showToast(t('Đã cập nhật thông tin nhân viên {0}', [updatedStaff.fullName]));
       return updatedStaff;
     },
     [staffMembers, setStaffMembers, showToast]
@@ -104,7 +105,7 @@ export function StaffProvider({ children }) {
     async (id, nextStatus) => {
       const existing = staffMembers.find((s) => s.id === Number(id));
       if (!existing) {
-        throw new Error('Không tìm thấy nhân viên');
+        throw new Error(t('Không tìm thấy nhân viên'));
       }
 
       const updatedStaff = {
@@ -117,8 +118,8 @@ export function StaffProvider({ children }) {
       );
       showToast(
         nextStatus === 'ACTIVE'
-          ? `Đã mở khóa tài khoản nhân viên ${existing.fullName}`
-          : `Đã khóa tài khoản nhân viên ${existing.fullName}`
+          ? t('Đã mở khóa tài khoản nhân viên {0}', [existing.fullName])
+          : t('Đã khóa tài khoản nhân viên {0}', [existing.fullName])
       );
       return updatedStaff;
     },
@@ -129,11 +130,11 @@ export function StaffProvider({ children }) {
     async (id) => {
       const existing = staffMembers.find((s) => s.id === Number(id));
       if (!existing) {
-        throw new Error('Không tìm thấy nhân viên cần xóa');
+        throw new Error(t('Không tìm thấy nhân viên cần xóa'));
       }
 
       setStaffMembers((prev) => prev.filter((s) => s.id !== Number(id)));
-      showToast(`Đã xóa nhân viên ${existing.fullName}`);
+      showToast(t('Đã xóa nhân viên {0}', [existing.fullName]));
       return existing;
     },
     [staffMembers, setStaffMembers, showToast]
@@ -156,7 +157,7 @@ export function StaffProvider({ children }) {
 export function useStaff() {
   const ctx = useContext(StaffContext);
   if (!ctx) {
-    throw new Error('useStaff phải được sử dụng bên trong StaffProvider');
+    throw new Error(t('useStaff phải được sử dụng bên trong StaffProvider'));
   }
   return ctx;
 }

@@ -14,17 +14,19 @@ import AdminLayout from '../../layouts/AdminLayout';
 import { formatCurrency } from '../../utils/formatters';
 import { isAwaitingPayment } from '../../utils/orderPayment';
 import { orderStatusLabel, paymentStatusLabel, paymentMethodLabel } from '../../utils/statusLabels';
+import ResponsiveTable from '../../components/common/ResponsiveTable.jsx';
+import { t } from '../../i18n/index.js';
 
 const STATUS_TABS = [
-  { id: 'ALL', label: 'Tất cả đơn' },
-  { id: 'PENDING', label: 'Chờ xác nhận' },
-  { id: 'CONFIRMED', label: 'Đã xác nhận' },
-  { id: 'PROCESSING', label: 'Đang đóng gói' },
-  { id: 'SHIPPED', label: 'Đang giao hàng' },
-  { id: 'DELIVERED', label: 'Đã giao hàng' },
-  { id: 'RETURN_REQUESTED', label: 'Yêu cầu trả hàng' },
-  { id: 'RETURNED', label: 'Đã trả hàng' },
-  { id: 'CANCELLED', label: 'Đã hủy' },
+  { id: 'ALL', label: t('Tất cả đơn') },
+  { id: 'PENDING', label: t('Chờ xác nhận') },
+  { id: 'CONFIRMED', label: t('Đã xác nhận') },
+  { id: 'PROCESSING', label: t('Đang đóng gói') },
+  { id: 'SHIPPED', label: t('Đang giao hàng') },
+  { id: 'DELIVERED', label: t('Đã giao hàng') },
+  { id: 'RETURN_REQUESTED', label: t('Yêu cầu trả hàng') },
+  { id: 'RETURNED', label: t('Đã trả hàng') },
+  { id: 'CANCELLED', label: t('Đã hủy') },
 ];
 
 function resolveAdminOrderCustomerName(order) {
@@ -46,7 +48,7 @@ function resolveAdminOrderCustomerName(order) {
     order.adminCustomerName ||
     order.userFullName ||
     order.user?.fullName ||
-    'Khách hàng'
+    t('Khách hàng')
   );
 }
 
@@ -70,7 +72,7 @@ function resolveAdminOrderShippingAddress(order) {
     order.shippingAddress ||
     order.userAddress?.fullAddress ||
     order.address ||
-    'Địa chỉ nhận hàng'
+    t('Địa chỉ nhận hàng')
   );
 }
 
@@ -161,21 +163,21 @@ export default function AdminOrdersPage() {
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[11px] font-bold">
             <Clock className="w-3 h-3" />
-            <span>{awaitingPayment ? 'Chờ thanh toán' : 'Chờ duyệt'}</span>
+            <span>{awaitingPayment ? t('Chờ thanh toán') : t('Chờ duyệt')}</span>
           </span>
         );
       case 'CONFIRMED':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-[11px] font-bold">
             <CheckCircle2 className="w-3 h-3" />
-            <span>Đã xác nhận</span>
+            <span>{t('Đã xác nhận')}</span>
           </span>
         );
       case 'PROCESSING':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 text-[11px] font-bold">
             <Package className="w-3 h-3" />
-            <span>Đang đóng gói</span>
+            <span>{t('Đang đóng gói')}</span>
           </span>
         );
       case 'SHIPPED':
@@ -183,7 +185,7 @@ export default function AdminOrdersPage() {
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[11px] font-bold">
             <Truck className="w-3 h-3" />
-            <span>Đang giao hàng</span>
+            <span>{t('Đang giao hàng')}</span>
           </span>
         );
       case 'DELIVERED':
@@ -191,7 +193,7 @@ export default function AdminOrdersPage() {
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold">
             <CheckCircle2 className="w-3 h-3" />
-            <span>Đã giao thành công</span>
+            <span>{t('Đã giao thành công')}</span>
           </span>
         );
       case 'RETURN_REQUESTED':
@@ -213,7 +215,7 @@ export default function AdminOrdersPage() {
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[11px] font-bold">
             <XCircle className="w-3 h-3" />
-            <span>Đã hủy</span>
+            <span>{t('Đã hủy')}</span>
           </span>
         );
       default:
@@ -227,7 +229,7 @@ export default function AdminOrdersPage() {
 
   return (
     <AdminLayout
-      searchPlaceholder="Tìm mã đơn (#ORD-...), tên khách, SĐT, mã vận đơn GHN/GHTK..."
+      searchPlaceholder={t('Tìm mã đơn (#ORD-...), tên khách, SĐT, mã vận đơn GHN/GHTK...')}
       onSearchChange={setSearch}
     >
       <div className="space-y-6 text-ink">
@@ -236,7 +238,7 @@ export default function AdminOrdersPage() {
           <div>
             <h1 className="text-[20px] font-extrabold text-ink flex items-center gap-2">
               <FileText className="w-6 h-6 text-accent" />
-              <span>Quản Lý Đơn Hàng &amp; Vận Đơn</span>
+              <span>{t('Quản Lý Đơn Hàng & Vận Đơn')}</span>
             </h1>
           </div>
         </div>
@@ -244,7 +246,7 @@ export default function AdminOrdersPage() {
         {/* Main Table Card */}
         <div className="bg-surface rounded-lg border border-line overflow-hidden shadow-xs">
           {/* Status Tabs */}
-          <div className="px-6 pt-4 border-b border-line flex flex-wrap items-center justify-between gap-4 bg-surface-2/40">
+          <div className="px-3 sm:px-6 pt-4 border-b border-line flex flex-wrap items-center justify-between gap-x-4 bg-surface-2/40">
             <div className="flex flex-wrap items-center gap-2">
               {STATUS_TABS.map((t) => {
                 const isActive = statusTab === t.id;
@@ -287,33 +289,33 @@ export default function AdminOrdersPage() {
               })}
             </div>
 
-            <div className="pb-3 flex items-center gap-2">
+            <div className="pb-3 flex flex-wrap items-center gap-2">
               <Filter className="w-3.5 h-3.5 text-ink-muted" />
-              <span className="text-[12px] font-bold text-ink-muted">Lọc theo đơn vị vận chuyển:</span>
+              <span className="text-[12px] font-bold text-ink-muted">{t('Lọc theo đơn vị vận chuyển:')}</span>
               <select
                 value={providerFilter}
                 onChange={(e) => setProviderFilter(e.target.value)}
                 className="h-8 px-2.5 rounded-md bg-page border border-line text-[12px] font-bold text-ink focus:outline-none focus:border-accent"
               >
-                <option value="ALL">Tất cả đơn vị</option>
-                <option value="GHN">Giao Hàng Nhanh (GHN)</option>
-                <option value="GHTK">Giao Hàng Tiết Kiệm (GHTK)</option>
+                <option value="ALL">{t('Tất cả đơn vị')}</option>
+                <option value="GHN">{t('Giao Hàng Nhanh (GHN)')}</option>
+                <option value="GHTK">{t('Giao Hàng Tiết Kiệm (GHTK)')}</option>
               </select>
             </div>
           </div>
 
           {/* Orders Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-[13px]">
+            <ResponsiveTable className="w-full text-left border-collapse text-[13px]">
               <thead>
                 <tr className="bg-surface-2 text-[11px] font-extrabold uppercase text-ink-muted border-b border-line">
-                  <th className="py-3 px-4">MÃ ĐƠN &amp; NGÀY TẠO</th>
-                  <th className="py-3 px-4">KHÁCH HÀNG &amp; ĐỊA CHỈ</th>
-                  <th className="py-3 px-4">MẶT HÀNG</th>
-                  <th className="py-3 px-4">TỔNG TIỀN &amp; THANH TOÁN</th>
-                  <th className="py-3 px-4">VẬN CHUYỂN</th>
-                  <th className="py-3 px-4">TRẠNG THÁI</th>
-                  <th className="py-3 px-4 text-right">THAO TÁC</th>
+                  <th className="py-3 px-4">{t('MÃ ĐƠN & NGÀY TẠO')}</th>
+                  <th className="py-3 px-4">{t('KHÁCH HÀNG & ĐỊA CHỈ')}</th>
+                  <th className="py-3 px-4">{t('MẶT HÀNG')}</th>
+                  <th className="py-3 px-4">{t('TỔNG TIỀN & THANH TOÁN')}</th>
+                  <th className="py-3 px-4">{t('VẬN CHUYỂN')}</th>
+                  <th className="py-3 px-4">{t('TRẠNG THÁI')}</th>
+                  <th className="py-3 px-4 text-right">{t('THAO TÁC')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -322,7 +324,7 @@ export default function AdminOrdersPage() {
                     <td colSpan={7} className="py-12 text-center text-ink-muted">
                       <div className="inline-flex items-center gap-2">
                         <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-                        <span>Đang tải danh sách đơn hàng...</span>
+                        <span>{t('Đang tải danh sách đơn hàng...')}</span>
                       </div>
                     </td>
                   </tr>
@@ -350,7 +352,7 @@ export default function AdminOrdersPage() {
                             <span>{resolveAdminOrderCustomerName(order)}</span>
                             {order.user?.fullName && order.user.fullName !== resolveAdminOrderCustomerName(order) && (
                               <span className="text-[10px] text-ink-subtle font-normal">
-                                (TK: {order.user.fullName})
+                                {t('(TK:')} {order.user.fullName})
                               </span>
                             )}
                           </p>
@@ -361,10 +363,10 @@ export default function AdminOrdersPage() {
 
                         <td className="py-3.5 px-4">
                           <p className="font-semibold text-ink line-clamp-1 max-w-[200px]">
-                            {firstItem.name || firstItem.productName || 'Sản phẩm thể thao'}
+                            {firstItem.name || firstItem.productName || t('Sản phẩm thể thao')}
                           </p>
                           <p className="text-[11px] text-ink-subtle">
-                            {totalQty} sản phẩm trong đơn
+                            {totalQty} {t('sản phẩm trong đơn')}
                           </p>
                         </td>
 
@@ -384,11 +386,11 @@ export default function AdminOrdersPage() {
                               </span>
                             ) : order.paymentMethod === 'BANK_TRANSFER' ? (
                               <span className="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                                Chờ thanh toán
+                                {t('Chờ thanh toán')}
                               </span>
                             ) : (
                               <span className="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-slate-500/10 text-slate-400 border border-slate-500/20">
-                                Thu tiền khi giao hàng
+                                {t('Thu tiền khi giao hàng')}
                               </span>
                             )}
                             {(order.payment?.status === 'REFUND' || order.paymentStatus === 'REFUND') && (
@@ -420,7 +422,7 @@ export default function AdminOrdersPage() {
                             onClick={() => openModal('admin_order_modal', { order })}
                             className="px-2.5 py-1 rounded bg-accent-soft text-accent font-bold hover:bg-accent hover:text-white text-[11.5px] transition cursor-pointer"
                           >
-                            {['CANCELED', 'CANCELLED', 'RETURNED'].includes(order.status) ? 'Chi tiết' : 'Cập nhật'}
+                            {['CANCELED', 'CANCELLED', 'RETURNED'].includes(order.status) ? t('Chi tiết') : t('Cập nhật')}
                           </button>
                         </td>
                       </tr>
@@ -429,21 +431,21 @@ export default function AdminOrdersPage() {
                 ) : (
                   <tr>
                     <td colSpan="7" className="py-12 text-center text-ink-subtle">
-                      Không tìm thấy đơn hàng nào phù hợp với bộ lọc hiện tại.
+                      {t('Không tìm thấy đơn hàng nào phù hợp với bộ lọc hiện tại.')}
                     </td>
                   </tr>
                 )}
               </tbody>
-            </table>
+            </ResponsiveTable>
           </div>
 
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="p-4 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-3 text-[12.5px] text-ink-muted">
               <div>
-                Hiển thị <strong>{(currentPage - 1) * ITEMS_PER_PAGE + 1}</strong> –{' '}
-                <strong>{Math.min(currentPage * ITEMS_PER_PAGE, filteredOrders.length)}</strong> trên tổng số{' '}
-                <strong>{filteredOrders.length}</strong> đơn hàng
+                {t('Hiển thị')} <strong>{(currentPage - 1) * ITEMS_PER_PAGE + 1}</strong> –{' '}
+                <strong>{Math.min(currentPage * ITEMS_PER_PAGE, filteredOrders.length)}</strong> {t('trên tổng số')}{' '}
+                <strong>{filteredOrders.length}</strong> {t('đơn hàng')}
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -453,7 +455,7 @@ export default function AdminOrdersPage() {
                   disabled={currentPage === 1}
                   className="px-3 py-1.5 rounded-md border border-line bg-surface hover:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-ink transition cursor-pointer"
                 >
-                  Trước
+                  {t('Trước')}
                 </button>
 
                 {Array.from({ length: totalPages }, (_, i) => i + 1)
@@ -481,7 +483,7 @@ export default function AdminOrdersPage() {
                   disabled={currentPage === totalPages}
                   className="px-3 py-1.5 rounded-md border border-line bg-surface hover:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-ink transition cursor-pointer"
                 >
-                  Sau
+                  {t('Sau')}
                 </button>
               </div>
             </div>

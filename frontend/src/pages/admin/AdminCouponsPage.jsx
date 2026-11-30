@@ -14,6 +14,8 @@ import { useCatalog, useUI } from '@/context';
 import AdminLayout from '../../layouts/AdminLayout';
 import { Pagination } from '../../components/common';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import ResponsiveTable from '../../components/common/ResponsiveTable.jsx';
+import { t, locale } from '../../i18n/index.js';
 
 const PAGE_SIZE = 10;
 
@@ -26,15 +28,15 @@ export default function AdminCouponsPage() {
 
   const handleDeleteCoupon = (c) => {
     showConfirmModal({
-      title: 'Xóa mã khuyến mãi',
-      message: `Bạn có chắc chắn muốn xóa mã khuyến mãi "${c.code}"? Thao tác này không thể hoàn tác.`,
-      confirmText: 'Xóa vĩnh viễn',
+      title: t('Xóa mã khuyến mãi'),
+      message: t('Bạn có chắc chắn muốn xóa mã khuyến mãi "{0}"? Thao tác này không thể hoàn tác.', [c.code]),
+      confirmText: t('Xóa vĩnh viễn'),
       confirmVariant: 'danger',
       onConfirm: async () => {
         try {
           await deleteCoupon(c.id || c.code);
         } catch (err) {
-          showToast(err.message || 'Không thể xóa mã khuyến mãi', 'error');
+          showToast(err.message || t('Không thể xóa mã khuyến mãi'), 'error');
         }
       },
     });
@@ -43,13 +45,13 @@ export default function AdminCouponsPage() {
   const handleToggleCoupon = async (c) => {
     const end = c.endDate ? new Date(c.endDate) : null;
     if (end && !isNaN(end.getTime()) && new Date() > end) {
-      showToast('Mã khuyến mãi đã hết hạn, không thể thay đổi trạng thái', 'error');
+      showToast(t('Mã khuyến mãi đã hết hạn, không thể thay đổi trạng thái'), 'error');
       return;
     }
     try {
       await toggleCouponActive(c.id || c.code);
     } catch (err) {
-      showToast(err.message || 'Không thể cập nhật trạng thái mã khuyến mãi', 'error');
+      showToast(err.message || t('Không thể cập nhật trạng thái mã khuyến mãi'), 'error');
     }
   };
 
@@ -110,7 +112,7 @@ export default function AdminCouponsPage() {
 
   return (
     <AdminLayout
-      searchPlaceholder="Tìm kiếm mã khuyến mãi (SPORT50K, FREESHIP, YONEX20...)"
+      searchPlaceholder={t('Tìm kiếm mã khuyến mãi (SPORT50K, FREESHIP, YONEX20...)')}
       onSearchChange={setSearch}
     >
       <div className="space-y-6 text-ink">
@@ -119,7 +121,7 @@ export default function AdminCouponsPage() {
           <div>
             <h1 className="text-[20px] font-extrabold text-ink flex items-center gap-2">
               <Ticket className="w-6 h-6 text-accent" />
-              <span>Quản Lý Mã Giảm Giá</span>
+              <span>{t('Quản Lý Mã Giảm Giá')}</span>
             </h1>
           </div>
 
@@ -129,7 +131,7 @@ export default function AdminCouponsPage() {
             className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs flex items-center gap-2 transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Tạo Mã Giảm Giá Mới</span>
+            <span>{t('Tạo Mã Giảm Giá Mới')}</span>
           </button>
         </div>
 
@@ -138,13 +140,13 @@ export default function AdminCouponsPage() {
           <div className="bg-surface rounded-xl border border-line p-4 flex items-center justify-between shadow-2xs">
             <div>
               <p className="text-[11px] font-extrabold uppercase text-ink-muted">
-                ĐANG DIỄN RA
+                {t('ĐANG DIỄN RA')}
               </p>
               <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-                {activeCampaignsCount} <span className="text-xs font-normal text-ink-muted">mã</span>
+                {activeCampaignsCount} <span className="text-xs font-normal text-ink-muted">{t('mã')}</span>
               </p>
               <p className="text-[11px] text-ink-subtle mt-0.5">
-                Đủ điều kiện áp dụng
+                {t('Đủ điều kiện áp dụng')}
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
@@ -155,13 +157,13 @@ export default function AdminCouponsPage() {
           <div className="bg-surface rounded-xl border border-line p-4 flex items-center justify-between shadow-2xs">
             <div>
               <p className="text-[11px] font-extrabold uppercase text-ink-muted">
-                SẮP DIỄN RA
+                {t('SẮP DIỄN RA')}
               </p>
               <p className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">
-                {upcomingCampaignsCount} <span className="text-xs font-normal text-ink-muted">mã</span>
+                {upcomingCampaignsCount} <span className="text-xs font-normal text-ink-muted">{t('mã')}</span>
               </p>
               <p className="text-[11px] text-ink-subtle mt-0.5">
-                Chưa đến ngày hiệu lực
+                {t('Chưa đến ngày hiệu lực')}
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center">
@@ -172,13 +174,13 @@ export default function AdminCouponsPage() {
           <div className="bg-surface rounded-xl border border-line p-4 flex items-center justify-between shadow-2xs">
             <div>
               <p className="text-[11px] font-extrabold uppercase text-ink-muted">
-                HẾT HẠN / TẠM DỪNG
+                {t('HẾT HẠN / TẠM DỪNG')}
               </p>
               <p className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">
-                {expiredCampaignsCount} <span className="text-xs font-normal text-ink-muted">mã</span>
+                {expiredCampaignsCount} <span className="text-xs font-normal text-ink-muted">{t('mã')}</span>
               </p>
               <p className="text-[11px] text-ink-subtle mt-0.5">
-                Quá hạn hoặc đã ngắt
+                {t('Quá hạn hoặc đã ngắt')}
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center">
@@ -189,13 +191,13 @@ export default function AdminCouponsPage() {
           <div className="bg-surface rounded-xl border border-line p-4 flex items-center justify-between shadow-2xs">
             <div>
               <p className="text-[11px] font-extrabold uppercase text-ink-muted">
-                TỔNG LƯỢT ĐÃ DÙNG
+                {t('TỔNG LƯỢT ĐÃ DÙNG')}
               </p>
               <p className="text-2xl font-black text-accent mt-1">
-                {totalUsed.toLocaleString('vi-VN')} <span className="text-xs font-normal text-ink-muted">lượt</span>
+                {totalUsed.toLocaleString(locale)} <span className="text-xs font-normal text-ink-muted">{t('lượt')}</span>
               </p>
               <p className="text-[11px] text-ink-subtle mt-0.5">
-                Kích cầu chuyển đổi
+                {t('Kích cầu chuyển đổi')}
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-accent/10 text-accent flex items-center justify-center">
@@ -209,10 +211,10 @@ export default function AdminCouponsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               {[
-                { id: 'ALL', label: 'Tất cả loại mã' },
-                { id: 'FIXED_AMOUNT', label: 'Giảm cố định (₫)' },
-                { id: 'PERCENTAGE', label: 'Giảm theo %' },
-                { id: 'FREE_SHIPPING', label: 'Miễn phí ship' },
+                { id: 'ALL', label: t('Tất cả loại mã') },
+                { id: 'FIXED_AMOUNT', label: t('Giảm cố định (₫)') },
+                { id: 'PERCENTAGE', label: t('Giảm theo %') },
+                { id: 'FREE_SHIPPING', label: t('Miễn phí ship') },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -230,22 +232,22 @@ export default function AdminCouponsPage() {
             </div>
 
             <span className="text-[12.5px] text-ink-muted">
-              Tổng cộng <strong className="text-ink">{filtered.length}</strong> mã khuyến mãi
+              {t('Tổng cộng')} <strong className="text-ink">{filtered.length}</strong> {t('mã khuyến mãi')}
             </span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-[13px]">
+            <ResponsiveTable className="w-full text-left border-collapse text-[13px]">
               <thead>
                 <tr className="bg-surface-2 text-[11px] font-extrabold uppercase text-ink-muted border-b border-line">
-                  <th className="py-3 px-3">MÃ GIẢM GIÁ</th>
-                  <th className="py-3 px-3">LOẠI GIẢM</th>
-                  <th className="py-3 px-3">MỨC GIẢM</th>
-                  <th className="py-3 px-3">ĐƠN TỐI THIỂU</th>
-                  <th className="py-3 px-3">THỜI GIAN ÁP DỤNG</th>
-                  <th className="py-3 px-3">LƯỢT DÙNG</th>
-                  <th className="py-3 px-3">TRẠNG THÁI</th>
-                  <th className="py-3 px-3 text-right">THAO TÁC</th>
+                  <th className="py-3 px-3">{t('MÃ GIẢM GIÁ')}</th>
+                  <th className="py-3 px-3">{t('LOẠI GIẢM')}</th>
+                  <th className="py-3 px-3">{t('MỨC GIẢM')}</th>
+                  <th className="py-3 px-3">{t('ĐƠN TỐI THIỂU')}</th>
+                  <th className="py-3 px-3">{t('THỜI GIAN ÁP DỤNG')}</th>
+                  <th className="py-3 px-3">{t('LƯỢT DÙNG')}</th>
+                  <th className="py-3 px-3">{t('TRẠNG THÁI')}</th>
+                  <th className="py-3 px-3 text-right">{t('THAO TÁC')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -254,14 +256,14 @@ export default function AdminCouponsPage() {
                     <td colSpan={8} className="py-12 text-center text-ink-muted">
                       <div className="inline-flex items-center gap-2">
                         <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-                        <span>Đang tải danh sách mã khuyến mãi...</span>
+                        <span>{t('Đang tải danh sách mã khuyến mãi...')}</span>
                       </div>
                     </td>
                   </tr>
                 ) : paginatedCoupons.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-12 text-center text-ink-muted">
-                      Không tìm thấy mã khuyến mãi nào phù hợp.
+                      {t('Không tìm thấy mã khuyến mãi nào phù hợp.')}
                     </td>
                   </tr>
                 ) : (
@@ -313,18 +315,18 @@ export default function AdminCouponsPage() {
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
                             <Calendar className="w-3 h-3 shrink-0" />
-                            <span>Từ: {formatDate(coupon.startDate) || '01/01/2026'}</span>
+                            <span>{t('Từ:')} {formatDate(coupon.startDate) || '01/01/2026'}</span>
                           </div>
                           <div className="flex items-center gap-1 text-[11px] text-rose-600 dark:text-rose-400">
                             <Calendar className="w-3 h-3 shrink-0" />
-                            <span>Đến: {formatDate(coupon.endDate) || '31/12/2026'}</span>
+                            <span>{t('Đến:')} {formatDate(coupon.endDate) || '31/12/2026'}</span>
                           </div>
                         </div>
                       </td>
 
                       <td className="py-3.5 px-3 font-bold text-ink">
                         {coupon.usedCount || 0}
-                        {coupon.usageLimit ? ` / ${coupon.usageLimit}` : ''} lượt
+                        {coupon.usageLimit ? ` / ${coupon.usageLimit}` : ''} {t('lượt')}
                       </td>
 
                       <td className="py-3.5 px-3">
@@ -332,7 +334,7 @@ export default function AdminCouponsPage() {
                           type="button"
                           onClick={() => handleToggleCoupon(coupon)}
                           disabled={isExpired}
-                          title={isExpired ? 'Mã đã hết hạn, không thể thay đổi trạng thái' : undefined}
+                          title={isExpired ? t('Mã đã hết hạn, không thể thay đổi trạng thái') : undefined}
                           className={`px-2.5 py-1 rounded text-[11px] font-bold flex items-center gap-1 transition ${
                             isExpired
                               ? 'bg-danger-soft text-danger border border-danger/20 cursor-not-allowed'
@@ -344,17 +346,17 @@ export default function AdminCouponsPage() {
                           {isExpired ? (
                             <>
                               <XCircle className="w-3.5 h-3.5" />
-                              <span>Hết hạn</span>
+                              <span>{t('Hết hạn')}</span>
                             </>
                           ) : isActive ? (
                             <>
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Hoạt động</span>
+                              <span>{t('Hoạt động')}</span>
                             </>
                           ) : (
                             <>
                               <XCircle className="w-3.5 h-3.5" />
-                              <span>Đã tạm dừng</span>
+                              <span>{t('Đã tạm dừng')}</span>
                             </>
                           )}
                         </button>
@@ -368,7 +370,7 @@ export default function AdminCouponsPage() {
                               openModal('admin_coupon_modal', { coupon })
                             }
                             className="p-1.5 rounded-md hover:bg-surface-2 text-ink-muted hover:text-accent transition cursor-pointer border border-line"
-                            title="Chỉnh sửa mã khuyến mãi"
+                            title={t('Chỉnh sửa mã khuyến mãi')}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -376,7 +378,7 @@ export default function AdminCouponsPage() {
                             type="button"
                             onClick={() => handleDeleteCoupon(coupon)}
                             className="p-1.5 rounded-md hover:bg-danger-soft text-ink-muted hover:text-danger transition cursor-pointer border border-line"
-                            title="Xóa mã khuyến mãi"
+                            title={t('Xóa mã khuyến mãi')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -386,13 +388,13 @@ export default function AdminCouponsPage() {
                   );
                 }))}
               </tbody>
-            </table>
+            </ResponsiveTable>
           </div>
 
           {/* Thanh phân trang & Tóm tắt số lượng */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line text-[12.5px] text-ink-muted">
             <div>
-              Hiển thị{' '}
+              {t('Hiển thị')}{' '}
               <strong>
                 {filtered.length === 0 ? 0 : safePage * PAGE_SIZE + 1}
               </strong>{' '}
@@ -400,7 +402,7 @@ export default function AdminCouponsPage() {
               <strong>
                 {Math.min((safePage + 1) * PAGE_SIZE, filtered.length)}
               </strong>{' '}
-              trên tổng số <strong>{filtered.length}</strong> mã khuyến mãi
+              {t('trên tổng số')} <strong>{filtered.length}</strong> {t('mã khuyến mãi')}
             </div>
             <Pagination
               page={safePage}

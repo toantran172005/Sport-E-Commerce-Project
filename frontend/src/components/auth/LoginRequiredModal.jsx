@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogIn, X } from 'lucide-react';
 import { useUI } from '../../context/UIContext.jsx';
+import { t } from '../../i18n/index.js';
 
 /**
  * Hộp thoại hỏi khách vãng lai có muốn đăng nhập không (mở bằng useRequireLogin).
@@ -12,7 +13,7 @@ export default function LoginRequiredModal() {
   const navigate = useNavigate();
   const isOpen = activeModal === 'login_required_modal';
 
-  const message = modalPayload?.message || 'Vui lòng đăng nhập để tiếp tục.';
+  const message = modalPayload?.message || t('Vui lòng đăng nhập để tiếp tục.');
   const redirect = modalPayload?.redirect || '/';
   const onCancel = modalPayload?.onCancel;
 
@@ -56,12 +57,12 @@ export default function LoginRequiredModal() {
             <div className="w-9 h-9 rounded-lg bg-accent-soft text-accent flex items-center justify-center shrink-0">
               <LogIn className="w-5 h-5" />
             </div>
-            <h3 className="text-[15px] font-bold text-ink">Yêu cầu đăng nhập</h3>
+            <h3 className="text-[15px] font-bold text-ink">{t('Yêu cầu đăng nhập')}</h3>
           </div>
           <button
             type="button"
             onClick={handleCancel}
-            aria-label="Đóng"
+            aria-label={t('Đóng')}
             className="w-8 h-8 rounded-md bg-surface-2 hover:bg-surface-3 text-ink-muted hover:text-ink flex items-center justify-center transition cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -70,7 +71,7 @@ export default function LoginRequiredModal() {
 
         <div className="p-5 space-y-1.5">
           <p className="text-[13.5px] text-ink leading-relaxed font-medium">{message}</p>
-          <p className="text-[12px] text-ink-muted">Bạn có muốn chuyển đến trang đăng nhập không?</p>
+          <p className="text-[12px] text-ink-muted">{t('Bạn có muốn chuyển đến trang đăng nhập không?')}</p>
         </div>
 
         <div className="px-5 pb-5 flex items-center justify-end gap-2.5">
@@ -79,7 +80,7 @@ export default function LoginRequiredModal() {
             onClick={handleCancel}
             className="h-9 px-4 rounded-md border border-line text-[12.5px] font-bold text-ink hover:bg-surface-2 transition cursor-pointer"
           >
-            Để sau
+            {t('Để sau')}
           </button>
           <button
             type="button"
@@ -87,7 +88,7 @@ export default function LoginRequiredModal() {
             autoFocus
             className="h-9 px-4 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold transition cursor-pointer"
           >
-            Đăng nhập
+            {t('Đăng nhập')}
           </button>
         </div>
       </div>

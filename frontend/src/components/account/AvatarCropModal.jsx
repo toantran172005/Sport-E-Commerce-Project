@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, ZoomIn, ZoomOut, Loader2 } from 'lucide-react';
+import { t } from '../../i18n/index.js';
 
 const BOX = 280;
 const OUTPUT = 512;
@@ -36,7 +37,7 @@ export default function AvatarCropModal({ file, saving = false, onCancel, onConf
       });
     };
     image.onerror = () => {
-      if (!cancelled) setError('Không đọc được ảnh này, vui lòng chọn ảnh khác');
+      if (!cancelled) setError(t('Không đọc được ảnh này, vui lòng chọn ảnh khác'));
     };
     image.src = objectUrl;
     return () => {
@@ -111,7 +112,7 @@ export default function AvatarCropModal({ file, saving = false, onCancel, onConf
     canvas.toBlob(
       (blob) => {
         if (blob) onConfirm(blob);
-        else setError('Không xử lý được ảnh, vui lòng thử ảnh khác');
+        else setError(t('Không xử lý được ảnh, vui lòng thử ảnh khác'));
       },
       'image/jpeg',
       0.9
@@ -128,16 +129,16 @@ export default function AvatarCropModal({ file, saving = false, onCancel, onConf
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Chỉnh sửa ảnh đại diện"
+        aria-label={t('Chỉnh sửa ảnh đại diện')}
         className="w-full max-w-sm bg-surface rounded-lg border border-line shadow-xl overflow-hidden"
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
-          <h3 className="text-[15px] font-bold text-ink">Chỉnh sửa ảnh đại diện</h3>
+          <h3 className="text-[15px] font-bold text-ink">{t('Chỉnh sửa ảnh đại diện')}</h3>
           <button
             type="button"
             onClick={onCancel}
             disabled={saving}
-            aria-label="Đóng"
+            aria-label={t('Đóng')}
             className="p-1.5 rounded-md text-ink-muted hover:bg-surface-2 transition disabled:opacity-50"
           >
             <X className="w-4 h-4" />
@@ -180,7 +181,7 @@ export default function AvatarCropModal({ file, saving = false, onCancel, onConf
               type="button"
               onClick={() => changeZoom(zoom - 0.25)}
               disabled={!img || saving}
-              aria-label="Thu nhỏ"
+              aria-label={t('Thu nhỏ')}
               className="p-1.5 rounded-md text-ink-muted hover:bg-surface-2 transition disabled:opacity-50"
             >
               <ZoomOut className="w-4.5 h-4.5" />
@@ -193,14 +194,14 @@ export default function AvatarCropModal({ file, saving = false, onCancel, onConf
               value={zoom}
               disabled={!img || saving}
               onChange={(e) => changeZoom(Number(e.target.value))}
-              aria-label="Phóng to / thu nhỏ"
+              aria-label={t('Phóng to / thu nhỏ')}
               className="flex-1 accent-accent"
             />
             <button
               type="button"
               onClick={() => changeZoom(zoom + 0.25)}
               disabled={!img || saving}
-              aria-label="Phóng to"
+              aria-label={t('Phóng to')}
               className="p-1.5 rounded-md text-ink-muted hover:bg-surface-2 transition disabled:opacity-50"
             >
               <ZoomIn className="w-4.5 h-4.5" />
@@ -211,7 +212,7 @@ export default function AvatarCropModal({ file, saving = false, onCancel, onConf
             <p className="text-[12px] text-danger text-center">{error}</p>
           ) : (
             <p className="text-[11.5px] text-ink-subtle text-center">
-              Kéo ảnh để di chuyển, kéo thanh trượt hoặc cuộn chuột để phóng to.
+              {t('Kéo ảnh để di chuyển, kéo thanh trượt hoặc cuộn chuột để phóng to.')}
             </p>
           )}
         </div>
@@ -223,7 +224,7 @@ export default function AvatarCropModal({ file, saving = false, onCancel, onConf
             disabled={saving}
             className="px-4 py-2 rounded-md border border-line text-[13px] font-semibold text-ink hover:bg-surface-2 transition disabled:opacity-50"
           >
-            Hủy
+            {t('Hủy')}
           </button>
           <button
             type="button"
@@ -232,7 +233,7 @@ export default function AvatarCropModal({ file, saving = false, onCancel, onConf
             className="px-5 py-2 rounded-md bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs transition disabled:opacity-60 inline-flex items-center gap-2"
           >
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-            {saving ? 'Đang tải lên...' : 'Lưu ảnh'}
+            {saving ? t('Đang tải lên...') : t('Lưu ảnh')}
           </button>
         </div>
       </div>

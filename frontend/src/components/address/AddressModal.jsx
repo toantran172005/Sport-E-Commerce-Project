@@ -4,6 +4,7 @@ import { useUI, useAddress } from '@/context';
 import { locationService } from '../../services/locationService.js';
 import { formatFullAddress, stripAdminPrefix } from '../../utils/address.js';
 import LocationSelect from './LocationSelect.jsx';
+import { t } from '../../i18n/index.js';
 
 /** Tìm mục có tên khớp (bỏ tiền tố Tỉnh/Quận/Phường, không dấu) để điền sẵn địa chỉ cũ chưa có mã GHN. */
 function findByName(options, name) {
@@ -57,7 +58,7 @@ export default function AddressModal() {
       return list;
     } catch (err) {
       setProvinces([]);
-      setLocError(err?.message || 'Không tải được danh sách Tỉnh/Thành');
+      setLocError(err?.message || t('Không tải được danh sách Tỉnh/Thành'));
       return [];
     } finally {
       setLoading('province', false);
@@ -72,7 +73,7 @@ export default function AddressModal() {
       return list;
     } catch (err) {
       setDistricts([]);
-      setLocError(err?.message || 'Không tải được danh sách Quận/Huyện');
+      setLocError(err?.message || t('Không tải được danh sách Quận/Huyện'));
       return [];
     } finally {
       setLoading('district', false);
@@ -87,7 +88,7 @@ export default function AddressModal() {
       return list;
     } catch (err) {
       setWards([]);
-      setLocError(err?.message || 'Không tải được danh sách Phường/Xã');
+      setLocError(err?.message || t('Không tải được danh sách Phường/Xã'));
       return [];
     } finally {
       setLoading('ward', false);
@@ -181,14 +182,14 @@ export default function AddressModal() {
   const handleAddNewAddress = async (e) => {
     e.preventDefault();
     if (!recipientName.trim() || !phoneNumber.trim() || !addressLine.trim()) {
-      showToast('Vui lòng điền đầy đủ thông tin bắt buộc', 'error');
+      showToast(t('Vui lòng điền đầy đủ thông tin bắt buộc'), 'error');
       return;
     }
     if (!province || (scheme === 'OLD' && !district) || !ward) {
       showToast(
         scheme === 'OLD'
-          ? 'Vui lòng chọn Tỉnh/Thành, Quận/Huyện và Phường/Xã từ danh sách'
-          : 'Vui lòng chọn Tỉnh/Thành và Phường/Xã từ danh sách',
+          ? t('Vui lòng chọn Tỉnh/Thành, Quận/Huyện và Phường/Xã từ danh sách')
+          : t('Vui lòng chọn Tỉnh/Thành và Phường/Xã từ danh sách'),
         'error'
       );
       return;
@@ -224,13 +225,13 @@ export default function AddressModal() {
       setPhoneNumber('');
       setAddressLine('');
     } catch (err) {
-      showToast(err.message || 'Lỗi khi thêm địa chỉ', 'error');
+      showToast(err.message || t('Lỗi khi thêm địa chỉ'), 'error');
     }
   };
 
   const handleSelectAddress = (id) => {
     setSelectedAddressId(id);
-    showToast('Đã chọn địa chỉ giao hàng', 'success');
+    showToast(t('Đã chọn địa chỉ giao hàng'), 'success');
     closeModal();
   };
 
@@ -245,10 +246,10 @@ export default function AddressModal() {
             </div>
             <div>
               <h2 className="text-base font-bold text-ink">
-                Địa Chỉ Nhận Hàng
+                {t('Địa Chỉ Nhận Hàng')}
               </h2>
               <p className="text-[12px] text-ink-subtle">
-                Chọn địa chỉ giao hàng hoặc thêm địa chỉ mới
+                {t('Chọn địa chỉ giao hàng hoặc thêm địa chỉ mới')}
               </p>
             </div>
           </div>
@@ -262,7 +263,7 @@ export default function AddressModal() {
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+        <div className="p-5 space-y-4 max-h-[70dvh] overflow-y-auto">
           {!isAddingNew ? (
             <>
               {/* Existing Address List */}
@@ -300,7 +301,7 @@ export default function AddressModal() {
                             </span>
                             {addr.isDefault && (
                               <span className="px-2 py-0.2 rounded text-[10.5px] font-bold bg-accent-soft text-accent">
-                                Mặc định
+                                {t('Mặc định')}
                               </span>
                             )}
                           </div>
@@ -321,29 +322,29 @@ export default function AddressModal() {
                 className="w-full py-2.5 rounded-md border border-dashed border-accent text-accent hover:bg-accent-soft/40 text-[12.5px] font-bold flex items-center justify-center gap-1.5 transition"
               >
                 <Plus className="w-4 h-4" />
-                <span>Thêm địa chỉ giao hàng mới</span>
+                <span>{t('Thêm địa chỉ giao hàng mới')}</span>
               </button>
             </>
           ) : (
             /* New Address Form */
             <form onSubmit={handleAddNewAddress} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[12px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Họ và tên người nhận *
+                    {t('Họ và tên người nhận *')}
                   </label>
                   <input
                     type="text"
                     required
                     value={recipientName}
                     onChange={(e) => setRecipientName(e.target.value)}
-                    placeholder="Nguyễn Văn A"
+                    placeholder={t('Nguyễn Văn A')}
                     className="w-full h-8.5 px-3 rounded-md bg-page dark:bg-surface-2 border border-line dark:border-line text-[12px] focus:outline-none focus:border-accent"
                   />
                 </div>
                 <div>
                   <label className="block text-[12px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Số điện thoại *
+                    {t('Số điện thoại *')}
                   </label>
                   <input
                     type="tel"
@@ -358,7 +359,7 @@ export default function AddressModal() {
 
               <div>
                 <div className="flex items-center gap-4 text-[12px] text-slate-700 dark:text-slate-300">
-                  <span className="font-semibold">Kiểu địa chỉ:</span>
+                  <span className="font-semibold">{t('Kiểu địa chỉ:')}</span>
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="radio"
@@ -366,7 +367,7 @@ export default function AddressModal() {
                       checked={scheme === 'NEW'}
                       onChange={() => handleSchemeChange('NEW')}
                     />
-                    <span>Địa chỉ mới (Tỉnh, Phường/Xã)</span>
+                    <span>{t('Địa chỉ mới (Tỉnh, Phường/Xã)')}</span>
                   </label>
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input
@@ -375,44 +376,44 @@ export default function AddressModal() {
                       checked={scheme === 'OLD'}
                       onChange={() => handleSchemeChange('OLD')}
                     />
-                    <span>Địa chỉ cũ (Tỉnh, Quận/Huyện, Phường/Xã)</span>
+                    <span>{t('Địa chỉ cũ (Tỉnh, Quận/Huyện, Phường/Xã)')}</span>
                   </label>
                 </div>
                 <p className="text-[11px] text-ink-subtle mt-1">
-                  Chọn đúng kiểu địa chỉ bạn đang dùng. Dữ liệu lấy từ danh mục của đơn vị vận chuyển nên vận đơn được tạo chính xác.
+                  {t('Chọn đúng kiểu địa chỉ bạn đang dùng. Dữ liệu lấy từ danh mục của đơn vị vận chuyển nên vận đơn được tạo chính xác.')}
                 </p>
               </div>
 
-              <div className={`grid gap-2 ${scheme === 'OLD' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              <div className={`grid gap-2 ${scheme === 'OLD' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}`}>
                 <LocationSelect
-                  label="Tỉnh / Thành phố"
+                  label={t('Tỉnh / Thành phố')}
                   required
                   value={province?.id ?? ''}
                   options={provinces}
                   loading={loadingLoc.province}
-                  placeholder="Gõ để tìm tỉnh/thành"
+                  placeholder={t('Gõ để tìm tỉnh/thành')}
                   onChange={handleProvinceChange}
                 />
                 {scheme === 'OLD' && (
                   <LocationSelect
-                    label="Quận / Huyện"
+                    label={t('Quận / Huyện')}
                     required
                     value={district?.id ?? ''}
                     options={districts}
                     loading={loadingLoc.district}
                     disabled={!province}
-                    placeholder="Gõ để tìm quận/huyện"
+                    placeholder={t('Gõ để tìm quận/huyện')}
                     onChange={handleDistrictChange}
                   />
                 )}
                 <LocationSelect
-                  label="Phường / Xã"
+                  label={t('Phường / Xã')}
                   required
                   value={ward?.id ?? ''}
                   options={wards}
                   loading={loadingLoc.ward}
                   disabled={scheme === 'OLD' ? !district : !province}
-                  placeholder="Gõ để tìm phường/xã"
+                  placeholder={t('Gõ để tìm phường/xã')}
                   onChange={setWard}
                 />
               </div>
@@ -420,14 +421,14 @@ export default function AddressModal() {
 
               <div>
                 <label className="block text-[12px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Địa chỉ cụ thể (Số nhà, tên đường, tòa nhà) *
+                  {t('Địa chỉ cụ thể (Số nhà, tên đường, tòa nhà) *')}
                 </label>
                 <input
                   type="text"
                   required
                   value={addressLine}
                   onChange={(e) => setAddressLine(e.target.value)}
-                  placeholder="Số nhà, tên đường (không cần ghi lại Phường, Quận)"
+                  placeholder={t('Số nhà, tên đường (không cần ghi lại Phường, Quận)')}
                   className="w-full h-8.5 px-3 rounded-md bg-page dark:bg-surface-2 border border-line dark:border-line text-[12px] focus:outline-none focus:border-accent"
                 />
               </div>
@@ -439,7 +440,7 @@ export default function AddressModal() {
                   onChange={(e) => setIsDefault(e.target.checked)}
                   className="rounded text-accent focus:ring-[#2f6bff]"
                 />
-                <span>Đặt làm địa chỉ nhận hàng mặc định</span>
+                <span>{t('Đặt làm địa chỉ nhận hàng mặc định')}</span>
               </label>
 
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -448,13 +449,13 @@ export default function AddressModal() {
                   onClick={() => setIsAddingNew(false)}
                   className="px-3 py-1.5 rounded-md border border-line text-[12px] font-bold"
                 >
-                  Quay lại danh sách
+                  {t('Quay lại danh sách')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-white text-[12px] font-bold"
                 >
-                  Lưu địa chỉ
+                  {t('Lưu địa chỉ')}
                 </button>
               </div>
             </form>
@@ -469,14 +470,14 @@ export default function AddressModal() {
               onClick={closeModal}
               className="px-4 py-2 rounded-md bg-surface border border-line text-slate-700 dark:text-slate-300 text-[12.5px] font-bold hover:bg-slate-50 transition"
             >
-              Hủy
+              {t('Hủy')}
             </button>
             <button
               type="button"
               onClick={() => handleSelectAddress(selectedAddressId)}
               className="px-4 py-2 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs transition"
             >
-              Giao đến địa chỉ này
+              {t('Giao đến địa chỉ này')}
             </button>
           </div>
         )}

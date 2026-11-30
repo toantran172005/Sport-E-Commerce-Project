@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, MapPin, Trash2, AlertTriangle } from 'lucide-react';
 import { useAddress, useUI } from '../../../context';
 import { formatFullAddress } from '../../../utils/address.js';
+import { t } from '../../../i18n/index.js';
 
 export default function AddressesPage() {
   const { addresses: userAddresses, setDefaultAddress, deleteAddress } = useAddress();
@@ -26,9 +27,9 @@ export default function AddressesPage() {
     <div className="bg-surface rounded-lg border border-line p-6 space-y-5 shadow-2xs">
       <div className="flex items-center justify-between pb-4 border-b border-line">
         <div>
-          <h2 className="text-[17px] font-bold text-ink">Sổ Địa Chỉ Nhận Hàng</h2>
+          <h2 className="text-[17px] font-bold text-ink">{t('Sổ Địa Chỉ Nhận Hàng')}</h2>
           <p className="text-[12.5px] text-ink-muted">
-            Quản lý danh sách địa chỉ giao hàng của bạn để thanh toán nhanh hơn
+            {t('Quản lý danh sách địa chỉ giao hàng của bạn để thanh toán nhanh hơn')}
           </p>
         </div>
 
@@ -38,14 +39,14 @@ export default function AddressesPage() {
           className="px-4 py-2 rounded-md bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Thêm địa chỉ mới</span>
+          <span>{t('Thêm địa chỉ mới')}</span>
         </button>
       </div>
 
       <div className="space-y-3">
         {userAddresses.length === 0 ? (
           <div className="py-12 text-center text-ink-muted text-[13px]">
-            Bạn chưa lưu địa chỉ giao hàng nào.
+            {t('Bạn chưa lưu địa chỉ giao hàng nào.')}
           </div>
         ) : (
           userAddresses.map((addr) => {
@@ -69,7 +70,7 @@ export default function AddressesPage() {
                     <span className="text-[13px] text-ink-muted">{phone}</span>
                     {addr.isDefault && (
                       <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-accent-soft text-accent border border-accent/20">
-                        Mặc định
+                        {t('Mặc định')}
                       </span>
                     )}
                   </div>
@@ -86,7 +87,7 @@ export default function AddressesPage() {
                       onClick={() => setDefaultAddress(addr.id)}
                       className="px-3 py-1.5 rounded-md border border-line text-[12px] font-bold text-ink hover:border-accent hover:text-accent transition cursor-pointer"
                     >
-                      Thiết lập mặc định
+                      {t('Thiết lập mặc định')}
                     </button>
                   )}
                   <button
@@ -94,14 +95,14 @@ export default function AddressesPage() {
                     onClick={() => openModal('address_modal', { address: addr })}
                     className="px-3 py-1.5 rounded-md text-[12px] font-bold text-accent hover:underline cursor-pointer"
                   >
-                    Chỉnh sửa
+                    {t('Chỉnh sửa')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(addr)}
                     className="px-3 py-1.5 rounded-md text-[12px] font-bold text-danger hover:underline cursor-pointer"
                   >
-                    Xóa
+                    {t('Xóa')}
                   </button>
                 </div>
               </div>
@@ -119,9 +120,9 @@ export default function AddressesPage() {
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-[16px] font-bold text-ink">Xác nhận xóa địa chỉ</h3>
+                <h3 className="text-[16px] font-bold text-ink">{t('Xác nhận xóa địa chỉ')}</h3>
                 <p className="text-[12.5px] text-ink-muted">
-                  Bạn có chắc chắn muốn xóa địa chỉ của <strong>{deleteTarget.recipientName || deleteTarget.name}</strong>?
+                  {t('Bạn có chắc chắn muốn xóa địa chỉ của')} <strong>{deleteTarget.recipientName || deleteTarget.name}</strong>?
                 </p>
               </div>
             </div>
@@ -137,7 +138,7 @@ export default function AddressesPage() {
                 onClick={() => setDeleteTarget(null)}
                 className="px-4 py-2 rounded-lg border border-line text-[12.5px] font-bold text-ink hover:bg-surface-2 transition cursor-pointer"
               >
-                Hủy bỏ
+                {t('Hủy bỏ')}
               </button>
               <button
                 type="button"
@@ -146,7 +147,7 @@ export default function AddressesPage() {
                 className="px-4 py-2 rounded-lg bg-danger hover:bg-danger-hover text-white text-[12.5px] font-bold flex items-center gap-1.5 transition cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
-                <span>{isDeleting ? 'Đang xóa...' : 'Xác nhận xóa'}</span>
+                <span>{isDeleting ? t('Đang xóa...') : t('Xác nhận xóa')}</span>
               </button>
             </div>
           </div>

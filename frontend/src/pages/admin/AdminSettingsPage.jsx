@@ -23,21 +23,22 @@ import MaintenanceTab from '../../components/admin/settings/MaintenanceTab.jsx';
 import SecurityTab from '../../components/admin/settings/SecurityTab.jsx';
 import SystemStatusTab from '../../components/admin/settings/SystemStatusTab.jsx';
 import AuditLogTab from '../../components/admin/settings/AuditLogTab.jsx';
+import { t } from '../../i18n/index.js';
 
 const ProfilePage = lazy(() => import('../client/account/ProfilePage'));
 const ChangePasswordPage = lazy(() => import('../client/account/ChangePasswordPage'));
 const DevicesPage = lazy(() => import('../client/account/DevicesPage'));
 
 const TABS = [
-  { id: 'appearance', label: 'Giao diện', icon: Palette, group: 'Chung' },
-  { id: 'store', label: 'Cửa hàng & bán hàng', icon: Store, group: 'Chung', adminOnly: true },
-  { id: 'maintenance', label: 'Bảo trì & thông báo', icon: Megaphone, group: 'Chung', adminOnly: true },
-  { id: 'profile', label: 'Hồ sơ của tôi', icon: UserRound, group: 'Tài khoản' },
-  { id: 'password', label: 'Đổi mật khẩu', icon: KeyRound, group: 'Tài khoản' },
-  { id: 'devices', label: 'Thiết bị đăng nhập', icon: MonitorSmartphone, group: 'Tài khoản' },
-  { id: 'security', label: 'Khóa đăng nhập', icon: ShieldCheck, group: 'Hệ thống', adminOnly: true },
-  { id: 'status', label: 'Trạng thái kết nối', icon: Activity, group: 'Hệ thống', adminOnly: true },
-  { id: 'audit', label: 'Nhật ký thao tác', icon: ScrollText, group: 'Hệ thống', adminOnly: true },
+  { id: 'appearance', label: t('Giao diện'), icon: Palette, group: 'Chung' },
+  { id: 'store', label: t('Cửa hàng & bán hàng'), icon: Store, group: 'Chung', adminOnly: true },
+  { id: 'maintenance', label: t('Bảo trì & thông báo'), icon: Megaphone, group: 'Chung', adminOnly: true },
+  { id: 'profile', label: t('Hồ sơ của tôi'), icon: UserRound, group: t('Tài khoản') },
+  { id: 'password', label: t('Đổi mật khẩu'), icon: KeyRound, group: t('Tài khoản') },
+  { id: 'devices', label: t('Thiết bị đăng nhập'), icon: MonitorSmartphone, group: t('Tài khoản') },
+  { id: 'security', label: t('Khóa đăng nhập'), icon: ShieldCheck, group: t('Hệ thống'), adminOnly: true },
+  { id: 'status', label: t('Trạng thái kết nối'), icon: Activity, group: t('Hệ thống'), adminOnly: true },
+  { id: 'audit', label: t('Nhật ký thao tác'), icon: ScrollText, group: t('Hệ thống'), adminOnly: true },
 ];
 
 function AppearanceTab() {
@@ -45,8 +46,8 @@ function AppearanceTab() {
   return (
     <Card
       icon={isDarkMode ? Moon : Sun}
-      title="Giao diện"
-      description="Chuyển giữa giao diện Sáng và Tối, áp dụng cho toàn bộ hệ thống trên trình duyệt này"
+      title={t('Giao diện')}
+      description={t('Chuyển giữa giao diện Sáng và Tối, áp dụng cho toàn bộ hệ thống trên trình duyệt này')}
     >
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -57,9 +58,9 @@ function AppearanceTab() {
           >
             {isDarkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
           </span>
-          <span className="text-[13px] font-bold text-ink">{isDarkMode ? 'Giao diện Tối' : 'Giao diện Sáng'}</span>
+          <span className="text-[13px] font-bold text-ink">{isDarkMode ? t('Giao diện Tối') : t('Giao diện Sáng')}</span>
         </div>
-        <Switch checked={isDarkMode} onChange={toggleDarkMode} label="Giao diện tối" />
+        <Switch checked={isDarkMode} onChange={toggleDarkMode} label={t('Giao diện tối')} />
       </div>
     </Card>
   );
@@ -86,7 +87,7 @@ export default function AdminSettingsPage() {
       .catch(() => {
         if (alive) {
           setLoadError(true);
-          showToast('Không tải được cài đặt cửa hàng, vui lòng thử lại', 'error');
+          showToast(t('Không tải được cài đặt cửa hàng, vui lòng thử lại'), 'error');
         }
       });
     return () => {
@@ -105,7 +106,7 @@ export default function AdminSettingsPage() {
   if (needsSettings && !settings) {
     content = (
       <p className="text-[13px] text-ink-muted">
-        {loadError ? 'Không tải được cài đặt. Hãy tải lại trang.' : 'Đang tải cài đặt...'}
+        {loadError ? t('Không tải được cài đặt. Hãy tải lại trang.') : t('Đang tải cài đặt...')}
       </p>
     );
   } else {
@@ -143,11 +144,11 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <AdminLayout searchPlaceholder="Tìm kiếm cấu hình hệ thống...">
+    <AdminLayout searchPlaceholder={t('Tìm kiếm cấu hình hệ thống...')}>
       <div className="space-y-6 text-ink">
         <h1 className="text-[20px] font-extrabold text-ink flex items-center gap-2">
           <Settings className="w-6 h-6 text-accent" />
-          <span>Cài Đặt</span>
+          <span>{t('Cài Đặt')}</span>
         </h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6 items-start">
@@ -182,7 +183,7 @@ export default function AdminSettingsPage() {
           </nav>
 
           <div className="min-w-0">
-            <Suspense fallback={<p className="text-[13px] text-ink-muted">Đang tải...</p>}>{content}</Suspense>
+            <Suspense fallback={<p className="text-[13px] text-ink-muted">{t('Đang tải...')}</p>}>{content}</Suspense>
           </div>
         </div>
       </div>

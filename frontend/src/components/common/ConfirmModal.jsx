@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AlertTriangle, HelpCircle, X } from 'lucide-react';
 import { useUI } from '../../context/UIContext.jsx';
+import { t } from '../../i18n/index.js';
 
 export default function ConfirmModal() {
   const { activeModal, modalPayload, closeModal } = useUI();
@@ -18,10 +19,10 @@ export default function ConfirmModal() {
   if (activeModal !== 'confirm_modal') return null;
 
   const {
-    title = 'Xác nhận thao tác',
-    message = 'Bạn có chắc chắn muốn thực hiện thao tác này?',
-    confirmText = 'Xác nhận',
-    cancelText = 'Hủy bỏ',
+    title = t('Xác nhận thao tác'),
+    message = t('Bạn có chắc chắn muốn thực hiện thao tác này?'),
+    confirmText = t('Xác nhận'),
+    cancelText = t('Hủy bỏ'),
     confirmVariant = 'danger',
     onConfirm,
   } = modalPayload || {};

@@ -1,4 +1,5 @@
 import { Save } from 'lucide-react';
+import { t } from '../../../i18n/index.js';
 
 export const inputClass =
   'w-full h-10 px-3 rounded-md border border-line bg-page text-[13px] text-ink focus:border-accent focus:outline-none disabled:opacity-60';
@@ -53,7 +54,7 @@ export function Switch({ checked, onChange, disabled, label }) {
   );
 }
 
-export function SaveButton({ saving, disabled, onClick, children = 'Lưu thay đổi' }) {
+export function SaveButton({ saving, disabled, onClick, children = t('Lưu thay đổi') }) {
   return (
     <button
       type="button"
@@ -62,7 +63,7 @@ export function SaveButton({ saving, disabled, onClick, children = 'Lưu thay đ
       className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[12.5px] font-bold shadow-xs flex items-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <Save className="w-4 h-4" />
-      <span>{saving ? 'Đang lưu...' : children}</span>
+      <span>{saving ? t('Đang lưu...') : children}</span>
     </button>
   );
 }

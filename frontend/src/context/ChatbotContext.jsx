@@ -1,4 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
+// import { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
+// import { usePersistentState } from '../hooks/usePersistentState.js';
+// import { t } from '../i18n/index.js';
 import {
   createContext,
   useContext,
@@ -28,6 +31,7 @@ export const DEFAULT_CHATBOT_MESSAGES = () => [
     text: 'Xin chào! Tôi là trợ lý AI Delta Sport. Tôi có thể tư vấn chọn giày, trang phục thể thao, tìm sản phẩm, kiểm tra đơn hàng hoặc hỗ trợ bạn đặt hàng trực tiếp. Bạn cần tìm gì hôm nay?',
     time: 'Vừa xong',
     paymentUrl: null,
+
   },
 ];
 
@@ -248,7 +252,7 @@ export function ChatbotProvider({ children, renderPanel = null }) {
 export function useChatbot() {
   const ctx = useContext(ChatbotContext);
   if (!ctx) {
-    throw new Error('useChatbot phải được sử dụng bên trong ChatbotProvider');
+    throw new Error(t('useChatbot phải được sử dụng bên trong ChatbotProvider'));
   }
   return ctx;
 }

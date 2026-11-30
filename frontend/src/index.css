@@ -60,6 +60,24 @@
 }
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Chặn trang rộng hơn màn hình (iOS Safari sẽ thu nhỏ cả trang nếu có phần tử tràn ngang) */
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  img,
+  video,
+  svg {
+    max-width: 100%;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--color-page);
@@ -91,4 +109,99 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-ink-muted);
+}
+
+/* ===== Responsive: dùng chung toàn dự án ===== */
+
+/* iOS tự phóng to trang khi chạm vào ô nhập có chữ < 16px: giữ 16px trên điện thoại */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Vùng an toàn của iPhone (tai thỏ, thanh home) */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.mb-safe {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+/* Cuộn ngang gọn trên mobile (thanh tab, chip lọc): ẩn thanh cuộn nhưng vẫn vuốt được */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * Bảng dữ liệu -> thẻ trên điện thoại (dùng với <ResponsiveTable>).
+ * Mỗi dòng thành một thẻ; ô đầu tiên là tiêu đề thẻ, các ô còn lại là "nhãn: giá trị".
+ * Nhãn lấy từ data-label (được ResponsiveTable tự điền theo tiêu đề cột).
+ */
+@media (max-width: 767px) {
+  .rtable,
+  .rtable tbody,
+  .rtable tr,
+  .rtable td {
+    display: block;
+    width: 100%;
+  }
+  .rtable thead {
+    display: none;
+  }
+  .rtable {
+    min-width: 0 !important;
+  }
+  .rtable tbody {
+    padding: 0.5rem;
+  }
+  .rtable tbody > tr {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    padding: 0.25rem 0.875rem;
+    margin-bottom: 0.625rem;
+  }
+  .rtable tbody > tr:last-child {
+    margin-bottom: 0;
+  }
+  .rtable td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0 !important;
+    text-align: right;
+    border: 0;
+    min-height: 2.25rem;
+  }
+  .rtable td + td {
+    border-top: 1px dashed var(--color-line);
+  }
+  .rtable td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    max-width: 45%;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--color-ink-muted);
+  }
+  .rtable td[data-label=""]::before,
+  .rtable td:first-child::before {
+    display: none;
+  }
+  .rtable td:first-child,
+  .rtable td[data-label=""] {
+    display: block;
+    text-align: left;
+  }
 }

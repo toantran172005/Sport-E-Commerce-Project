@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { INFO_PAGES } from './infoContent.js';
 import NotFoundPage from '../common/NotFoundPage.jsx';
+import { t } from '../../i18n/index.js';
 
 /** Trang thông tin tĩnh dùng chung cho các liên kết ở chân trang; nội dung lấy từ infoContent.js theo `slug`. */
 export default function InfoPage({ slug: slugProp }) {
@@ -12,7 +13,7 @@ export default function InfoPage({ slug: slugProp }) {
   return (
     <div className="max-w-3xl w-full mx-auto px-4 md:px-6 py-8 space-y-6 text-ink">
       <nav className="flex items-center gap-1.5 text-[12px] text-ink-muted">
-        <Link to="/" className="hover:text-accent">Trang chủ</Link>
+        <Link to="/" className="hover:text-accent">{t('Trang chủ')}</Link>
         <ChevronRight className="w-3.5 h-3.5" />
         <span className="text-ink font-semibold">{page.title}</span>
       </nav>

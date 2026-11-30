@@ -15,6 +15,7 @@ import { formatFullAddress } from '../../utils/address';
 import LineNumberBadge from '../common/LineNumberBadge';
 import { isAwaitingPayment } from '../../utils/orderPayment';
 import { orderStatusLabel, paymentStatusLabel, paymentMethodLabel } from '../../utils/statusLabels';
+import { t, locale } from '../../i18n/index.js';
 
 const ALLOWED_TRANSITIONS = {
   PENDING: ['CONFIRMED', 'CANCELED'],
@@ -76,13 +77,13 @@ export default function AdminOrderModal() {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
         <div className="bg-surface rounded-lg p-6 max-w-md w-full text-center border border-line text-ink">
-          <p className="text-[14px] text-ink-muted">Không tìm thấy thông tin đơn hàng này.</p>
+          <p className="text-[14px] text-ink-muted">{t('Không tìm thấy thông tin đơn hàng này.')}</p>
           <button
             type="button"
             onClick={closeModal}
             className="mt-4 px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded-md text-[13px] font-bold cursor-pointer"
           >
-            Đóng
+            {t('Đóng')}
           </button>
         </div>
       </div>
@@ -96,7 +97,7 @@ export default function AdminOrderModal() {
     }
 
     if (currentStatus === 'RETURN_REQUESTED' && selectedStatus.toUpperCase() === 'DELIVERED' && !adminNote.trim()) {
-      showToast('Vui lòng nhập lý do từ chối trả hàng vào ô ghi chú (khách hàng sẽ thấy lý do này)', 'error');
+      showToast(t('Vui lòng nhập lý do từ chối trả hàng vào ô ghi chú (khách hàng sẽ thấy lý do này)'), 'error');
       return;
     }
 
@@ -105,14 +106,14 @@ export default function AdminOrderModal() {
       await updateOrderStatus(
         order.id,
         selectedStatus,
-        adminNote || `Chuyển đơn sang "${orderStatusLabel(selectedStatus)}"`,
-        selectedStatus === 'CANCELED' ? (adminNote || 'Hủy bởi Quản trị viên') : ''
+        adminNote || t('Chuyển đơn sang "{0}"', [orderStatusLabel(selectedStatus)]),
+        selectedStatus === 'CANCELED' ? (adminNote || t('Hủy bởi Quản trị viên')) : ''
       );
-      showToast(`Đơn ${order.code || order.orderCode} đã chuyển từ "${orderStatusLabel(currentStatus)}" sang "${orderStatusLabel(selectedStatus)}"`, 'success');
+      showToast(t('Đơn {0} đã chuyển từ "{1}" sang "{2}"', [order.code || order.orderCode, orderStatusLabel(currentStatus), orderStatusLabel(selectedStatus)]), 'success');
       closeModal();
     } catch (err) {
       console.error('Lỗi cập nhật trạng thái đơn hàng:', err);
-      showErrorModal(err, { title: 'Cập Nhật Trạng Thái Thất Bại' });
+      showErrorModal(err, { title: t('Cập Nhật Trạng Thái Thất Bại') });
     } finally {
       setIsSubmitting(false);
     }
@@ -154,7 +155,7 @@ export default function AdminOrderModal() {
     order.user?.fullName ||
     order.adminCustomerName ||
     order.userFullName ||
-    'Khách hàng';
+    t('Khách hàng');
 
   const receiverPhone =
     order.recipientPhone ||
@@ -177,7 +178,7 @@ export default function AdminOrderModal() {
     (order.userAddress?.streetAddress
       ? formatFullAddress(order.userAddress)
       : order.address) ||
-    'Địa chỉ nhận hàng';
+    t('Địa chỉ nhận hàng');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
@@ -190,10 +191,10 @@ export default function AdminOrderModal() {
             </div>
             <div>
               <h2 className="text-[16px] font-bold text-ink">
-                Chi Tiết &amp; Điều Phối Đơn Hàng {order.code || order.orderCode}
+                {t('Chi Tiết & Điều Phối Đơn Hàng')} {order.code || order.orderCode}
               </h2>
               <p className="text-[12px] text-ink-muted">
-                Ngày đặt: {order.createdAt}
+                {t('Ngày đặt:')} {order.createdAt}
               </p>
             </div>
           </div>
@@ -207,13 +208,13 @@ export default function AdminOrderModal() {
         </div>
 
         {/* Body */}
-        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-5 max-h-[75dvh] overflow-y-auto">
           {/* Customer & Shipping Summary */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 rounded-lg bg-surface-2/40 border border-line space-y-2">
               <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase text-ink-muted">
                 <User className="w-3.5 h-3.5 text-accent" />
-                <span>THÔNG TIN NGƯỜI NHẬN</span>
+                <span>{t('THÔNG TIN NGƯỜI NHẬN')}</span>
               </div>
               <p className="text-[13.5px] font-bold text-ink flex items-center gap-2">
                 <span>{receiverName}</span>
@@ -231,16 +232,16 @@ export default function AdminOrderModal() {
             <div className="p-4 rounded-lg bg-surface-2/40 border border-line space-y-2">
               <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase text-ink-muted">
                 <Truck className="w-3.5 h-3.5 text-accent" />
-                <span>THANH TOÁN &amp; GIAO HÀNG</span>
+                <span>{t('THANH TOÁN & GIAO HÀNG')}</span>
               </div>
               <div className="text-[12.5px] text-ink flex items-center justify-between">
-                <span>Phương thức:</span>
+                <span>{t('Phương thức:')}</span>
                 <strong className="text-accent">
                   {paymentMethodLabel(order.paymentMethod === 'BANK_TRANSFER' || order.paymentMethod === 'VNPAY' ? 'VNPAY' : 'COD')}
                 </strong>
               </div>
               <div className="text-[12.5px] text-ink flex items-center justify-between">
-                <span>Thanh toán:</span>
+                <span>{t('Thanh toán:')}</span>
                 {(() => {
                   const payStatus = order.payment?.status || order.paymentStatus || 'PENDING';
                   if ((order.paymentMethod === 'COD' || (!order.paymentMethod && order.payment?.method === 'COD')) && (currentStatus === 'DELIVERED' || currentStatus === 'COMPLETED')) {
@@ -273,13 +274,13 @@ export default function AdminOrderModal() {
                   }
                   return (
                     <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border border-yellow-500/20">
-                      ⏳ Chờ thanh toán
+                      {t('⏳ Chờ thanh toán')}
                     </span>
                   );
                 })()}
               </div>
               <div className="text-[12.5px] text-ink flex items-center justify-between">
-                <span>Vận chuyển:</span>
+                <span>{t('Vận chuyển:')}</span>
                 <span className="font-bold text-ink">
                   {(() => {
                     const rawCode = (
@@ -292,9 +293,9 @@ export default function AdminOrderModal() {
                     const isGHTK = rawCode.includes('GHTK') ||
                       order.shipment?.provider?.name?.toLowerCase().includes('tiết kiệm') ||
                       (order.shipment?.trackingNumber?.startsWith('GHTK') ?? false);
-                    const providerName = order.shipment?.provider?.name || (isGHTK ? 'Giao Hàng Tiết Kiệm (GHTK)' : 'Giao Hàng Nhanh (GHN)');
+                    const providerName = order.shipment?.provider?.name || (isGHTK ? t('Giao Hàng Tiết Kiệm (GHTK)') : t('Giao Hàng Nhanh (GHN)'));
                     const tracking = order.trackingCode || order.trackingNumber || order.shipment?.trackingNumber;
-                    return `${providerName} — ${tracking ? tracking : 'Chưa có mã'}`;
+                    return `${providerName} — ${tracking ? tracking : t('Chưa có mã')}`;
                   })()}
                 </span>
               </div>
@@ -305,7 +306,7 @@ export default function AdminOrderModal() {
           <div>
             <p className="text-[12px] font-extrabold uppercase text-ink mb-2 flex items-center gap-1.5">
               <Package className="w-4 h-4 text-accent" />
-              <span>SẢN PHẨM TRONG ĐƠN ({order.items?.length || order.orderItems?.length || 0}):</span>
+              <span>{t('SẢN PHẨM TRONG ĐƠN (')}{order.items?.length || order.orderItems?.length || 0}):</span>
             </p>
             <div className="space-y-2 border border-line rounded-lg divide-y divide-line overflow-hidden">
               {(order.items || order.orderItems || []).map((item, idx) => {
@@ -328,7 +329,7 @@ export default function AdminOrderModal() {
                           {itemName}
                         </h4>
                         <p className="text-[11.5px] text-ink-muted">
-                          Phân loại: {itemVariant || 'Tiêu chuẩn'} • SL: x{item.quantity}
+                          {t('Phân loại:')} {itemVariant || t('Tiêu chuẩn')} {t('• SL: x')}{item.quantity}
                         </p>
                       </div>
                     </div>
@@ -356,21 +357,21 @@ export default function AdminOrderModal() {
             return (
               <div className="bg-surface-2/40 p-3.5 rounded-lg border border-line space-y-1.5 text-[12.5px]">
                 <div className="flex justify-between text-ink-muted">
-                  <span>Tạm tính hàng hoá:</span>
+                  <span>{t('Tạm tính hàng hoá:')}</span>
                   <span>{formatCurrency(displaySubtotal)}</span>
                 </div>
                 <div className="flex justify-between text-ink-muted">
-                  <span>Phí vận chuyển:</span>
+                  <span>{t('Phí vận chuyển:')}</span>
                   <span>{formatCurrency(displayShippingFee)}</span>
                 </div>
                 {displayDiscount > 0 && (
                   <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-bold">
-                    <span>Giảm giá khuyến mãi:</span>
+                    <span>{t('Giảm giá khuyến mãi:')}</span>
                     <span>-{formatCurrency(displayDiscount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-[14px] font-bold text-ink pt-2 border-t border-line">
-                  <span>Tổng thanh toán:</span>
+                  <span>{t('Tổng thanh toán:')}</span>
                   <span className="text-accent">{formatCurrency(displayTotal)}</span>
                 </div>
               </div>
@@ -382,43 +383,42 @@ export default function AdminOrderModal() {
             <div className="flex items-center justify-between">
               <p className="text-[12.5px] font-bold text-ink flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-accent" />
-                <span>Cập Nhật Tiến Độ Đơn Hàng</span>
+                <span>{t('Cập Nhật Tiến Độ Đơn Hàng')}</span>
               </p>
               <span className="text-[11.5px] font-mono text-ink-muted">
-                Hiện tại: <strong className="text-accent">{orderStatusLabel(currentStatus)}</strong>
+                {t('Hiện tại:')} <strong className="text-accent">{orderStatusLabel(currentStatus)}</strong>
               </span>
             </div>
 
             {awaitingPayment && (
               <div className="p-3 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-[12px] leading-relaxed">
-                ⏳ Đơn đang <strong>chờ khách thanh toán VNPay</strong> nên chưa thể tiếp nhận hay đi đơn. Hệ thống tự ghi nhận khi khách thanh toán
-                {order.paymentExpiresAt ? ' trước hạn ' + new Date(order.paymentExpiresAt).toLocaleString('vi-VN') : ''}; quá hạn đơn tự bị hủy.
+                {t('⏳ Đơn đang')} <strong>{t('chờ khách thanh toán VNPay')}</strong> {t('nên chưa thể tiếp nhận hay đi đơn. Hệ thống tự ghi nhận khi khách thanh toán')}
+                {order.paymentExpiresAt ? t(' trước hạn ') + new Date(order.paymentExpiresAt).toLocaleString(locale) : ''}{t('; quá hạn đơn tự bị hủy.')}
               </div>
             )}
 
             {receivedConfirmed && (
               <div className="p-3 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[12px] leading-relaxed">
-                ✅ Khách đã xác nhận đã nhận hàng lúc {new Date(order.receivedConfirmedAt).toLocaleString('vi-VN')}. Đơn này không thể trả hàng.
+                {t('✅ Khách đã xác nhận đã nhận hàng lúc')} {new Date(order.receivedConfirmedAt).toLocaleString(locale)}{t('. Đơn này không thể trả hàng.')}
               </div>
             )}
 
             {currentStatus === 'RETURN_REQUESTED' && (
               <div className="p-3 rounded-md bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20 text-[12px] leading-relaxed">
-                🔁 Khách yêu cầu trả hàng. Lý do của khách: <strong>{order.returnReason || '(không có)'}</strong>.
-                Chọn <strong>{orderStatusLabel('RETURNED')}</strong> để chấp nhận (hàng được cộng lại vào kho và đơn chuyển sang chờ hoàn tiền) hoặc <strong>từ chối</strong> kèm lý do ở ô ghi chú.
+                {t('🔁 Khách yêu cầu trả hàng. Lý do của khách:')} <strong>{order.returnReason || t('(không có)')}</strong>{t('. Chọn')} <strong>{orderStatusLabel('RETURNED')}</strong> {t('để chấp nhận (hàng được cộng lại vào kho và đơn chuyển sang chờ hoàn tiền) hoặc')} <strong>{t('từ chối')}</strong> {t('kèm lý do ở ô ghi chú.')}
               </div>
             )}
 
             {isTerminal ? (
               <div className="p-3 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-[12px] leading-relaxed">
-                ℹ️ Đơn hàng đã ở trạng thái kết thúc (<strong>{ALL_STATUS_MAP[currentStatus] || currentStatus}</strong>). Theo quy trình nghiệp vụ hệ thống, không thể chuyển tiếp trạng thái nào khác.
+                {t('ℹ️ Đơn hàng đã ở trạng thái kết thúc (')}<strong>{ALL_STATUS_MAP[currentStatus] || currentStatus}</strong>{t('). Theo quy trình nghiệp vụ hệ thống, không thể chuyển tiếp trạng thái nào khác.')}
               </div>
             ) : (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11.5px] font-bold text-ink-muted mb-1">
-                      Trạng thái chuyển tiếp hợp lệ:
+                      {t('Trạng thái chuyển tiếp hợp lệ:')}
                     </label>
                     <select
                       value={selectedStatus}
@@ -426,12 +426,12 @@ export default function AdminOrderModal() {
                       className="w-full h-10 px-3 rounded-md bg-page border border-line text-[13px] font-bold text-ink focus:outline-none focus:border-accent"
                     >
                       <option value={currentStatus}>
-                        {ALL_STATUS_MAP[currentStatus] || currentStatus} (Hiện tại)
+                        {ALL_STATUS_MAP[currentStatus] || currentStatus} {t('(Hiện tại)')}
                       </option>
                       {allowedNextStatuses.map((st) => (
                         <option key={st} value={st}>
                           ➜ {currentStatus === 'RETURN_REQUESTED' && st === 'DELIVERED'
-                            ? 'Từ chối trả hàng (đơn quay về "Đã giao hàng")'
+                            ? t('Từ chối trả hàng (đơn quay về "Đã giao hàng")')
                             : (ALL_STATUS_MAP[st] || st)}
                         </option>
                       ))}
@@ -441,14 +441,14 @@ export default function AdminOrderModal() {
                   <div>
                     <label className="block text-[11.5px] font-bold text-ink-muted mb-1">
                       {currentStatus === 'RETURN_REQUESTED' && selectedStatus === 'DELIVERED'
-                        ? 'Lý do từ chối trả hàng (khách hàng sẽ thấy):'
-                        : 'Ghi chú cho đơn (lưu vào lịch sử đơn):'}
+                        ? t('Lý do từ chối trả hàng (khách hàng sẽ thấy):')
+                        : t('Ghi chú cho đơn (lưu vào lịch sử đơn):')}
                     </label>
                     <input
                       type="text"
                       value={adminNote}
                       onChange={(e) => setAdminNote(e.target.value)}
-                      placeholder="Ví dụ: Đã giao cho nhân viên vận chuyển GHN..."
+                      placeholder={t('Ví dụ: Đã giao cho nhân viên vận chuyển GHN...')}
                       className="w-full h-10 px-3 rounded-md bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
                     />
                   </div>
@@ -456,7 +456,7 @@ export default function AdminOrderModal() {
 
                 {(selectedStatus === 'CANCELED' || selectedStatus === 'RETURNED') && (
                   <p className="text-[11.5px] text-amber-600 dark:text-amber-400 font-semibold bg-amber-500/10 p-2.5 rounded-md border border-amber-500/20">
-                    ⚠️ Lưu ý: Nếu khách đã thanh toán, khi chuyển đơn sang <strong>{orderStatusLabel(selectedStatus)}</strong> đơn sẽ vào danh sách chờ hoàn tiền cho khách. Đơn VNPay được hoàn tiền tự động, đơn thanh toán khi nhận hàng thì nhân viên chuyển khoản cho khách.
+                    {t('⚠️ Lưu ý: Nếu khách đã thanh toán, khi chuyển đơn sang')} <strong>{orderStatusLabel(selectedStatus)}</strong> {t('đơn sẽ vào danh sách chờ hoàn tiền cho khách. Đơn VNPay được hoàn tiền tự động, đơn thanh toán khi nhận hàng thì nhân viên chuyển khoản cho khách.')}
                   </p>
                 )}
               </>
@@ -471,7 +471,7 @@ export default function AdminOrderModal() {
             onClick={closeModal}
             className="px-4 py-2 rounded-md bg-surface border border-line hover:bg-surface-2 text-[12.5px] font-bold text-ink-muted transition cursor-pointer"
           >
-            Đóng
+            {t('Đóng')}
           </button>
           <button
             type="button"
@@ -479,7 +479,7 @@ export default function AdminOrderModal() {
             onClick={handleUpdateStatus}
             className="px-5 py-2 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-[12.5px] font-bold shadow-xs transition cursor-pointer"
           >
-            {isSubmitting ? 'Đang cập nhật...' : 'Lưu Thay Đổi'}
+            {isSubmitting ? t('Đang cập nhật...') : t('Lưu Thay Đổi')}
           </button>
         </div>
       </div>

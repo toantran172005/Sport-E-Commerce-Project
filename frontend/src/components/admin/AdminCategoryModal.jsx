@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Upload, FolderPlus } from 'lucide-react';
 import { useUI, useCatalog } from '@/context';
+import { t } from '../../i18n/index.js';
 
 function generateSlug(text) {
   return (text || '')
@@ -81,11 +82,11 @@ export default function AdminCategoryModal() {
     if (!file) return;
 
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      showToast('Ảnh phải có định dạng JPG, PNG hoặc WebP', 'error');
+      showToast(t('Ảnh phải có định dạng JPG, PNG hoặc WebP'), 'error');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      showToast('Ảnh tối đa 5 MB', 'error');
+      showToast(t('Ảnh tối đa 5 MB'), 'error');
       return;
     }
 
@@ -99,11 +100,11 @@ export default function AdminCategoryModal() {
     if (!file) return;
 
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      showToast('Ảnh phải có định dạng JPG, PNG hoặc WebP', 'error');
+      showToast(t('Ảnh phải có định dạng JPG, PNG hoặc WebP'), 'error');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      showToast('Ảnh tối đa 5 MB', 'error');
+      showToast(t('Ảnh tối đa 5 MB'), 'error');
       return;
     }
 
@@ -114,7 +115,7 @@ export default function AdminCategoryModal() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name.trim()) {
-      setErrorMsg('Vui lòng nhập tên danh mục');
+      setErrorMsg(t('Vui lòng nhập tên danh mục'));
       return;
     }
 
@@ -145,14 +146,14 @@ export default function AdminCategoryModal() {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs overflow-y-auto">
       <div className="bg-surface rounded-2xl w-full max-w-140 shadow-2xl border border-line overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-150 text-ink">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2/30">
+        <div className="px-4 sm:px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2/30">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-accent-soft text-accent flex items-center justify-center">
               <FolderPlus className="w-4 h-4" />
             </div>
             <div>
               <h2 className="text-[16px] font-bold text-ink">
-                {isEditing ? 'Chỉnh Sửa Danh Mục' : 'Thêm Danh Mục'}
+                {isEditing ? t('Chỉnh Sửa Danh Mục') : t('Thêm Danh Mục')}
               </h2>
               <p className="text-[12px] text-ink-muted">
               </p>
@@ -168,7 +169,7 @@ export default function AdminCategoryModal() {
         </div>
 
         {/* Body Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           {errorMsg && (
             <div className="p-3 rounded-lg bg-danger/10 border border-danger/20 text-danger text-[12.5px] font-medium">
               {errorMsg}
@@ -178,14 +179,14 @@ export default function AdminCategoryModal() {
           {/* Tên danh mục */}
           <div>
             <label className="block text-[12.5px] font-bold text-ink mb-1.5">
-              Tên danh mục <span className="text-danger">*</span>
+              {t('Tên danh mục')} <span className="text-danger">*</span>
             </label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="Ví dụ: Giày chạy bộ"
+              placeholder={t('Ví dụ: Giày chạy bộ')}
               className="w-full h-10 px-3.5 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
             />
             <p className="mt-1 text-[11.5px] text-ink-subtle">
@@ -195,14 +196,14 @@ export default function AdminCategoryModal() {
           {/* Danh mục cha */}
           <div>
             <label className="block text-[12.5px] font-bold text-ink mb-1.5">
-              Danh mục cha
+              {t('Danh mục cha')}
             </label>
             <select
               value={parentId}
               onChange={(e) => setParentId(e.target.value)}
               className="w-full h-10 px-3.5 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
             >
-              <option value="">— Danh mục gốc —</option>
+              <option value="">{t('— Danh mục gốc —')}</option>
               {parentOptions.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
@@ -216,13 +217,13 @@ export default function AdminCategoryModal() {
           {/* Mô tả */}
           <div>
             <label className="block text-[12.5px] font-bold text-ink mb-1.5">
-              Mô tả
+              {t('Mô tả')}
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              placeholder="Mô tả ngắn về danh mục"
+              placeholder={t('Mô tả ngắn về danh mục')}
               className="w-full p-3 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent resize-none"
             />
           </div>
@@ -230,7 +231,7 @@ export default function AdminCategoryModal() {
           {/* Ảnh đại diện */}
           <div>
             <label className="block text-[12.5px] font-bold text-ink mb-1.5">
-              Ảnh đại diện
+              {t('Ảnh đại diện')}
             </label>
             <div
               onDragOver={(e) => e.preventDefault()}
@@ -241,7 +242,7 @@ export default function AdminCategoryModal() {
                 {imageUrl ? (
                   <img
                     src={imageUrl}
-                    alt="Preview danh mục"
+                    alt={t('Preview danh mục')}
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -257,10 +258,10 @@ export default function AdminCategoryModal() {
                   className="px-3 py-1.5 rounded-md border border-line bg-surface hover:bg-surface-2 text-[12px] font-bold text-ink transition cursor-pointer flex items-center gap-1.5"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  <span>Chọn ảnh từ máy</span>
+                  <span>{t('Chọn ảnh từ máy')}</span>
                 </button>
                 <p className="mt-1 text-[11px] text-ink-subtle">
-                  JPG, PNG, WebP · tối đa 5 MB
+                  {t('JPG, PNG, WebP · tối đa 5 MB')}
                 </p>
               </div>
               <input
@@ -276,7 +277,7 @@ export default function AdminCategoryModal() {
           {/* Thứ tự hiển thị */}
           <div>
             <label className="block text-[12.5px] font-bold text-ink mb-1.5">
-              Thứ tự hiển thị
+              {t('Thứ tự hiển thị')}
             </label>
             <input
               type="number"
@@ -286,7 +287,7 @@ export default function AdminCategoryModal() {
               className="w-full h-10 px-3.5 rounded-lg bg-page border border-line text-[13px] text-ink focus:outline-none focus:border-accent"
             />
             <p className="mt-1 text-[11.5px] text-ink-subtle">
-              Số nhỏ hiển thị trước.
+              {t('Số nhỏ hiển thị trước.')}
             </p>
           </div>
 
@@ -297,13 +298,13 @@ export default function AdminCategoryModal() {
               onClick={closeModal}
               className="px-4 py-2 rounded-lg border border-line hover:bg-surface-2 text-[13px] font-bold text-ink transition cursor-pointer"
             >
-              Hủy
+              {t('Hủy')}
             </button>
             <button
               type="submit"
               className="px-5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs transition cursor-pointer"
             >
-              {isEditing ? 'Lưu Thay Đổi' : 'Thêm Danh Mục'}
+              {isEditing ? t('Lưu Thay Đổi') : t('Thêm Danh Mục')}
             </button>
           </div>
         </form>
