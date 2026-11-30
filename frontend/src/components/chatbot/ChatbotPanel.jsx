@@ -3,12 +3,12 @@ import { X, Send, Sparkles, CreditCard, RotateCcw } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo.jsx';
 import ChatProductCard from './ChatProductCard.jsx';
 import { useChatbot } from '../../context/ChatbotContext';
-import { t, locale } from '../../i18n/index.js';
+import { t } from '../../i18n/index.js';
 
 const QUICK_QUESTIONS = [
-  t('Tra cứu đơn hàng'),
-  t('Phí vận chuyển ra sao?'),
-  t('Chính sách đổi trả'),
+  t('Kiểm tra giỏ hàng & gợi ý voucher hot'),
+  t('Tư vấn sản phẩm theo từng môn'),
+  t('Top sản phẩm bán chạy nhất tháng'),
 ];
 
 function renderFormattedText(text) {
@@ -53,13 +53,13 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
   } = useChatbot();
 
   const [input, setInput] = useState('');
-  // Điện thoại (< 640px): khung chat mở gần toàn màn hình thay vì neo cạnh nút nổi
   const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
   useEffect(() => {
     const onResize = () => setIsPhone(window.innerWidth < 640);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
   const messagesContainerRef = useRef(null);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -115,54 +115,17 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
 
   const handleSend = (textToSend) => {
     const text = (typeof textToSend === 'string' ? textToSend : input).trim();
-    if (!text) return;
-
-    const currentTime = new Date().toLocaleTimeString(locale, {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        sender: 'user',
-        text,
-        time: currentTime,
-      },
-    ]);
-    
+    if (!text || isTyping) return;
     setInput('');
     sendMessage(text);
     setTimeout(() => {
-      let replyText = t('Cảm ơn bạn đã liên hệ! Hệ thống tư vấn viên sẽ phản hồi bạn trong giây lát.');
-      const lower = text.toLowerCase();
-      if (lower.includes('đơn') || lower.includes('tra cứu') || lower.includes('order') || lower.includes('track')) {
-        replyText = t('Bạn có thể vào mục "Tài khoản > Đơn hàng" hoặc gọi hotline 1900-1234 để kiểm tra hành trình đơn nhé!');
-      } else if (lower.includes('phí') || lower.includes('vận chuyển') || lower.includes('ship') || lower.includes('fee') || lower.includes('delivery')) {
-        replyText = t('Delta Sport miễn phí vận chuyển cho đơn từ 500k toàn quốc (áp dụng qua GHN và GHTK).');
-      } else if (lower.includes('đổi') || lower.includes('trả') || lower.includes('return') || lower.includes('exchange') || lower.includes('refund')) {
-        replyText = t('Chính sách hỗ trợ đổi trả miễn phí trong vòng 7 ngày kể từ khi nhận hàng cho sản phẩm còn nguyên tem mác.');
-      }
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now() + 1,
-          sender: 'bot',
-          text: replyText,
-          time: new Date().toLocaleTimeString(locale, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-        },
-      ]);
-    }, 600);
+      inputRef.current?.focus();
+    }, 20);
   };
 
   /* Tính toán vị trí hiển thị bảng chat theo nút nổi kéo thả */
   let panelStyle = {};
-  if (launcherPosition && !isPhone) {
+  if (launcherPosition) {
     const panelWidth = Math.min(380, typeof window !== 'undefined' ? window.innerWidth - 32 : 360);
     const panelHeight = Math.min(540, typeof window !== 'undefined' ? window.innerHeight - 100 : 520);
 
@@ -192,7 +155,7 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
       className={`fixed z-50 sm:z-40 rounded-2xl shadow-2xl border border-line bg-surface flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200 ${
         isPhone
           ? 'inset-x-2 top-[72px] bottom-2'
-          : `w-[360px] sm:w-[380px] max-w-[calc(100vw-32px)] h-[520px] max-h-[calc(100dvh-120px)] ${
+          : `w-[360px] sm:w-[380px] max-w-[calc(100vw-32px)] h-[540px] max-h-[calc(100vh-100px)] ${
               !launcherPosition ? 'bottom-24 right-6' : ''
             }`
       }`}
@@ -200,17 +163,17 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
       {/* Header */}
       <header className="px-4 py-3 bg-accent text-accent-contrast flex items-center justify-between shadow-xs">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0">
-            <BrandLogo variant="mark" className="w-5 h-5 object-contain" alt="Delta Sport" />
+          <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center p-1 border border-white/20">
+            <BrandLogo size="xs" markOnly={true} className="brightness-0 invert" />
           </div>
           <div>
             <h3 className="text-sm font-bold leading-tight flex items-center gap-1.5 text-white">
-              {t('Trợ lý Delta Sport')}
+              {t('Trợ Lý AI Delta Sport')}
               <Sparkles className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
             </h3>
             <p className="text-[11px] text-white/80 flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-              {t('Sẵn sàng hỗ trợ')}
+              {t('Tư vấn RAG & Đặt hàng tự động')}
             </p>
           </div>
         </div>
@@ -267,9 +230,9 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
                       <div className="flex items-center justify-between mb-1.5 px-0.5">
                         <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider flex items-center gap-1">
                           <Sparkles className="w-3 h-3 text-amber-500 fill-amber-400" />
-                          Sản phẩm gợi ý ({msg.products.length})
+                          {t('Sản phẩm gợi ý')} ({msg.products.length})
                         </span>
-                        <span className="text-[10px] text-ink-subtle">Kéo ngang xem thêm →</span>
+                        <span className="text-[10px] text-ink-subtle">{t('Kéo ngang xem thêm →')}</span>
                       </div>
                       <div className="flex gap-2 overflow-x-auto pb-1.5 pt-0.5 snap-x scrollbar-thin -mx-1 px-1">
                         {msg.products.map((p) => (
@@ -289,7 +252,7 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[12px] shadow-xs transition"
                       >
                         <CreditCard className="w-3.5 h-3.5" />
-                        <span>Thanh toán VNPay ngay</span>
+                        <span>{t('Thanh toán VNPay ngay')}</span>
                       </a>
                     </div>
                   )}
@@ -305,7 +268,7 @@ export default function ChatbotPanel({ renderPanel, launcherPosition }) {
                   <div className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce" />
                   <div className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce [animation-delay:0.2s]" />
                   <div className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce [animation-delay:0.4s]" />
-                  <span className="ml-1 text-[11px] font-medium">Trợ lý AI đang suy nghĩ...</span>
+                  <span className="ml-1 text-[11px] font-medium">{t('Trợ lý AI đang suy nghĩ...')}</span>
                 </div>
               </div>
             )}
