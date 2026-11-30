@@ -112,7 +112,7 @@ public class SecurityConfig {
 
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
 
-                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**", "/api/health").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
 
                         .requestMatchers("/api/admin/users/**").hasRole("ADMIN")
