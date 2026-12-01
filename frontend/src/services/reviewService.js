@@ -16,6 +16,12 @@ export const reviewService = {
     return res.data || res;
   },
 
+  async canReviewProduct(productId) {
+    const res = await axiosClient.get('/reviews/can-review', { params: { productId } });
+    const data = res.data || res;
+    return Boolean(data?.canReview);
+  },
+
   async updateReviewStatus(id, status) {
     const res = await axiosClient.put(`/reviews/${id}/status`, { status });
     return res.data || res;

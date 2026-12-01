@@ -51,7 +51,7 @@ export default function ProductVariants({
           )}
         </p>
         <span className={`text-[12px] font-medium ${maxStock > 0 ? 'text-success' : 'text-danger'}`}>
-          {maxStock > 0 ? t('Còn {0} sản phẩm', [maxStock]) : t('Tạm hết hàng')}
+          {maxStock > 0 ? t('Còn hàng') : t('Tạm hết hàng')}
         </span>
       </div>
 

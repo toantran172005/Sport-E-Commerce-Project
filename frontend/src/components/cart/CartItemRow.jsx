@@ -15,7 +15,6 @@ export default function CartItemRow({
 }) {
   const effectiveStock = item.stock ?? 20;
   const isOutOfStock = effectiveStock <= 0;
-  const isLowStock = effectiveStock > 0 && effectiveStock <= 5;
 
   return (
     <div className="p-4 md:px-5 md:py-4 flex flex-col md:grid md:grid-cols-12 gap-3.5 md:items-center hover:bg-page/40 transition">
@@ -57,15 +56,11 @@ export default function CartItemRow({
           <p className="text-[11.5px] text-ink-muted mt-0.5">
             {t('Phân loại:')} <strong className="text-ink">{item.variant || t('Tiêu chuẩn')}</strong>
           </p>
-          {isOutOfStock ? (
+          {isOutOfStock && (
             <span className="inline-block mt-0.5 text-[10.5px] font-bold text-danger bg-danger-soft px-1.5 py-0.5 rounded">
               {t('Hết hàng')}
             </span>
-          ) : isLowStock ? (
-            <span className="inline-block mt-0.5 text-[10.5px] font-bold text-warning bg-warning-soft px-1.5 py-0.5 rounded">
-              {t('Chỉ còn {0} sản phẩm', [effectiveStock])}
-            </span>
-          ) : null}
+          )}
         </div>
       </div>
 

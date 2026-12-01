@@ -16,7 +16,7 @@ import { ReviewList } from '../../components/review';
 import { Skeleton } from '../../components/common';
 import { productService } from '../../services/productService.js';
 import { reviewService } from '../../services/reviewService.js';
-import { useCatalog, useCart, useWishlist, useUI } from '@/context';
+import { useCatalog, useCart, useWishlist, useUI, useAuth } from '@/context';
 import { formatCurrency } from '../../utils/formatters.js';
 import { useRequireLogin } from '../../hooks/useRequireLogin.js';
 import { t } from '../../i18n/index.js';
@@ -28,6 +28,7 @@ export default function ProductDetailPage() {
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { showToast, openModal } = useUI();
+  const { user } = useAuth();
   const requireLogin = useRequireLogin();
   const navigate = useNavigate();
 
@@ -53,8 +54,34 @@ export default function ProductDetailPage() {
   const [reviews, setReviews] = useState([]);
   const [reviewFilterRating, setReviewFilterRating] = useState('ALL');
   const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [canWriteReview, setCanWriteReview] = useState(false);
 
   const [relatedProducts, setRelatedProducts] = useState([]);
+
+  useEffect(() => {
+    const targetProductId = product?.id || id;
+    if (!user || !targetProductId) {
+      setCanWriteReview(false);
+      return;
+    }
+    let active = true;
+    const checkEligibility = () => {
+      reviewService
+        .canReviewProduct(targetProductId)
+        .then((eligible) => {
+          if (active) setCanWriteReview(Boolean(eligible));
+        })
+        .catch(() => {
+          if (active) setCanWriteReview(false);
+        });
+    };
+    checkEligibility();
+    window.addEventListener('review:created', checkEligibility);
+    return () => {
+      active = false;
+      window.removeEventListener('review:created', checkEligibility);
+    };
+  }, [user, product?.id, id]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -364,7 +391,9 @@ export default function ProductDetailPage() {
               <span>·</span>
               <span>{reviews.length || product.reviewCount || 0} {t('đánh giá')}</span>
               <span>·</span>
-              <span className="text-success font-semibold">{t('Đã bán 120+')}</span>
+              <span className="text-success font-semibold">
+                {t('Đã bán')} {product.soldCount ?? 0}
+              </span>
             </div>
           </div>
 
@@ -524,13 +553,17 @@ export default function ProductDetailPage() {
           reviewsLoading={reviewsLoading}
           reviewFilterRating={reviewFilterRating}
           setReviewFilterRating={setReviewFilterRating}
-          onOpenWriteReview={() => {
-            if (!requireLogin(t('Vui lòng đăng nhập để viết đánh giá'))) return;
-            openModal('review_modal', {
-              productId: product.id,
-              productName: product.name,
-            });
-          }}
+          onOpenWriteReview={
+            canWriteReview
+              ? () => {
+                  if (!requireLogin(t('Vui lòng đăng nhập để viết đánh giá'))) return;
+                  openModal('review_modal', {
+                    productId: product.id,
+                    productName: product.name,
+                  });
+                }
+              : undefined
+          }
         />
       </section>
 

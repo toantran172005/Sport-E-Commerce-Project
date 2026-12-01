@@ -55,5 +55,5 @@ export function toggleLang() {
 }
 
 if (typeof document !== 'undefined' && isEnglish) {
-  document.title = t('Delta Sport — Đồ thể thao cho người chơi thật');
+  document.title = 'Delta Sport';
 }

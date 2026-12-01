@@ -14,8 +14,8 @@ const BENEFITS = [
 const CONTENT = {
   login: {
     eyebrow: t('Chào mừng bạn quay lại'),
-    heading: t('Sẵn sàng cho'),
-    highlight: t('trận đấu tiếp theo?'),
+    heading: t('Từ dòng chảy Mê Kông'),
+    highlight: t('Bứt phá mọi giới hạn'),
     description:
       t('Đăng nhập để xem giỏ hàng, theo dõi đơn hàng và nhận ưu đãi dành riêng cho thành viên Delta Sport.'),
   },

@@ -14,11 +14,11 @@ import {
   RotateCcw,
   Check,
   Trash2,
+  Loader2,
 } from 'lucide-react';
 import { useCatalog, useUI } from '@/context';
 import AdminLayout from '../../layouts/AdminLayout';
 import { reviewService } from '../../services/reviewService.js';
-import { reviewStatusLabel } from '../../utils/statusLabels.js';
 import { t, locale } from '../../i18n/index.js';
 
 export default function AdminReviewsPage() {
@@ -38,6 +38,7 @@ export default function AdminReviewsPage() {
   const [ratingFilter, setRatingFilter] = useState('ALL');
   const [replyDrafts, setReplyDrafts] = useState({});
   const [editingReplyId, setEditingReplyId] = useState(null);
+  const [busyAction, setBusyAction] = useState(null);
 
   const fetchReviews = useCallback(async () => {
     setLoading(true);
@@ -78,6 +79,8 @@ export default function AdminReviewsPage() {
   });
 
   const handleUpdateStatus = async (id, status) => {
+    if (busyAction?.id === id) return;
+    setBusyAction({ id, type: status });
     try {
       await reviewService.updateReviewStatus(id, status);
       setReviews((prev) =>
@@ -86,15 +89,17 @@ export default function AdminReviewsPage() {
       if (contextUpdateReviewStatus) {
         contextUpdateReviewStatus(id, status);
       }
-      showToast?.(t('Đã chuyển đánh giá sang "{0}"', [reviewStatusLabel(status)]));
     } catch (err) {
-      showToast?.(err.message || t('Lỗi khi cập nhật trạng thái'));
+      showToast?.(err.message || t('Lỗi khi cập nhật trạng thái'), 'error');
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleSendReply = async (id) => {
     const text = replyDrafts[id];
-    if (!text || !text.trim()) return;
+    if (!text || !text.trim() || busyAction?.id === id) return;
+    setBusyAction({ id, type: 'REPLY' });
     try {
       await reviewService.replyToReview(id, text.trim());
       setReviews((prev) =>
@@ -114,9 +119,10 @@ export default function AdminReviewsPage() {
       }
       setReplyDrafts((prev) => ({ ...prev, [id]: '' }));
       setEditingReplyId(null);
-      showToast?.(t('Đã gửi phản hồi và duyệt đánh giá'));
     } catch (err) {
-      showToast?.(err.message || t('Lỗi khi gửi phản hồi'));
+      showToast?.(err.message || t('Lỗi khi gửi phản hồi'), 'error');
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -132,6 +138,8 @@ export default function AdminReviewsPage() {
   };
 
   const handleRetractReply = async (id) => {
+    if (busyAction?.id === id) return;
+    setBusyAction({ id, type: 'RETRACT' });
     try {
       await reviewService.removeReviewReply(id);
       setReviews((prev) =>
@@ -146,21 +154,28 @@ export default function AdminReviewsPage() {
       }
       setEditingReplyId(null);
       setReplyDrafts((prev) => ({ ...prev, [id]: '' }));
-      showToast?.(t('Đã thu hồi phản hồi'));
     } catch {
+      setBusyAction(null);
       handleUpdateStatus(id, 'PENDING');
+      return;
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleDeleteReview = async (id) => {
+    if (busyAction?.id === id) return;
     if (!window.confirm(t('Bạn có chắc chắn muốn xóa vĩnh viễn đánh giá này?'))) return;
+    setBusyAction({ id, type: 'DELETE' });
     try {
       await reviewService.deleteReview(id);
       setReviews((prev) => prev.filter((r) => r.id !== id));
       setContextReviews?.((prev) => prev.filter((r) => r.id !== id));
       showToast?.(t('Đã xóa đánh giá thành công'));
     } catch (err) {
-      showToast?.(err.message || t('Lỗi khi xóa đánh giá'));
+      showToast?.(err.message || t('Lỗi khi xóa đánh giá'), 'error');
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -334,41 +349,63 @@ export default function AdminReviewsPage() {
                       {rev.status !== 'APPROVED' && (
                         <button
                           type="button"
+                          disabled={busyAction?.id === rev.id}
                           onClick={() => handleUpdateStatus(rev.id, 'APPROVED')}
-                          className="px-3 py-1 rounded-md bg-accent hover:bg-accent-hover text-white text-[11.5px] font-bold transition cursor-pointer flex items-center gap-1 shadow-xs"
+                          className="px-3 py-1 rounded-md bg-accent hover:bg-accent-hover text-white text-[11.5px] font-bold transition cursor-pointer flex items-center gap-1 shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
                           title={t('Phê duyệt đánh giá ngay lập tức')}
                         >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>{t('Duyệt')}</span>
+                          {busyAction?.id === rev.id && busyAction?.type === 'APPROVED' ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Check className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {busyAction?.id === rev.id && busyAction?.type === 'APPROVED'
+                              ? t('Đang duyệt...')
+                              : t('Duyệt')}
+                          </span>
                         </button>
                       )}
                       {rev.status !== 'REJECTED' && (
                         <button
                           type="button"
+                          disabled={busyAction?.id === rev.id}
                           onClick={() => handleUpdateStatus(rev.id, 'REJECTED')}
-                          className="px-3 py-1 rounded-md bg-surface-2 hover:bg-danger-soft text-ink-muted hover:text-danger border border-line text-[11.5px] font-bold transition cursor-pointer"
+                          className="px-3 py-1 rounded-md bg-surface-2 hover:bg-danger-soft text-ink-muted hover:text-danger border border-line text-[11.5px] font-bold transition cursor-pointer flex items-center gap-1 disabled:opacity-60 disabled:cursor-not-allowed"
                           title={t('Ẩn đánh giá này khỏi cửa hàng')}
                         >
-                          {t('Ẩn')}
+                          {busyAction?.id === rev.id && busyAction?.type === 'REJECTED' && (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          )}
+                          <span>{t('Ẩn')}</span>
                         </button>
                       )}
                       {rev.status === 'REJECTED' && (
                         <button
                           type="button"
+                          disabled={busyAction?.id === rev.id}
                           onClick={() => handleUpdateStatus(rev.id, 'PENDING')}
-                          className="px-3 py-1 rounded-md bg-surface-2 hover:bg-surface-3 text-ink border border-line text-[11.5px] font-bold transition cursor-pointer"
+                          className="px-3 py-1 rounded-md bg-surface-2 hover:bg-surface-3 text-ink border border-line text-[11.5px] font-bold transition cursor-pointer flex items-center gap-1 disabled:opacity-60 disabled:cursor-not-allowed"
                           title={t('Chuyển về trạng thái chờ duyệt')}
                         >
-                          {t('Khôi phục')}
+                          {busyAction?.id === rev.id && busyAction?.type === 'PENDING' && (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          )}
+                          <span>{t('Khôi phục')}</span>
                         </button>
                       )}
                       <button
                         type="button"
+                        disabled={busyAction?.id === rev.id}
                         onClick={() => handleDeleteReview(rev.id)}
-                        className="p-1 rounded-md bg-surface-2 hover:bg-danger-soft text-ink-muted hover:text-danger border border-line transition cursor-pointer"
+                        className="p-1 rounded-md bg-surface-2 hover:bg-danger-soft text-ink-muted hover:text-danger border border-line transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                         title={t('Xóa đánh giá này')}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        {busyAction?.id === rev.id && busyAction?.type === 'DELETE' ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
                       </button>
                     </div>
                   </div>
@@ -444,11 +481,16 @@ export default function AdminReviewsPage() {
                           <span className="text-ink-subtle text-[11px]">•</span>
                           <button
                             type="button"
+                            disabled={busyAction?.id === rev.id}
                             onClick={() => handleRetractReply(rev.id)}
-                            className="text-[11px] font-bold text-rose-500 hover:underline flex items-center gap-1 cursor-pointer"
+                            className="text-[11px] font-bold text-rose-500 hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                             title={t('Thu hồi phản hồi và chuyển đánh giá về trạng thái chờ duyệt')}
                           >
-                            <RotateCcw className="w-3 h-3" />
+                            {busyAction?.id === rev.id && busyAction?.type === 'RETRACT' ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <RotateCcw className="w-3 h-3" />
+                            )}
                             <span>{t('Thu hồi')}</span>
                           </button>
                         </div>
@@ -482,11 +524,22 @@ export default function AdminReviewsPage() {
                         />
                         <button
                           type="button"
+                          disabled={busyAction?.id === rev.id}
                           onClick={() => handleSendReply(rev.id)}
-                          className="px-3.5 h-9 rounded-md bg-accent hover:bg-accent-hover text-white text-[12px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
+                          className="px-3.5 h-9 rounded-md bg-accent hover:bg-accent-hover text-white text-[12px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
                         >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>{isEditing ? t('Cập Nhật') : t('Gửi Phản Hồi')}</span>
+                          {busyAction?.id === rev.id && busyAction?.type === 'REPLY' ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Send className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {busyAction?.id === rev.id && busyAction?.type === 'REPLY'
+                              ? t('Đang gửi...')
+                              : isEditing
+                                ? t('Cập Nhật')
+                                : t('Gửi Phản Hồi')}
+                          </span>
                         </button>
                         {isEditing && (
                           <button

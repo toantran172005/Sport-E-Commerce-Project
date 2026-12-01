@@ -4,16 +4,58 @@ import { usePersistentState } from '../hooks/usePersistentState.js';
 import { useScopedKey } from '../hooks/useScopedKey.js';
 import { useUI } from './UIContext.jsx';
 import { useAuth } from './AuthContext.jsx';
+import { useCatalog } from './CatalogContext.jsx';
 import { wishlistService } from '../services/wishlistService.js';
 import { t } from '../i18n/index.js';
 
 const WishlistContext = createContext(null);
 
+const normalizeWishlistIds = (ids) => {
+  if (!Array.isArray(ids)) return [];
+  const seen = new Set();
+  const result = [];
+  for (const id of ids) {
+    const num = Number(id);
+    if (Number.isFinite(num) && num > 0 && !seen.has(num)) {
+      seen.add(num);
+      result.push(num);
+    }
+  }
+  return result;
+};
+
 export function WishlistProvider({ children }) {
   const { showToast } = useUI();
   const { user } = useAuth();
+  const { products, catalogLoading } = useCatalog();
   const wishlistKey = useScopedKey('sport_wishlist');
-  const [wishlistIds, setWishlistIds] = usePersistentState(wishlistKey, []);
+  const [rawWishlistIds, setRawWishlistIds] = usePersistentState(wishlistKey, []);
+
+  const setWishlistIds = useCallback(
+    (updater) => {
+      setRawWishlistIds((prev) => {
+        const normalizedPrev = normalizeWishlistIds(prev);
+        const next = typeof updater === 'function' ? updater(normalizedPrev) : updater;
+        return normalizeWishlistIds(next);
+      });
+    },
+    [setRawWishlistIds]
+  );
+
+  const normalizedWishlistIds = useMemo(
+    () => normalizeWishlistIds(rawWishlistIds),
+    [rawWishlistIds]
+  );
+
+  // Loại bỏ các productId của sản phẩm đã bị xóa mềm khi catalog đã tải đủ (< 1000 SP)
+  // để badge đếm trên Header luôn khớp với danh sách sản phẩm thực tế trong trang Yêu thích.
+  const wishlistIds = useMemo(() => {
+    if (!catalogLoading && products.length > 0 && products.length < 1000) {
+      const validIds = new Set(products.map((p) => Number(p.id)));
+      return normalizedWishlistIds.filter((id) => validIds.has(id));
+    }
+    return normalizedWishlistIds;
+  }, [normalizedWishlistIds, products, catalogLoading]);
 
   useEffect(() => {
     try {

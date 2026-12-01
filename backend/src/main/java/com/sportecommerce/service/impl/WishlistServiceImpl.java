@@ -67,10 +67,16 @@ public class WishlistServiceImpl implements WishlistService {
                 .build();
     }
 
+    private boolean isAvailableProduct(Wishlist wishlist) {
+        Product p = wishlist.getProduct();
+        return p != null && p.getDeletedAt() == null;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<WishlistResponse> getWishlist(Long userId) {
         return wishlistRepository.findByUserId(userId).stream()
+                .filter(this::isAvailableProduct)
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -79,7 +85,9 @@ public class WishlistServiceImpl implements WishlistService {
     @Transactional(readOnly = true)
     public List<Long> getWishlistProductIds(Long userId) {
         return wishlistRepository.findByUserId(userId).stream()
+                .filter(this::isAvailableProduct)
                 .map(w -> w.getProduct().getId())
+                .distinct()
                 .collect(Collectors.toList());
     }
 

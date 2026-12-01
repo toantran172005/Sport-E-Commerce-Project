@@ -3,61 +3,69 @@ import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { ProductCard } from "../../components/product";
 import { EmptyState } from "../../components/common";
-import { useCatalog } from "../../context/CatalogContext.jsx";
 import { useWishlist } from "../../context/WishlistContext.jsx";
 import { wishlistService } from "../../services/wishlistService.js";
 import { t } from '../../i18n/index.js';
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
-
 export default function WishlistPage() {
-  const { products } = useCatalog();
   const { wishlistIds } = useWishlist();
   const [apiWishlistProducts, setApiWishlistProducts] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  const wishlistIdsKey = wishlistIds.join(',');
+
   useEffect(() => {
+    let active = true;
     setLoading(true);
     wishlistService
       .getWishlist()
       .then((res) => {
+        if (!active) return;
         if (Array.isArray(res)) {
-          const mapped = res.map((item) => ({
-            id: item.productId || item.id,
-            name: item.productName || item.name,
-            slug: item.productSlug || item.slug,
-            basePrice: item.basePrice || item.price,
-            salePrice: item.salePrice,
-            images: item.imageUrl ? [{ imageUrl: item.imageUrl, isPrimary: true }] : [],
-            avgRating: item.avgRating || 5.0,
-            reviewCount: item.reviewCount || 0,
-            variants: item.defaultVariantId
-              ? [
-                  {
-                    id: item.defaultVariantId,
-                    size: item.defaultVariantSize,
-                    color: item.defaultVariantColor,
-                    price: item.defaultVariantPrice,
-                    salePrice: item.defaultVariantSalePrice,
-                    stock: item.defaultVariantStock,
-                    imageUrl: item.imageUrl,
-                  },
-                ]
-              : [],
-          }));
+          const seen = new Set();
+          const mapped = [];
+          for (const item of res) {
+            const id = Number(item.productId || item.id);
+            if (!Number.isFinite(id) || seen.has(id)) continue;
+            seen.add(id);
+            mapped.push({
+              id,
+              name: item.productName || item.name,
+              slug: item.productSlug || item.slug,
+              basePrice: item.basePrice || item.price,
+              salePrice: item.salePrice,
+              images: item.imageUrl ? [{ imageUrl: item.imageUrl, isPrimary: true }] : [],
+              avgRating: item.avgRating ?? 0,
+              reviewCount: item.reviewCount || 0,
+              variants: item.defaultVariantId
+                ? [
+                    {
+                      id: item.defaultVariantId,
+                      size: item.defaultVariantSize,
+                      color: item.defaultVariantColor,
+                      price: item.defaultVariantPrice,
+                      salePrice: item.defaultVariantSalePrice,
+                      stock: item.defaultVariantStock,
+                      imageUrl: item.imageUrl,
+                    },
+                  ]
+                : [],
+            });
+          }
           setApiWishlistProducts(mapped);
         }
       })
       .catch(() => {})
       .finally(() => {
-        setLoading(false);
+        if (active) setLoading(false);
       });
-  }, [wishlistIds]);
+    return () => {
+      active = false;
+    };
+  }, [wishlistIdsKey]);
 
-  const localWishlistProducts = products.filter((p) => wishlistIds.includes(p.id));
-  const displayProducts = !USE_MOCK
-    ? apiWishlistProducts
-    : localWishlistProducts;
+  const wishlistIdSet = new Set(wishlistIds);
+  const displayProducts = apiWishlistProducts.filter((p) => wishlistIdSet.has(Number(p.id)));
   return (
     <div className="max-w-340 w-full mx-auto px-4 md:px-6 py-6 space-y-6 text-ink">
       {/* Breadcrumb */}

@@ -91,7 +91,7 @@ export default function ReviewList({
                   </div>
                   <div>
                     <p className="text-[13px] font-bold text-ink">
-                      {rev.user?.fullName || rev.userName || t('Khách hàng thân thiết')}
+                      {rev.user?.fullName || rev.userName || t('Khách hàng')}
                     </p>
                     <div className="flex items-center text-warning">
                       {Array.from({ length: 5 }).map((_, i) => (

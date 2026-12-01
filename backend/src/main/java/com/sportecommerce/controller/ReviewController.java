@@ -7,6 +7,7 @@ import com.sportecommerce.dto.response.PageResponse;
 import com.sportecommerce.dto.response.ReviewResponse;
 import com.sportecommerce.enums.ReviewStatus;
 import com.sportecommerce.security.UserPrincipal;
+import com.sportecommerce.repository.ReviewRepository;
 import com.sportecommerce.service.ReviewService;
 import com.sportecommerce.exception.AppException;
 import jakarta.validation.Valid;
@@ -21,6 +22,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
@@ -28,6 +30,17 @@ import java.util.List;
 public class ReviewController {
 
     private final ReviewService reviewService;
+    private final ReviewRepository reviewRepository;
+
+    @GetMapping("/reviews/can-review")
+    public ResponseEntity<ApiResponse<Map<String, Boolean>>> canReviewProduct(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @RequestParam Long productId) {
+        boolean canReview = userPrincipal != null
+                && productId != null
+                && reviewRepository.hasUnreviewedDeliveredOrderItem(userPrincipal.getId(), productId);
+        return ResponseEntity.ok(ApiResponse.success("OK", Map.of("canReview", canReview)));
+    }
 
     @PostMapping("/reviews")
     public ResponseEntity<ApiResponse<ReviewResponse>> createReview(

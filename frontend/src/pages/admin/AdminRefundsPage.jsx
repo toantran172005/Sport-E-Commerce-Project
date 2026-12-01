@@ -135,9 +135,6 @@ export default function AdminRefundsPage() {
               <Banknote className="w-6 h-6 text-accent" />
               <span>{t('Hoàn Tiền Cho Khách')}</span>
             </h1>
-            <p className="text-[13px] text-ink-muted mt-0.5">
-              {t('Hiện tại toàn bộ khoản hoàn tiền được thực hiện thủ công: bạn chuyển khoản vào tài khoản ngân hàng khách đã cung cấp (quét mã VietQR bên dưới), sau đó bấm xác nhận đã hoàn tiền. Hoàn tiền tự động qua VNPay đang được hoàn thiện.')}
-            </p>
           </div>
           <button
             type="button"
