@@ -33,6 +33,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     @Modifying(flushAutomatically = true)
     @Query("UPDATE ProductVariant v SET v.stock = v.stock + :qty WHERE v.id = :id")
     int increaseStock(@Param("id") Long id, @Param("qty") int qty);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT pv FROM ProductVariant pv WHERE pv.id = :id")
     Optional<ProductVariant> findByIdWithLock(@Param("id") Long id);
