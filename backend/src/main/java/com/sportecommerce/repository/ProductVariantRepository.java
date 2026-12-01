@@ -19,6 +19,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     List<ProductVariant> findBySku(String sku);
     List<ProductVariant> findByProduct_Id(Long productId);
     List<ProductVariant> findByProduct_IdAndIsActiveTrue(Long productId);
+    List<ProductVariant> findBySkuIn(java.util.Collection<String> skus);
 
     /**
      * Trừ kho nguyên tử: chỉ trừ khi còn đủ hàng. Trả về số dòng được cập nhật (0 = hết hàng).

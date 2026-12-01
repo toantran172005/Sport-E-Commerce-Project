@@ -215,7 +215,8 @@ export const productService = {
         weightGram: Number(v.weightGram || v.weight || 100),
       })),
     };
-    return axiosClient.post('/products', payload);
+    const res = await axiosClient.post('/products', payload);
+    return normalizeProductItem(res);
   },
 
   async updateProduct(id, data) {

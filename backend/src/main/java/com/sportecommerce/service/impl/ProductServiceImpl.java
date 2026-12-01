@@ -68,10 +68,15 @@ public class ProductServiceImpl implements ProductService {
                 .status(ProductStatus.DRAFT)
                 .build();
 
+        List<String> incomingSkus = request.getVariants().stream()
+                .map(ProductVariantRequest::getSku)
+                .toList();
+        List<ProductVariant> existingVariants = variantRepository.findBySkuIn(incomingSkus);
+        if (!existingVariants.isEmpty()) {
+            throw new AppException("Mã hàng '" + existingVariants.get(0).getSku() + "' đã tồn tại trong hệ thống");
+        }
+        
         for (ProductVariantRequest vReq : request.getVariants()) {
-            if (variantRepository.existsBySku(vReq.getSku())) {
-                throw new AppException("Mã hàng '" + vReq.getSku() + "' đã tồn tại trong hệ thống");
-            }
             ProductVariant variant = ProductVariant.builder()
                     .sku(vReq.getSku())
                     .size(vReq.getSize())

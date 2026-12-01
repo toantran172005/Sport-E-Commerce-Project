@@ -47,6 +47,7 @@ export default function AdminProductModal() {
   const [salePrice, setSalePrice] = useState(3200000);
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState("DRAFT");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [variants, setVariants] = useState([
     {
@@ -484,6 +485,8 @@ export default function AdminProductModal() {
       tags: tags.map((t) => ({ name: t })),
     };
 
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     try {
       const savedProduct = isEditing
         ? await updateProduct(editProduct.id, productPayload)
@@ -492,6 +495,8 @@ export default function AdminProductModal() {
       closeModal();
     } catch {
       // Giữ nguyên modal nếu có lỗi để người dùng sửa lại
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -1126,15 +1131,21 @@ export default function AdminProductModal() {
             <button
               type="button"
               onClick={closeModal}
+              disabled={isSubmitting}
               className="px-5 py-2.5 rounded-lg border border-line hover:bg-surface-2 text-[13px] font-bold text-ink transition cursor-pointer"
             >
               {t("Hủy")}
             </button>
             <button
               type="submit"
+              disabled={isSubmitting}
               className="px-6 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-xs transition cursor-pointer"
             >
-              {isEditing ? t("Lưu Thay Đổi") : t("Thêm Sản Phẩm")}
+              {isSubmitting
+                ? t("Đang lưu...")
+                : isEditing
+                  ? t("Lưu Thay Đổi")
+                  : t("Thêm Sản Phẩm")}
             </button>
           </div>
         </form>

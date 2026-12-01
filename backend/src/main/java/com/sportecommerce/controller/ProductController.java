@@ -91,11 +91,12 @@ public class ProductController {
             @RequestParam(required = false) Boolean lowStock,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
 
-        if (status != null && status != ProductStatus.ACTIVE
-                && (userPrincipal == null || !userPrincipal.isStaff())) {
-            throw new AppException("Bạn không có quyền xem sản phẩm ở trạng thái này", HttpStatus.FORBIDDEN);
-        }
-        if (Boolean.TRUE.equals(lowStock) && (userPrincipal == null || !userPrincipal.isStaff())) {
+        boolean isStaff = userPrincipal != null && userPrincipal.isStaff();
+        if (!isStaff) {
+            if (status != null && status != ProductStatus.ACTIVE) {
+                throw new AppException("Bạn không có quyền xem sản phẩm ở trạng thái này", HttpStatus.FORBIDDEN);
+            }
+            status = ProductStatus.ACTIVE;
             lowStock = null;
         }
         PageResponse<ProductSummaryResponse> response =
