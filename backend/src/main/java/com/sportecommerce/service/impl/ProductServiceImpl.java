@@ -75,7 +75,7 @@ public class ProductServiceImpl implements ProductService {
         if (!existingVariants.isEmpty()) {
             throw new AppException("Mã hàng '" + existingVariants.get(0).getSku() + "' đã tồn tại trong hệ thống");
         }
-        
+
         for (ProductVariantRequest vReq : request.getVariants()) {
             ProductVariant variant = ProductVariant.builder()
                     .sku(vReq.getSku())
