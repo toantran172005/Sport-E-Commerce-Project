@@ -104,9 +104,11 @@ export default function MobileMenu({ open, onClose }) {
               <div className="min-w-0">
                 <p className="text-[14px] font-bold truncate">{displayName}</p>
                 <p className="text-[12px] text-ink-muted truncate">{user.email}</p>
-                <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-accent-soft text-accent text-[10.5px] font-bold">
-                  {isBackOffice ? ROLE_LABELS_VI[user.role] || t('Quản trị viên') : t('Khách hàng thân thiết')}
-                </span>
+                {isBackOffice && (
+                  <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-accent-soft text-accent text-[10.5px] font-bold">
+                    {ROLE_LABELS_VI[user.role] || t('Quản trị viên')}
+                  </span>
+                )}
               </div>
             </div>
           ) : (

@@ -253,9 +253,6 @@ export default function AdminDashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-xl font-bold text-ink">{t('Bảng Điều Khiển Tổng Quan')}</h1>
-            <p className="text-[12.5px] text-ink-muted">
-              {t('Số liệu thật từ cơ sở dữ liệu · doanh thu tính trên các đơn đã giao thành công')}
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

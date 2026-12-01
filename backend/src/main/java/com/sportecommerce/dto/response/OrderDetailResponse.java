@@ -141,5 +141,6 @@ public class OrderDetailResponse {
         private Integer quantity;
         private Double subtotal;
         private String imageUrl;
+        private boolean reviewed;
     }
 }

@@ -53,9 +53,11 @@ export default function UserDropdown() {
             <p className="text-[11.5px] text-ink-muted truncate">
               {displayEmail}
             </p>
-            <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-accent-soft text-accent text-[10.5px] font-bold">
-              {isAdmin ? (ROLE_LABELS_VI[user?.role] || t('Quản trị viên')) : t('Khách hàng thân thiết')}
-            </span>
+            {isAdmin && (
+              <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-accent-soft text-accent text-[10.5px] font-bold">
+                {ROLE_LABELS_VI[user?.role] || t('Quản trị viên')}
+              </span>
+            )}
           </div>
         </div>
 

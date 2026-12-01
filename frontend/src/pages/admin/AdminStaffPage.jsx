@@ -224,9 +224,6 @@ export default function AdminStaffPage() {
               <UserCog className="w-5 h-5 text-accent" />
               <span>{t('Tài Khoản Nhân Viên')}</span>
             </h1>
-            <p className="text-[12.5px] text-ink-muted mt-0.5">
-              {data.totalElements} {t('nhân viên · Tài khoản mới dùng mật khẩu mặc định và phải đổi ở lần đăng nhập đầu')}
-            </p>
           </div>
           <button
             type="button"

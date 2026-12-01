@@ -41,8 +41,33 @@ export default function OrderDetailPage() {
       price: it.unitPrice || it.price || 0,
       quantity: it.quantity || 1,
       image: it.imageUrl || it.image || it.productImage || null,
+      reviewed: Boolean(it.reviewed),
     }));
   };
+
+  useEffect(() => {
+    const onReviewCreated = (e) => {
+      const { orderItemId, productId } = e?.detail || {};
+      setOrder((prev) => {
+        if (!prev || !Array.isArray(prev.items)) return prev;
+        let updatedOne = false;
+        const nextItems = prev.items.map((it) => {
+          if (orderItemId && String(it.id) === String(orderItemId)) {
+            updatedOne = true;
+            return { ...it, reviewed: true };
+          }
+          if (!orderItemId && !updatedOne && !it.reviewed && String(it.productId) === String(productId)) {
+            updatedOne = true;
+            return { ...it, reviewed: true };
+          }
+          return it;
+        });
+        return { ...prev, items: nextItems };
+      });
+    };
+    window.addEventListener('review:created', onReviewCreated);
+    return () => window.removeEventListener('review:created', onReviewCreated);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -232,7 +257,6 @@ export default function OrderDetailPage() {
   const canConfirmReceived = isDelivered && !receivedConfirmed;
   const canRequestReturn =
     isDelivered &&
-    !receivedConfirmed &&
     !requestedReturnBefore &&
     (deliveredAtMs === null || nowMs - deliveredAtMs <= RETURN_WINDOW_MS);
 
@@ -241,7 +265,7 @@ export default function OrderDetailPage() {
     showConfirmModal({
       title: t('Xác nhận đã nhận hàng'),
       message:
-        t('Sau khi xác nhận, đơn hàng này sẽ không thể yêu cầu trả hàng nữa. Bạn nên kiểm tra kỹ sản phẩm trước khi xác nhận. Tiếp tục?'),
+        t('Xác nhận bạn đã nhận được đầy đủ kiện hàng này? Bạn vẫn có thể yêu cầu trả hàng trong vòng 7 ngày kể từ khi giao nếu phát sinh vấn đề.'),
       confirmText: t('Đã nhận hàng'),
       onConfirm: async () => {
         setIsConfirmingReceived(true);
@@ -569,13 +593,31 @@ export default function OrderDetailPage() {
                   </div>
                 </div>
 
-                <div className="text-right hidden sm:block shrink-0">
-                  <p className="text-[14px] font-extrabold text-ink">
-                    {formatCurrency((item.price || 0) * (item.quantity || 1))}
-                  </p>
-                  <p className="text-[11.5px] text-ink-subtle">
-                    {formatCurrency(item.price || 0)} {t('/ món')}
-                  </p>
+                <div className="text-right hidden sm:flex sm:flex-col sm:items-end gap-1.5 shrink-0">
+                  <div>
+                    <p className="text-[14px] font-extrabold text-ink">
+                      {formatCurrency((item.price || 0) * (item.quantity || 1))}
+                    </p>
+                    <p className="text-[11.5px] text-ink-subtle">
+                      {formatCurrency(item.price || 0)} {t('/ món')}
+                    </p>
+                  </div>
+                  {(isDelivered || String(order?.status || '').toUpperCase() === 'COMPLETED') && !item.reviewed && item.productId && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openModal('review_modal', {
+                          productId: item.productId,
+                          productName: item.name || item.productName,
+                          orderItemId: item.id,
+                          orderId: order.id,
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-md border border-line text-amber-600 hover:bg-amber-50 text-[11.5px] font-bold transition cursor-pointer"
+                    >
+                      {t('Đánh giá')}
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

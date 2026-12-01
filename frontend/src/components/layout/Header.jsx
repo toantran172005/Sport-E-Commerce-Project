@@ -183,11 +183,6 @@ export default function Header() {
           <div className="flex items-center gap-3 shrink-0 mr-auto md:mr-0">
             <Link to="/" className="flex items-center gap-3" aria-label={t('Delta Sport - Trang chủ')}>
               <BrandLogo className="h-8 sm:h-10 w-auto" />
-              <p className="hidden xl:block border-l border-line pl-3 text-[11px] leading-tight text-ink-subtle font-medium">
-                {t('Đồ thể thao cho')}
-                <br />
-                {t('người chơi thật')}
-              </p>
             </Link>
           </div>
 

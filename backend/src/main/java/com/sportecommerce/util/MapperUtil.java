@@ -19,8 +19,13 @@ import com.sportecommerce.entity.ProductImage;
 import com.sportecommerce.entity.ProductVariant;
 import com.sportecommerce.entity.User;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
+import com.sportecommerce.repository.ReviewRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -30,6 +35,9 @@ public class MapperUtil {
     /** Thời gian giữ đơn chờ thanh toán online (phút); phải trùng với job hủy đơn quá hạn. */
     @Value("${app.order.unpaid-expire-minutes:1440}")
     private long unpaidExpireMinutes = 1440;
+
+    @Autowired(required = false)
+    private ReviewRepository reviewRepository;
 
     public PlaceOrderResponse mapOrderToPlaceOrderResponse(Order order) {
         return PlaceOrderResponse
@@ -45,16 +53,26 @@ public class MapperUtil {
     }
 
     public com.sportecommerce.dto.response.OrderDetailResponse mapOrderToOrderDetailResponse(Order order, List<OrderItem> items) {
-        return mapOrderToOrderDetailResponse(order, items, false);
+        return mapOrderToOrderDetailResponse(order, items, false, null);
+    }
+
+    public com.sportecommerce.dto.response.OrderDetailResponse mapOrderToOrderDetailResponse(
+            Order order, List<OrderItem> items, Set<Long> preloadedReviewedItemIds) {
+        return mapOrderToOrderDetailResponse(order, items, false, preloadedReviewedItemIds);
     }
 
     /** Dùng cho API chi tiết 1 đơn: kèm các mốc trạng thái để dựng lộ trình giao hàng. */
     public com.sportecommerce.dto.response.OrderDetailResponse mapOrderToOrderDetailResponseWithHistory(Order order) {
-        return mapOrderToOrderDetailResponse(order, null, true);
+        return mapOrderToOrderDetailResponse(order, null, true, null);
     }
 
     private com.sportecommerce.dto.response.OrderDetailResponse mapOrderToOrderDetailResponse(
             Order order, List<OrderItem> items, boolean includeHistory) {
+        return mapOrderToOrderDetailResponse(order, items, includeHistory, null);
+    }
+
+    private com.sportecommerce.dto.response.OrderDetailResponse mapOrderToOrderDetailResponse(
+            Order order, List<OrderItem> items, boolean includeHistory, Set<Long> preloadedReviewedItemIds) {
         String providerCode = null;
         String providerName = null;
         String trackingNum = null;
@@ -178,6 +196,19 @@ public class MapperUtil {
         List<com.sportecommerce.dto.response.OrderDetailResponse.OrderItemSummary> itemSummaries = null;
         List<OrderItem> orderItemsList = items != null ? items : order.getOrderItems();
         if (orderItemsList != null) {
+            Set<Long> reviewedItemIds = preloadedReviewedItemIds;
+            if (reviewedItemIds == null) {
+                List<Long> itemIds = orderItemsList.stream()
+                        .map(OrderItem::getId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toList());
+                if (reviewRepository != null && !itemIds.isEmpty()) {
+                    reviewedItemIds = new HashSet<>(reviewRepository.findReviewedOrderItemIds(itemIds));
+                } else {
+                    reviewedItemIds = Collections.emptySet();
+                }
+            }
+            final Set<Long> finalReviewedIds = reviewedItemIds;
             itemSummaries = orderItemsList.stream().map(oi -> {
                 String img = null;
                 Long vId = null;
@@ -202,6 +233,7 @@ public class MapperUtil {
                         .quantity(oi.getQuantity())
                         .subtotal(oi.getSubtotal())
                         .imageUrl(img)
+                        .reviewed(oi.getId() != null && finalReviewedIds.contains(oi.getId()))
                         .build();
             }).collect(Collectors.toList());
         }

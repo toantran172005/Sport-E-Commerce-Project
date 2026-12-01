@@ -59,6 +59,14 @@ export default function OrderListPage() {
     fetchOrders?.();
   }, [fetchOrders]);
 
+  useEffect(() => {
+    const onReviewCreated = () => {
+      fetchOrders?.(true, true);
+    };
+    window.addEventListener('review:created', onReviewCreated);
+    return () => window.removeEventListener('review:created', onReviewCreated);
+  }, [fetchOrders]);
+
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => matchesTab(o, activeTab));
   }, [orders, activeTab]);
@@ -297,20 +305,31 @@ export default function OrderListPage() {
                       </button>
                     )}
 
-                    {(order.status === 'DELIVERED' || order.status === 'COMPLETED') && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openModal('review_modal', {
-                            productId: firstItem.productId,
-                            productName: firstItem.name || firstItem.productName,
-                          })
-                        }
-                        className="px-3 py-1.5 rounded-md border border-line text-amber-600 hover:bg-amber-50 text-[12px] font-bold transition"
-                      >
-                        {t('Đánh giá')}
-                      </button>
-                    )}
+                    {(() => {
+                      const unreviewedItem = rawItems.find((it) => !it.reviewed);
+                      if ((order.status === 'DELIVERED' || order.status === 'COMPLETED') && unreviewedItem) {
+                        return (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openModal('review_modal', {
+                                productId: unreviewedItem.productId,
+                                productName:
+                                  unreviewedItem.name ||
+                                  unreviewedItem.productName ||
+                                  unreviewedItem.productNameSnapshot,
+                                orderItemId: unreviewedItem.id,
+                                orderId: order.id,
+                              })
+                            }
+                            className="px-3 py-1.5 rounded-md border border-line text-amber-600 hover:bg-amber-50 text-[12px] font-bold transition cursor-pointer"
+                          >
+                            {t('Đánh giá')}
+                          </button>
+                        );
+                      }
+                      return null;
+                    })()}
 
                     {isAwaitingPayment(order) ? (
                       <button

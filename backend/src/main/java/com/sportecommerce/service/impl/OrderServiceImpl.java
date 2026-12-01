@@ -432,9 +432,6 @@ public class OrderServiceImpl implements OrderService {
 
         } else if (currentStatus.equals(OrderStatus.DELIVERED)
                 && newStatus.equals(OrderStatus.RETURN_REQUESTED)) {
-            if (order.getReceivedConfirmedAt() != null) {
-                throw new BadRequestException("Bạn đã xác nhận đã nhận hàng nên đơn này không thể trả hàng!");
-            }
             Shipment shipment = order.getShipment();
             Instant deliveredAt = shipment != null ? shipment.getDeliveredAt() : null;
             if (deliveredAt != null && Instant.now().isAfter(deliveredAt.plus(RETURN_WINDOW_DAYS, ChronoUnit.DAYS))) {
@@ -636,7 +633,7 @@ public class OrderServiceImpl implements OrderService {
         }
         order.setReceivedConfirmedAt(Instant.now());
         orderRepository.save(order);
-        return ApiResponse.success("Đã xác nhận nhận hàng. Đơn này sẽ không còn áp dụng trả hàng.",
+        return ApiResponse.success("Đã xác nhận nhận hàng. Bạn vẫn có thể yêu cầu trả hàng trong vòng " + RETURN_WINDOW_DAYS + " ngày nếu cần.",
                 mapperUtil.mapOrderToOrderDetailResponse(order));
     }
 

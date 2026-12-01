@@ -39,6 +39,16 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     boolean existsByOrderItemId(Long orderItemId);
 
+    @Query("SELECT r.orderItem.id FROM Review r WHERE r.orderItem.id IN :orderItemIds")
+    List<Long> findReviewedOrderItemIds(@Param("orderItemIds") List<Long> orderItemIds);
+
+    @Query("SELECT COUNT(oi) > 0 FROM OrderItem oi " +
+           "WHERE oi.order.user.id = :userId " +
+           "AND oi.variant.product.id = :productId " +
+           "AND oi.order.status = com.sportecommerce.enums.OrderStatus.DELIVERED " +
+           "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.orderItem.id = oi.id)")
+    boolean hasUnreviewedDeliveredOrderItem(@Param("userId") Long userId, @Param("productId") Long productId);
+
     @Query("SELECT AVG(r.rating) FROM Review r WHERE r.product.id = :productId AND r.status = :status")
     Double calculateAverageRating(@Param("productId") Long productId, @Param("status") ReviewStatus status);
 

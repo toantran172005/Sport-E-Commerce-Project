@@ -26,6 +26,8 @@ export default function ReviewModal() {
 
   const productId = modalPayload?.productId || 1;
   const productName = modalPayload?.productName || t('Sản phẩm thể thao');
+  const orderItemId = modalPayload?.orderItemId || undefined;
+  const orderId = modalPayload?.orderId || undefined;
 
   const toggleTag = (tag) => {
     setSelectedTags((prev) =>
@@ -77,10 +79,22 @@ export default function ReviewModal() {
 
       await reviewService.createReview({
         productId,
+        orderItemId,
         rating,
         comment: fullComment,
         images,
       });
+
+      if (typeof modalPayload?.onSuccess === 'function') {
+        modalPayload.onSuccess({ productId, orderItemId, orderId });
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('review:created', {
+            detail: { productId, orderItemId, orderId },
+          })
+        );
+      }
 
       showToast(t('Cảm ơn bạn đã gửi đánh giá! Đánh giá sẽ được hiển thị sau khi duyệt.'), 'success');
       closeModal();
