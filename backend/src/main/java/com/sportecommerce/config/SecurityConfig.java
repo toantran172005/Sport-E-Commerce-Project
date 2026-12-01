@@ -58,7 +58,10 @@ public class SecurityConfig {
             "/api/auth/**",
             "/error",
             "/api/chat",
-            "/api/chat/**"
+            "/api/chat/**",
+            "/swagger-ui/**",
+            "/swagger-ui.html",
+            "/v3/api-docs/**"
     };
 
     /** Catalog: ai cũng được XEM (GET); chỉ ADMIN/STAFF được ghi (POST/PUT/PATCH/DELETE). */
