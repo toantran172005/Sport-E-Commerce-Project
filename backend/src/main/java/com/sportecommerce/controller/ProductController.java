@@ -8,6 +8,7 @@ import com.sportecommerce.dto.response.ProductResponse;
 import com.sportecommerce.dto.response.ProductSummaryResponse;
 import com.sportecommerce.enums.ProductStatus;
 import com.sportecommerce.exception.AppException;
+import com.sportecommerce.exception.ResourceNotFoundException;
 import com.sportecommerce.security.UserPrincipal;
 import com.sportecommerce.service.FileStorageService;
 import com.sportecommerce.service.ProductService;
@@ -90,11 +91,12 @@ public class ProductController {
             @RequestParam(required = false) Boolean lowStock,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
 
-        if (status != null && status != ProductStatus.ACTIVE
-                && (userPrincipal == null || !userPrincipal.isStaff())) {
-            throw new AppException("Bạn không có quyền xem sản phẩm ở trạng thái này", HttpStatus.FORBIDDEN);
-        }
-        if (Boolean.TRUE.equals(lowStock) && (userPrincipal == null || !userPrincipal.isStaff())) {
+        boolean isStaff = userPrincipal != null && userPrincipal.isStaff();
+        if (!isStaff) {
+            if (status != null && status != ProductStatus.ACTIVE) {
+                throw new AppException("Bạn không có quyền xem sản phẩm ở trạng thái này", HttpStatus.FORBIDDEN);
+            }
+            status = ProductStatus.ACTIVE;
             lowStock = null;
         }
         PageResponse<ProductSummaryResponse> response =
@@ -103,8 +105,14 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<ProductResponse>> getById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<ProductResponse>> getById(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
         ProductResponse response = productService.getById(id);
+        if (response.getStatus() != ProductStatus.ACTIVE
+                && (userPrincipal == null || !userPrincipal.isStaff())) {
+            throw new ResourceNotFoundException("Không tìm thấy sản phẩm này");
+        }
         return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết sản phẩm thành công", response));
     }
 

@@ -55,8 +55,9 @@ export default function Header() {
     ? products
         .filter(
           (p) =>
-            p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.sportType?.toLowerCase().includes(searchTerm.toLowerCase())
+            p.status === 'ACTIVE' &&
+            (p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            p.sportType?.toLowerCase().includes(searchTerm.toLowerCase()))
         )
         .slice(0, 6)
     : [];

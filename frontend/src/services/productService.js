@@ -215,7 +215,8 @@ export const productService = {
         weightGram: Number(v.weightGram || v.weight || 100),
       })),
     };
-    return axiosClient.post('/products', payload);
+    const res = await axiosClient.post('/products', payload);
+    return normalizeProductItem(res);
   },
 
   async updateProduct(id, data) {
@@ -241,10 +242,14 @@ export const productService = {
     };
     const res = await axiosClient.put(`/products/${id}`, payload);
 
+    const normalized = normalizeProductItem(res);
     if (id) {
-      productDetailCache.delete(Number(id));
+      productDetailCache.set(Number(id), {
+        data: normalized,
+        timestamp: Date.now(),
+      });
     }
-    return res;
+    return normalized;
   },
 
   async updateProductStatus(id, status) {
@@ -252,10 +257,17 @@ export const productService = {
       productDetailCache.delete(Number(id));
       inFlightRequests.delete(Number(id));
     }
-
-    return axiosClient.patch(`/products/${id}/status`, null, {
+    const res = await axiosClient.patch(`/products/${id}/status`, null, {
       params: { status },
     });
+    const normalized = normalizeProductItem(res);
+    if (id) {
+      productDetailCache.set(Number(id), {
+        data: normalized,
+        timestamp: Date.now(),
+      });
+    }
+    return normalized;
   },
 
   async deleteProduct(id) {

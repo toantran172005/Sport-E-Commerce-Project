@@ -69,9 +69,6 @@ export default function AdminInventoryPage() {
               <History className="w-6 h-6 text-accent" />
               <span>{t('Lịch Sử Kho')}</span>
             </h1>
-            <p className="text-[13px] text-ink-muted mt-0.5">
-              {t('Mọi lần tồn kho thay đổi: nhập hàng, kiểm kê, bán hàng, hủy đơn và khách trả hàng.')}
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
@@ -132,8 +129,8 @@ export default function AdminInventoryPage() {
                 <th className="text-left py-3 px-3">{t('Thời gian')}</th>
                 <th className="text-left py-3 px-3">{t('Sản phẩm / Phân loại')}</th>
                 <th className="text-left py-3 px-3">{t('Loại')}</th>
-                <th className="text-right py-3 px-3">{t('Thay đổi')}</th>
-                <th className="text-right py-3 px-3">{t('Tồn sau')}</th>
+                <th className="text-center py-3 px-3">{t('Thay đổi')}</th>
+                <th className="text-center py-3 px-3">{t('Tồn sau')}</th>
                 <th className="text-left py-3 px-3">{t('Ghi chú')}</th>
                 <th className="text-left py-3 px-3">{t('Người thực hiện')}</th>
               </tr>
@@ -151,13 +148,13 @@ export default function AdminInventoryPage() {
                   </td>
                   <td className="py-2.5 px-3 whitespace-nowrap">{stockMovementLabel(m.type)}</td>
                   <td
-                    className={`py-2.5 px-3 text-right font-extrabold ${
+                    className={`py-2.5 px-3 text-center font-extrabold ${
                       m.quantityChange > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-danger'
                     }`}
                   >
                     {m.quantityChange > 0 ? `+${m.quantityChange}` : m.quantityChange}
                   </td>
-                  <td className="py-2.5 px-3 text-right font-bold">{m.stockAfter ?? '—'}</td>
+                  <td className="py-2.5 px-3 text-center font-bold">{m.stockAfter ?? '—'}</td>
                   <td className="py-2.5 px-3 text-ink-muted">{m.note || '—'}</td>
                   <td className="py-2.5 px-3 text-ink-muted whitespace-nowrap">{m.createdByName || t('Hệ thống')}</td>
                 </tr>

@@ -477,29 +477,59 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-          {TOP_BRANDS.map((brand) => (
-            <button
-              key={brand.name}
-              type="button"
-              onClick={() => handleBrandClick(brand.name)}
-              className="p-4 rounded-xl bg-surface border border-line hover:border-accent hover:shadow-lg transition-all text-center flex flex-col items-center justify-center gap-2 group cursor-pointer"
-            >
-              <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center group-hover:bg-accent/10 transition">
-                <span className="text-[14px] font-black text-ink group-hover:text-accent">
-                  {brand.name[0]}
-                </span>
-              </div>
-              <div className="space-y-0.5">
-                <span className="text-[13.5px] font-black text-ink group-hover:text-accent block">
-                  {brand.name}
-                </span>
-                <span className="text-[10px] text-ink-subtle uppercase tracking-wider block">
-                  {brand.origin}
-                </span>
-              </div>
-              <ArrowUpRight className="w-3.5 h-3.5 text-ink-subtle group-hover:text-accent transition opacity-0 group-hover:opacity-100" />
-            </button>
-          ))}
+          {(brandsList.length > 0 ? brandsList.slice(0, 8) : TOP_BRANDS).map((brand) => {
+            const meta = TOP_BRANDS.find(
+              (tb) => tb.name.toLowerCase() === brand.name?.toLowerCase()
+            );
+            const logoUrl = brand.logoUrl;
+            const origin = brand.origin || meta?.origin || '';
+
+            return (
+              <button
+                key={brand.id || brand.name}
+                type="button"
+                onClick={() =>
+                  brand.id
+                    ? navigate(`/products?brandId=${brand.id}`)
+                    : handleBrandClick(brand.name)
+                }
+                className="p-4 rounded-xl bg-surface border border-line hover:border-accent hover:shadow-lg transition-all text-center flex flex-col items-center justify-center gap-2 group cursor-pointer"
+              >
+                <div className="w-16 h-16 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden p-1.5 group-hover:bg-accent/10 transition">
+                  {logoUrl ? (
+                    <>
+                      <img
+                        src={logoUrl}
+                        alt={brand.name}
+                        className="w-full h-full object-contain"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          const fallback = e.currentTarget.nextElementSibling;
+                          if (fallback) fallback.style.display = 'inline';
+                        }}
+                      />
+                      <span
+                        style={{ display: 'none' }}
+                        className="text-[14px] font-black text-ink group-hover:text-accent"
+                      >
+                        {brand.name?.[0]}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[14px] font-black text-ink group-hover:text-accent">
+                      {brand.name?.[0]}
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-0.5">
+                  <span className="text-[15px] font-black text-ink group-hover:text-accent block">
+                    {brand.name}
+                  </span>
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-ink-subtle group-hover:text-accent transition opacity-0 group-hover:opacity-100" />
+              </button>
+            );
+          })}
         </div>
       </section>
 
