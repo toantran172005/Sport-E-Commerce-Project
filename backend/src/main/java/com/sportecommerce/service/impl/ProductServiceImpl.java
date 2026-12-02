@@ -256,18 +256,6 @@ public class ProductServiceImpl implements ProductService {
         return mapperUtil.mapToProductResponse(product);
     }
 
-    @Override
-    @Transactional
-    @CacheEvict(cacheNames = "products", allEntries = true)
-    public void softDelete(Long id) {
-        Product product = productRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm này"));
-
-        product.setDeletedAt(Instant.now());
-        product.setStatus(ProductStatus.DISCONTINUED);
-        productRepository.save(product);
-    }
-
     private String generateUniqueProductSlug(String baseSlug) {
         String slug = baseSlug;
         int counter = 1;
