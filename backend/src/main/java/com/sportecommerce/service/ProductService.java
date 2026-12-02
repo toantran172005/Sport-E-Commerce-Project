@@ -15,5 +15,4 @@ public interface ProductService {
     ProductResponse updateStatus(Long id, ProductStatus status);
     PageResponse<ProductSummaryResponse> getAll(ProductStatus status, Long categoryId, Long brandId, Long tabId, String keyword, Double minPrice, Double maxPrice, Double rating, Boolean lowStock, Pageable pageable);
     ProductResponse getById(Long id);
-    void softDelete(Long id);
 }
