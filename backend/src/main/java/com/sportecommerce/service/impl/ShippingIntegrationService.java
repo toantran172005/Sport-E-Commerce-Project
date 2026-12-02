@@ -205,9 +205,15 @@ public class ShippingIntegrationService {
         try {
             ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                response.getBody().get("code");
+                Object code = response.getBody().get("code");
+                if (Integer.valueOf(200).equals(code) || "200".equals(String.valueOf(code))) {
+                    log.info("Đã hủy đơn GHN thành công: {}", orderCode);
+                    return;
+                }
             }
-        } catch (Exception ignored) {
+            log.warn("Hủy đơn GHN không thành công (orderCode={}): {}", orderCode, response.getBody());
+        } catch (Exception e) {
+            log.warn("Lỗi gọi API hủy đơn GHN (orderCode={}): {}", orderCode, e.getMessage());
         }
     }
 
@@ -287,7 +293,7 @@ public class ShippingIntegrationService {
                         String label = orderResult.get("label").toString();
 
                         if (cancelOrder) {
-                            cancelOrderGHTK(label);
+                            cancelOrderGHTK(label, order.getOrderCode());
                         }
 
                         return label;
@@ -307,21 +313,62 @@ public class ShippingIntegrationService {
     }
 
     public void cancelOrderGHTK(String trackingNumber) {
-        if (trackingNumber == null || trackingNumber.isBlank()) {
+        cancelOrderGHTK(trackingNumber, null);
+    }
+
+    public void cancelOrderGHTK(String trackingNumber, String partnerOrderCode) {
+        if ((trackingNumber == null || trackingNumber.isBlank())
+                && (partnerOrderCode == null || partnerOrderCode.isBlank())) {
             return;
         }
-        String url = ghtkBaseUrl + "/services/shipment/cancel/" + trackingNumber;
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("Token", ghtkToken);
-        HttpEntity<Void> entity = new HttpEntity<>(headers);
 
-        try {
-            ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                Boolean success = (Boolean) response.getBody().get("success");
-            }
-        } catch (Exception ignored) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("Token", ghtkToken);
+        HttpEntity<String> entity = new HttpEntity<>("{}", headers);
+
+        List<String> cancelTargets = new ArrayList<>();
+        if (trackingNumber != null && !trackingNumber.isBlank()) {
+            cancelTargets.add(trackingNumber.trim());
         }
+        if (partnerOrderCode != null && !partnerOrderCode.isBlank()) {
+            cancelTargets.add("partner_id:" + partnerOrderCode.trim());
+        }
+
+        // GHTK đôi khi cần vài trăm ms để đồng bộ đơn vừa tạo trước khi cho phép hủy
+        int maxAttempts = 3;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            long delayMs = attempt == 1 ? (partnerOrderCode != null ? 600L : 0L) : 1200L;
+            if (delayMs > 0) {
+                try {
+                    Thread.sleep(delayMs);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    log.warn("Bị ngắt khi chờ hủy đơn GHTK (tracking={})", trackingNumber);
+                    return;
+                }
+            }
+
+            String target = cancelTargets.get(Math.min(attempt - 1, cancelTargets.size() - 1));
+            String url = ghtkBaseUrl + "/services/shipment/cancel/" + target;
+            try {
+                ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    Boolean success = (Boolean) response.getBody().get("success");
+                    if (Boolean.TRUE.equals(success)) {
+                        log.info("Đã hủy đơn GHTK thành công ở lần {} (target={})", attempt, target);
+                        return;
+                    }
+                    log.warn("Hủy đơn GHTK lần {} trả về success=false (target={}): {}", attempt, target, response.getBody());
+                } else {
+                    log.warn("Hủy đơn GHTK lần {} thất bại HTTP {} (target={})", attempt, response.getStatusCode(), target);
+                }
+            } catch (Exception e) {
+                log.warn("Lỗi gọi API hủy đơn GHTK lần {} (target={}): {}", attempt, target, e.getMessage());
+            }
+        }
+        log.error("Không thể tự động hủy đơn GHTK sau {} lần thử (tracking={}, partnerId={}). Cần hủy thủ công trên GHTK!",
+                maxAttempts, trackingNumber, partnerOrderCode);
     }
 
     public String createOrderViettelPost(Order order) {

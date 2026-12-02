@@ -732,10 +732,8 @@ public class OrderServiceImpl implements OrderService {
                     .filter(oi -> oi.getOrder() != null && oi.getOrder().getId() != null)
                     .collect(java.util.stream.Collectors.groupingBy(oi -> oi.getOrder().getId()));
         }
-        final java.util.Map<Long, List<OrderItem>> finalItemsMap = itemsByOrderId;
-        List<com.sportecommerce.dto.response.OrderDetailResponse> payload = orders.stream()
-                .map(o -> mapperUtil.mapOrderToOrderDetailResponse(o, finalItemsMap.getOrDefault(o.getId(), java.util.Collections.emptyList())))
-                .collect(java.util.stream.Collectors.toList());
+        List<com.sportecommerce.dto.response.OrderDetailResponse> payload =
+                mapperUtil.mapOrdersToOrderDetailResponses(orders, itemsByOrderId);
         return ApiResponse.success("Lấy danh sách đơn hàng thành công", payload);
     }
 
@@ -753,10 +751,8 @@ public class OrderServiceImpl implements OrderService {
                     .filter(oi -> oi.getOrder() != null && oi.getOrder().getId() != null)
                     .collect(java.util.stream.Collectors.groupingBy(oi -> oi.getOrder().getId()));
         }
-        final java.util.Map<Long, List<OrderItem>> finalItemsMap = itemsByOrderId;
-        List<com.sportecommerce.dto.response.OrderDetailResponse> payload = orders.stream()
-                .map(o -> mapperUtil.mapOrderToOrderDetailResponse(o, finalItemsMap.getOrDefault(o.getId(), java.util.Collections.emptyList())))
-                .collect(java.util.stream.Collectors.toList());
+        List<com.sportecommerce.dto.response.OrderDetailResponse> payload =
+                mapperUtil.mapOrdersToOrderDetailResponses(orders, itemsByOrderId);
         return ApiResponse.success("Lấy danh sách đơn hàng thành công", payload);
     }
 

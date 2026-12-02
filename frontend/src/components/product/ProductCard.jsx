@@ -142,7 +142,7 @@ export default function ProductCard({ product }) {
             <div className="flex items-center gap-0.5 text-warning">
               <Star className="w-3.5 h-3.5 fill-warning" />
               <span className="font-bold text-ink">
-                {product.avgRating?.toFixed(1) || '5.0'}
+                {(product.avgRating ?? 0).toFixed(1)}
               </span>
             </div>
             <span>•</span>

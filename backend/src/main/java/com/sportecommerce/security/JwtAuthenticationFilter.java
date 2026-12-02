@@ -41,9 +41,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = resolveToken(request);
 
         if (StringUtils.hasText(token) && jwtTokenProvider.isValid(token)) {
-            String tokenRole = jwtTokenProvider.getRole(token);
-            if (("ADMIN".equals(tokenRole) || "STAFF".equals(tokenRole))
-                    && sessionService.isRevoked(jwtTokenProvider.getSessionId(token))) {
+            Long sessionId = jwtTokenProvider.getSessionId(token);
+            if (sessionId != null && sessionService.isRevoked(sessionId)) {
                 filterChain.doFilter(request, response);
                 return;
             }

@@ -61,6 +61,28 @@ public class MapperUtil {
         return mapOrderToOrderDetailResponse(order, items, false, preloadedReviewedItemIds);
     }
 
+    /** Batch-map danh sách đơn hàng chỉ với 1 câu SQL kiểm tra trạng thái đánh giá (tránh N+1 query). */
+    public List<com.sportecommerce.dto.response.OrderDetailResponse> mapOrdersToOrderDetailResponses(
+            List<Order> orders, java.util.Map<Long, List<OrderItem>> itemsByOrderId) {
+        if (orders == null || orders.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> allItemIds = itemsByOrderId.values().stream()
+                .flatMap(List::stream)
+                .map(OrderItem::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        Set<Long> reviewedIds = (reviewRepository != null && !allItemIds.isEmpty())
+                ? new HashSet<>(reviewRepository.findReviewedOrderItemIds(allItemIds))
+                : Collections.emptySet();
+        return orders.stream()
+                .map(o -> mapOrderToOrderDetailResponse(
+                        o,
+                        itemsByOrderId.getOrDefault(o.getId(), Collections.emptyList()),
+                        reviewedIds))
+                .collect(Collectors.toList());
+    }
+
     /** Dùng cho API chi tiết 1 đơn: kèm các mốc trạng thái để dựng lộ trình giao hàng. */
     public com.sportecommerce.dto.response.OrderDetailResponse mapOrderToOrderDetailResponseWithHistory(Order order) {
         return mapOrderToOrderDetailResponse(order, null, true, null);

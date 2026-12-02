@@ -61,7 +61,7 @@ public class VectorDbConfig {
             return SimpleVectorStore.builder(embeddingModel).build();
         }
         try {
-            log.info("Đang khởi tạo PgVectorStore với URL: {}", url);
+            log.info("Đang khởi tạo PgVectorStore cho tìm kiếm ngữ nghĩa");
             return PgVectorStore.builder(vectorJdbcTemplate, embeddingModel)
                     .distanceType(PgVectorStore.PgDistanceType.COSINE_DISTANCE)
                     .initializeSchema(true)

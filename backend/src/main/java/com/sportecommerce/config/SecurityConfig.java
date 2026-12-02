@@ -161,15 +161,19 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        List<String> origins = new java.util.ArrayList<>(List.of(
-                "http://localhost:*",
-                "http://127.0.0.1:*",
-                "https://*.vercel.app",
-                "https://vercel.app"
-        ));
-        for (String o : extraCorsOrigins.split(",")) {
-            if (!o.isBlank()) {
-                origins.add(o.trim());
+        List<String> origins = new java.util.ArrayList<>();
+        if (allowedOrigins != null && !allowedOrigins.isBlank()) {
+            for (String o : allowedOrigins.split(",")) {
+                if (!o.isBlank()) {
+                    origins.add(o.trim());
+                }
+            }
+        }
+        if (extraCorsOrigins != null && !extraCorsOrigins.isBlank()) {
+            for (String o : extraCorsOrigins.split(",")) {
+                if (!o.isBlank() && !origins.contains(o.trim())) {
+                    origins.add(o.trim());
+                }
             }
         }
         configuration.setAllowedOriginPatterns(origins);

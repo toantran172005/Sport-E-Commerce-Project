@@ -41,6 +41,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.text.NumberFormat;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -51,7 +52,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 @Service
 public class EcommerceAiTools {
@@ -74,7 +75,11 @@ public class EcommerceAiTools {
     private final ThreadLocal<List<ChatProductDto>> foundProducts = ThreadLocal.withInitial(ArrayList::new);
 
     private final ThreadLocal<String> currentConversationId = new ThreadLocal<>();
-    private final Map<String, List<Long>> recentConversationProducts = new ConcurrentHashMap<>();
+    private final Map<String, List<Long>> recentConversationProducts = Caffeine.newBuilder()
+            .maximumSize(1000)
+            .expireAfterAccess(Duration.ofHours(2))
+            .<String, List<Long>>build()
+            .asMap();
 
     public EcommerceAiTools(
             VectorStore vectorStore,
